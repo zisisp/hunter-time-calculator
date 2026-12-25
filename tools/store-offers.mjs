@@ -13,6 +13,7 @@ const GEM_ITEM = 'SKU_BUNDLE_GEM';
 /** What a pass gives over its 30 days is only written out in its description. */
 const PASS_GEMS = /total of ([\d,]+) Gems can be obtained\. You will receive ([\d,]+) Gems immediately/i;
 const NOT_FOR_SALE = new Set(['HIDDEN']);
+const FOR_SALE = new Set(['PASSES', 'GEM', 'LIMITED_TIME', 'BUNDLE_PACKS', 'PREMIUM_QUESTS', 'MATERIALS']);
 export const MIN_OFFERS = 10;
 
 /* ----- 1. page -> entries ----- */
@@ -95,6 +96,7 @@ export function readCatalog(nextData) {
   for (const { category, items } of categories) {
     if (!category || !Array.isArray(items)) stop('a store category has no name or no items; the store layout has changed');
     if (NOT_FOR_SALE.has(category)) continue;
+    if (!FOR_SALE.has(category)) stop(`unknown store category ${category}. Check in the store whether its items are for sale, then add it to FOR_SALE or NOT_FOR_SALE`);
     for (const item of items) {
       const sku = item.skuId;
       if (!sku) stop(`an item in ${category} has no skuId`);
@@ -105,14 +107,14 @@ export function readCatalog(nextData) {
         name: lookUpText(texts, item.localizationNameKey)?.trim() || stop(`${sku} has no English name`),
         price: [readPrice(item)],
         gems: (item.bundledCurrency ?? []).map((c) => ({
-          qty: readQuantity(c.quantity, sku),
+          qty: c.currency === 'CURRENCY_TYPE_GEM' ? readQuantity(c.quantity, sku) : stop(`${sku} contains ${c.currency}, which is not gems`),
           bonusIncluded: readQuantity(c.webstoreBonus ?? 0, sku),
           firstPurchaseIncluded: readQuantity(firstPurchaseTag(c), sku),
         })),
         contents: (item.bundledItem ?? []).map((c) => ({
           id: c.itemId,
-          name: lookUpText(texts, `sku.name.${c.itemId}`)?.trim() || c.itemId,
-          qty: readQuantity(c.quantity, sku),
+          name: lookUpText(texts, `sku.name.${c.itemId}`)?.trim() || stop(`${c.itemId} in ${sku} has no English name`),
+          qty: readQuantity(c.quantity, sku) || stop(`${sku} contains 0 of ${c.itemId}`),
         })),
         passText: readPassText(item, texts),
         limit: limit === null ? null : String(limit),
@@ -140,13 +142,15 @@ export function buildOffers(catalog, itemFile, asOf) {
   const source = catalog.source;
   const bySku = new Map(itemFile.items.flatMap((i) => Object.entries(i.skus ?? {}).map(([sku, name]) => [sku, { id: i.id, name }])));
   const items = new Map(itemFile.items.map(({ skus, ...item }) => [item.id, item]));
+  const handWritten = new Set(items.keys());
 
   /** The id for something the store sells. Items without a known value are added as "not valued". */
   function useItem({ id: sku, name }) {
     const known = bySku.get(sku);
     if (known?.name === name) return known.id;
     if (known) warnings.push(`${sku} is now called "${name}", not "${known.name}". Left without a value.`);
-    const id = itemId(sku);
+    // A made-up id must never pick up the value of a hand-written item.
+    const id = handWritten.has(itemId(sku)) ? `store-${itemId(sku)}` : itemId(sku);
     if (!items.has(id)) items.set(id, { id, name, gemsPerUnit: null, source, asOf });
     return id;
   }
@@ -199,7 +203,7 @@ export function buildOffers(catalog, itemFile, asOf) {
     });
   }
 
-  const data = { updated: asOf, country: catalog.country, gemPacks, items: [...items.values()], offers };
+  const data = { updated: asOf, checked: asOf, country: catalog.country, gemPacks, items: [...items.values()], offers };
   checkOffers(data);
   return { data, warnings };
 }
@@ -215,13 +219,17 @@ export function checkOffers({ gemPacks, offers }) {
 
 /* ----- 3. old file against new ----- */
 
-const undated = (key, value) => (key === 'asOf' || key === 'updated' ? undefined : value);
-export const sameOffers = (a, b) => JSON.stringify(a, undated) === JSON.stringify(b, undated);
+const DATES = new Set(['asOf', 'updated', 'checked']);
+const undated = (key, value) => (DATES.has(key) ? undefined : value);
+const byId = (list) => [...list].sort((a, b) => (a.id < b.id ? -1 : 1));
+/** The order in the store and the day of reading do not count as changes. */
+const comparable = (data) => JSON.stringify({ ...data, gemPacks: byId(data.gemPacks), items: byId(data.items), offers: byId(data.offers) }, undated);
+export const sameOffers = (a, b) => comparable(a) === comparable(b);
 
 function prices(data) {
   return new Map([
-    ...data.gemPacks.map((p) => [p.id, { name: p.name, amount: p.price, currency: p.currency }]),
-    ...data.offers.map((o) => [o.id, { name: o.name, amount: o.price?.money, currency: o.price?.currency }]),
+    ...data.gemPacks.map((p) => [p.id, { name: p.name, amount: p.price, currency: p.currency, to: p.to, terms: [p.gems, p.bonus, p.limit, p.from, p.to] }]),
+    ...data.offers.map((o) => [o.id, { name: o.name, amount: o.price?.money, currency: o.price?.currency, to: o.to, terms: [o.contents, o.limit, o.from, o.to] }]),
   ]);
 }
 
@@ -234,5 +242,33 @@ export function compareOffers(before, after) {
   const changed = kept
     .filter(([id, o]) => o.amount !== old.get(id).amount || o.currency !== old.get(id).currency)
     .map(([id, o]) => ({ name: o.name, from: old.get(id), to: o }));
-  return { added, removed, changed, kept: kept.length, mostChanged: changed.length > 1 && changed.length > kept.length / 2 };
+  const termsChanged = kept.filter(([id, o]) => JSON.stringify(o.terms) !== JSON.stringify(old.get(id).terms))
+    .map(([id, o]) => ({ name: o.name, from: old.get(id).terms, to: o.terms }));
+  const valueNow = new Map(after.items.map((i) => [i.id, i.gemsPerUnit]));
+  const valueLost = before.items.filter((i) => i.gemsPerUnit !== null && (valueNow.get(i.id) ?? null) === null).map((i) => i.name);
+  return { added, removed, changed, termsChanged, valueLost, kept: kept.length, before: old.size };
+}
+
+const MAX_PRICE_FACTOR = 5;
+
+/** Reasons not to trust a change without a person or agent looking at the store. Empty when it looks normal. */
+export function findSuspicious(diff, day) {
+  const reasons = [];
+  const most = (n) => n > 1 && n > diff.kept / 2;
+  if (most(diff.changed.length)) reasons.push(`${diff.changed.length} of ${diff.kept} known prices changed at once`);
+  if (most(diff.termsChanged.length)) reasons.push(`the contents or terms of ${diff.termsChanged.length} of ${diff.kept} known offers changed at once`);
+  const early = diff.removed.filter((o) => !o.to || o.to.slice(0, 10) > day);
+  if (early.length > 1 && early.length > diff.before / 2) reasons.push(`${early.length} of ${diff.before} offers disappeared before their end date`);
+  for (const { name, from, to } of diff.changed) {
+    if (Math.max(from.amount / to.amount, to.amount / from.amount) > MAX_PRICE_FACTOR) reasons.push(`${name} went from ${from.amount} to ${to.amount}`);
+  }
+  if (diff.valueLost.length > 0) reasons.push(`items lost their known value: ${diff.valueLost.join(', ')}`);
+  return reasons;
+}
+
+/** Another currency means that the store saw another country. That is never a price change. */
+export function checkCurrency(before, after) {
+  const currency = (data) => prices(data).values().next().value?.currency;
+  const [old, now] = [currency(before), currency(after)];
+  if (old && old !== now) stop(`prices came in ${now} instead of ${old}: the store now sees this computer in ${after.country ?? 'another country'}. Run it from the usual place`);
 }

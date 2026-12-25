@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>What is this offer really worth? Monster Hunter Now</title>
+  <title>Offer value | Monster Hunter Now Helper</title>
+  <link rel="stylesheet" href="assets/site.css">
   <meta name="description" content="Work out what a Monster Hunter Now offer is really worth in gems and money, item by item.">
   <style>
     * {
@@ -30,39 +31,6 @@
       max-width: 640px;
       margin: 0 auto;
       padding-bottom: 60px;
-    }
-
-    /* Navigation */
-
-    .site-nav ul {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      list-style: none;
-      margin-bottom: 20px;
-    }
-
-    .site-nav a {
-      display: flex;
-      align-items: center;
-      min-height: 44px;
-      padding: 8px 14px;
-      border: 2px solid #8b6914;
-      border-radius: 8px;
-      color: #f5f3e8;
-      background: rgba(0, 0, 0, 0.25);
-      font-size: 15px;
-      font-weight: 600;
-      text-decoration: none;
-    }
-
-    .site-nav a:hover {
-      background: rgba(0, 0, 0, 0.45);
-    }
-
-    .site-nav a[aria-current="page"] {
-      background: #f5f3e8;
-      color: #1a472a;
     }
 
     /* Cards and text */
@@ -244,10 +212,6 @@
     :focus-visible {
       outline: 3px solid #1a472a;
       outline-offset: 2px;
-    }
-
-    .site-nav a:focus-visible {
-      outline-color: #ffd54f;
     }
 
     .field {
@@ -571,8 +535,15 @@
 
     /* All offers at a glance */
 
-    #overviewPack {
+    #overviewStale,
+    #overviewOwn {
       margin-bottom: 12px;
+    }
+
+    #overviewPack a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
     }
 
     .overview-entry {
@@ -656,21 +627,6 @@
       h1 {
         font-size: 25px;
       }
-
-      .site-nav ul {
-        gap: 6px;
-        margin-bottom: 14px;
-      }
-
-      .site-nav li {
-        flex: 1 1 auto;
-      }
-
-      .site-nav a {
-        justify-content: center;
-        padding: 6px 8px;
-        font-size: 14px;
-      }
     }
 
     @media (min-width: 601px) {
@@ -724,6 +680,7 @@
 </head>
 <body>
 <div class="container">
+  <p class="site-name">Monster Hunter Now Helper</p>
   <nav class="site-nav" aria-label="Pages">
     <ul>
       <li><a href="index.html">Health timer</a></li>
@@ -747,7 +704,9 @@
     <section class="card" id="overviewCard" aria-labelledby="overviewHeading" hidden>
       <h2 id="overviewHeading">Offers right now</h2>
       <p class="description">Best discount first. Select an offer to see where its value comes from or to change it.</p>
+      <p class="notice" id="overviewStale" hidden></p>
       <p class="note" id="overviewPack"></p>
+      <p class="note" id="overviewOwn" hidden></p>
       <ul class="plain" id="overview"></ul>
       <details id="overviewRestBox">
         <summary id="overviewRestSummary"></summary>

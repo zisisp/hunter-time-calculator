@@ -214,6 +214,30 @@ export function termsText({ limit, from, to }, now = new Date()) {
 
 /** The file may be days old, so what has ended since is left out. */
 export const hasEnded = ({ to }, now = new Date()) => Boolean(to) && new Date(to) < now;
+export const hasStarted = ({ from }, now = new Date()) => !from || new Date(from) <= now;
+
+/** Whole days since the prices were last checked, or null without a readable date. */
+export function daysSince(date, now = new Date()) {
+  const then = Date.parse(date);
+  return Number.isNaN(then) ? null : Math.max(0, Math.floor((now - then) / 86_400_000));
+}
+
+/**
+ * Prices the person typed for offers in the file, from saved entries [{id, was, price}].
+ * One is dropped when the file's own price has changed since, because it is out of date too.
+ */
+export function restorePrices(saved, offers) {
+  const prices = new Map();
+  if (!Array.isArray(saved)) return prices;
+  for (const entry of saved) {
+    const offer = offers.find((o) => o.id === entry?.id);
+    const { price } = entry ?? {};
+    if (!offer || JSON.stringify(offer.price) !== JSON.stringify(entry.was)) continue;
+    if (isAmount(price?.gems)) prices.set(offer.id, { gems: price.gems });
+    else if (isAmount(price?.money) && /^[A-Z]{3}$/.test(price.currency)) prices.set(offer.id, { money: price.money, currency: price.currency });
+  }
+  return prices;
+}
 
 /** Checks the file's shape. Unknown numbers become null; packs that can't convert are left out. */
 export function normaliseData(raw) {
@@ -233,6 +257,7 @@ export function normaliseData(raw) {
 
   return {
     updated: text(src.updated),
+    checked: text(src.checked || src.updated),
     country: code(src.country),
     gemPacks: list(src.gemPacks)
       .map((p) => ({
@@ -281,6 +306,10 @@ export function restoreValues(saved, items) {
 /* ------------------------------------------------------------------ */
 
 const STORE_KEY = 'mhn-offer-value:item-values';
+const PRICES_KEY = 'mhn-offer-value:own-prices';
+const PACK_KEY = 'mhn-offer-value:own-pack';
+const LOCALE = 'en';                 // the page is in English, so its numbers are too
+const STALE_DAYS = 3;                // prices are checked daily
 const DATA_URL = 'data/offers.json';
 const GEMS = 'GEMS';
 const CATEGORIES = {
@@ -295,6 +324,7 @@ function initPage() {
   let data = normaliseData(null);
   let itemsById = new Map();
   let values = new Map();        // the person's values: id -> {name, gems: number|null}
+  let ownPrices = new Map();     // offer id -> the price the person typed for it
   let undoValues = null;
   let rows = [];
   let nextRow = 1;
@@ -316,7 +346,7 @@ function initPage() {
     return node;
   }
 
-  const number = (n, options) => n.toLocaleString(undefined, options);
+  const number = (n, options) => n.toLocaleString(LOCALE, options);
 
   function amountText(n) {
     return n !== 0 && Math.abs(n) < 1
@@ -328,10 +358,10 @@ function initPage() {
 
   function moneyText(n, currency, extraDigit = false) {
     try {
-      const plain = new Intl.NumberFormat(undefined, { style: 'currency', currency });
+      const plain = new Intl.NumberFormat(LOCALE, { style: 'currency', currency });
       if (!extraDigit) return plain.format(n);
       const digits = plain.resolvedOptions().maximumFractionDigits;
-      return new Intl.NumberFormat(undefined, {
+      return new Intl.NumberFormat(LOCALE, {
         style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits + 1,
       }).format(n);
     } catch {
@@ -394,21 +424,25 @@ function initPage() {
   }
 
   function saveValues() {
-    const entries = [...values]
+    save(STORE_KEY, [...values]
       .filter(([id, v]) => v.gems !== null || itemsById.has(id))
-      .map(([id, v]) => ({ id, name: v.name, gems: v.gems }));
+      .map(([id, v]) => ({ id, name: v.name, gems: v.gems })));
+  }
+
+  /** Keeps a list in this browser; an empty one is removed. */
+  function save(key, entries) {
     try {
-      if (entries.length) localStorage.setItem(STORE_KEY, JSON.stringify(entries));
-      else localStorage.removeItem(STORE_KEY);
+      if (entries.length) localStorage.setItem(key, JSON.stringify(entries));
+      else localStorage.removeItem(key);
       $('storageNote').hidden = true;
     } catch {
       $('storageNote').hidden = false;
     }
   }
 
-  function loadValues() {
+  function load(key) {
     try {
-      return JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+      return JSON.parse(localStorage.getItem(key) || '[]');
     } catch {
       return [];
     }
@@ -594,7 +628,7 @@ function initPage() {
       fillOffer(ownDraft || { name: '', amount: '', unit: '', rows: [{}] });
       ownDraft = null;
     } else {
-      const { price } = offer;
+      const price = ownPrices.get(offer.id) ?? offer.price;
       fillOffer({
         name: offer.name,
         amount: price ? toInputText(price.gems ?? price.money) : '',
@@ -615,14 +649,24 @@ function initPage() {
     return unit === GEMS ? { gems: value } : { money: value, currency: unit };
   }
 
+  const samePrice = (a, b) => Boolean(a && b) && a.gems === b.gems && a.money === b.money && a.currency === b.currency;
+
+  /** Remembers a price typed for an offer from the file. Typing the file's price again forgets it. */
+  function rememberPrice() {
+    const offer = currentOffer();
+    if (!offer) return;
+    const price = readPrice();
+    if (!price || samePrice(price, offer.price)) ownPrices.delete(offer.id);
+    else ownPrices.set(offer.id, price);
+    save(PRICES_KEY, [...ownPrices].map(([id, own]) => ({ id, was: data.offers.find((o) => o.id === id).price, price: own })));
+  }
+
   function updateOfferNote(price) {
     const offer = currentOffer();
     if (!offer) return show($('offerNote'));
-    const same = offer.price && price
-      && offer.price.gems === price.gems && offer.price.money === price.money && offer.price.currency === price.currency;
     let lead = 'Price and quantities are from the file. ';
     if (!offer.price) lead = 'The file has no price for this offer. Quantities are from the file. ';
-    else if (!same) lead = `You changed the price. The file says ${priceText(offer.price)}. `;
+    else if (!samePrice(offer.price, price)) lead = `You changed the price. The file says ${priceText(offer.price)}. `;
     show($('offerNote'), lead, ...[termsText(offer), offer.note].filter(Boolean).map((t) => `${t} `), ...sourceNodes(offer));
   }
 
@@ -636,6 +680,21 @@ function initPage() {
     show($('packError'), ...(problem ? [problem] : []));
     const pack = { id: OWN_PACK, name: 'your pack', gems: gems.value, bonus: 0, price: price.value, currency: $('packCurrency').value };
     return isUsablePack(pack) ? pack : null;
+  }
+
+  /** Kept as typed, so that a half-finished pack comes back too. */
+  function saveOwnPack() {
+    const [gems, price, currency] = ['packGems', 'packPrice', 'packCurrency'].map((id) => $(id).value);
+    save(PACK_KEY, gems || price ? [{ gems, price, currency }] : []);
+  }
+
+  function restoreOwnPack() {
+    const [saved] = [load(PACK_KEY)].flat();
+    if (!saved) return;
+    $('packGems').value = String(saved.gems ?? '');
+    $('packPrice').value = String(saved.price ?? '');
+    if ([...$('packCurrency').options].some((o) => o.value === saved.currency)) $('packCurrency').value = saved.currency;
+    if (readOwnPack()) pickedPack = OWN_PACK;
   }
 
   function buildPacks() {
@@ -691,33 +750,52 @@ function initPage() {
   /* ----- all offers at a glance ----- */
 
   /** Every offer with its price and real value, best discount first. Follows the item values and the chosen pack. */
+  let overviewShown = '';
+
   function renderOverview(chosen) {
-    // Store prices keep a pack in their own currency, also while the calculator below uses another one.
-    const currency = data.offers.find((o) => o.price?.currency)?.price.currency;
-    const pack = !currency || chosen?.currency === currency ? chosen : defaultPack(data.gemPacks, currency);
+    // Each price is compared with a pack in its own currency: the chosen one if it fits, else the cheapest in the file.
+    const packFor = (currency) => (!currency || chosen?.currency === currency ? chosen : packIn(currency));
+    const packIn = (currency) => data.gemPacks.some((p) => p.currency === currency) ? defaultPack(data.gemPacks, currency) : null;
+    const storeCurrency = data.offers.find((o) => o.price?.currency)?.price.currency;
+    const pack = packFor(storeCurrency);
     const entries = data.offers.map((offer) => {
       const contents = offer.contents.map(({ item, qty }) => ({
         name: itemsById.get(item)?.name || item, qty, gemsPerUnit: valueOf(item), needed: true,
       }));
-      return { offer, contents, result: evaluateOffer({ rows: contents, price: offer.price, pack }) };
+      const price = ownPrices.get(offer.id) ?? offer.price;
+      const entryPack = packFor(price?.currency);
+      return { offer, contents, price, pack: entryPack, result: evaluateOffer({ rows: contents, price, pack: entryPack }) };
     });
+    // Rebuilding under the pointer would swallow a click, so leave the list alone when nothing in it changes.
+    const signature = JSON.stringify([entries, pack, chosen, values.size]);
+    if (signature === overviewShown) return;
+    overviewShown = signature;
+
     const rank = ({ result }) => result.differencePct ?? -Infinity;
     const valued = entries.filter((e) => e.result.totalGems !== null).sort((a, b) => rank(b) - rank(a) || 0);
     const rest = entries.filter((e) => e.result.totalGems === null);
 
-    $('overview').replaceChildren(...valued.map((e) => overviewEntry(e, pack)));
-    $('overviewRest').replaceChildren(...rest.map((e) => overviewEntry(e, pack)));
+    $('overview').replaceChildren(...valued.map(overviewEntry));
+    $('overviewRest').replaceChildren(...rest.map(overviewEntry));
     $('overviewRestSummary').textContent = `Offers without a known value (${rest.length})`;
     $('overviewRestBox').hidden = rest.length === 0;
     $('overviewCard').hidden = entries.length === 0;
     show($('overviewPack'), ...(pack
-      ? [`Money values use ${pack.name}: ${moneyText(costPer100(pack), pack.currency, true)} per 100 gems. `, ...(pack.note ? [`${pack.note} `] : []),
+      ? [`Money values use ${pack.name}: ${moneyText(costPer100(pack), pack.currency, true)} per 100 gems. `, 
+        ...(pack.note ? [`${pack.note} If you have used it already, gems cost you more and these offers are worth more. `] : []),
         el('a', { href: '#packHeading' }, 'Change the gem pack')]
       : [el('a', { href: '#packHeading' }, 'Choose a gem pack'), ' to see values in money.']));
+
+    const own = [];
+    if (chosen && storeCurrency && chosen.currency !== storeCurrency) {
+      own.push(`Your ${chosen.currency} pack counts only for offers where you typed a price in ${chosen.currency}. Select an offer to type its price.`);
+    }
+    if (ownPrices.size) own.push(`Uses ${ownPrices.size} ${ownPrices.size === 1 ? 'price' : 'prices'} you typed.`);
+    if (values.size) own.push(`Uses ${values.size} item ${values.size === 1 ? 'value' : 'values'} you changed.`);
+    show($('overviewOwn'), ...(own.length ? [own.join(' ')] : []));
   }
 
-  function overviewEntry({ offer, contents, result }, pack) {
-    const { price } = offer;
+  function overviewEntry({ offer, contents, price, pack, result }) {
     const [tone, headline] = verdict(result, price, pack);
     const open = el('button', { type: 'button', className: 'link' }, offer.name);
     open.addEventListener('click', () => {
@@ -732,9 +810,9 @@ function initPage() {
     return el('li', { className: 'overview-entry' },
       el('div', { className: 'overview-head' }, open, el('span', { className: `tag ${tone}` }, headline)),
       el('dl', { className: 'overview-numbers' },
-        el('div', {}, el('dt', {}, 'Price'), el('dd', {}, price ? priceText(price) : 'Not known')),
+        el('div', {}, el('dt', {}, ownPrices.has(offer.id) ? 'Your price' : 'Price'), el('dd', {}, price ? priceText(price) : 'Not known')),
         el('div', {}, el('dt', {}, 'Real value'), el('dd', {}, worth))),
-      el('p', { className: 'note' }, [list, termsText(offer)].filter(Boolean).join('. ')));
+      el('p', { className: 'note' }, [`${list}.`, termsText(offer), offer.note].filter(Boolean).join(' ')));
   }
 
   /* ----- result ----- */
@@ -933,10 +1011,11 @@ function initPage() {
   function start({ raw, failed }) {
     data = normaliseData(raw);
     const usablePacks = data.gemPacks.length;
-    data.gemPacks = data.gemPacks.filter((p) => !hasEnded(p));
-    data.offers = data.offers.filter((o) => !hasEnded(o));
+    data.gemPacks = data.gemPacks.filter((p) => hasStarted(p) && !hasEnded(p));
+    data.offers = data.offers.filter((o) => hasStarted(o) && !hasEnded(o));
     itemsById = new Map(data.items.map((i) => [i.id, i]));
-    values = restoreValues(loadValues(), data.items);
+    ownPrices = restorePrices(load(PRICES_KEY), data.offers);
+    values = restoreValues(load(STORE_KEY), data.items);
 
     const skipped = (Array.isArray(raw?.gemPacks) ? raw.gemPacks.length : 0) - usablePacks;
     if (skipped > 0) console.warn(`${skipped} gem pack(s) in ${DATA_URL} have no usable price, gems or currency.`);
@@ -944,12 +1023,16 @@ function initPage() {
     const isEmpty = !data.offers.length && !data.items.length && !data.gemPacks.length;
     $('fileStatus').textContent = failed ? 'The price file could not be loaded. You can still type everything yourself.'
       : isEmpty ? 'The price file has no offers, item values or gem packs yet. Type what the shop shows and the page does the rest.'
-      : [data.updated && `Price file updated ${data.updated}.`, priceRegionText()].filter(Boolean).join(' ');
+      : [data.checked && `Prices last checked ${data.checked}.`, priceRegionText()].filter(Boolean).join(' ');
+    const age = daysSince(data.checked);
+    show($('overviewStale'), ...(age > STALE_DAYS ? [`These prices were last checked ${age} days ago and may have changed. Look in the store before you buy.`] : []));
+    $('overviewHeading').textContent = age > STALE_DAYS ? `Offers on ${data.checked}` : 'Offers right now';
     $('fileStatus').className = failed || isEmpty ? 'notice' : 'note';
     $('fileStatus').hidden = !$('fileStatus').textContent;
 
     fillCurrencies();
     buildPacks();
+    restoreOwnPack();
     buildItemList();
 
     $('offerSelect').replaceChildren(
@@ -964,12 +1047,12 @@ function initPage() {
       chooseOffer();
     });
     $('offerName').addEventListener('input', () => update());
-    $('priceAmount').addEventListener('input', () => update());
-    $('priceUnit').addEventListener('change', () => update());
+    $('priceAmount').addEventListener('input', () => { rememberPrice(); update(); });
+    $('priceUnit').addEventListener('change', () => { rememberPrice(); update(); });
     $('addRow').addEventListener('click', () => { const row = addRow(); update(); row.name.focus(); });
 
     for (const id of ['packGems', 'packPrice', 'packCurrency']) {
-      $(id).addEventListener('input', () => { pickedPack = OWN_PACK; update(); });
+      $(id).addEventListener('input', () => { pickedPack = OWN_PACK; saveOwnPack(); update(); });
     }
     $('ownPackRadio').addEventListener('change', () => { pickedPack = OWN_PACK; update(); });
 

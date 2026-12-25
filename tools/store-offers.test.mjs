@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { StoreError, buildOffers, compareOffers, lookUpText, readCatalog, readNextData, sameOffers } from './store-offers.mjs';
+import { StoreError, buildOffers, checkCurrency, compareOffers, findSuspicious, lookUpText, readCatalog, readNextData, sameOffers } from './store-offers.mjs';
 
 const readJson = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
 const itemFile = await readJson('../data/item-values.json');
@@ -26,7 +26,7 @@ function page(extra = [], count = 10) {
     props: { pageProps: {
       userCountryByIp: 'US',
       catalog: { webstoreCategories: [{ category: 'HIDDEN', items: [item('wheel')] }, { category: 'BUNDLE_PACKS', items }] },
-      _nextI18Next: { initialI18nStore: { en: { common: { sku: { ...names, name: { SKU_HEALTH_POTION: 'Potion', SKU_BUNDLE_GEM: 'Bonus Gems', SKU_NEW: 'New thing' } } } } } },
+      _nextI18Next: { initialI18nStore: { en: { common: { sku: { ...names, name: { SKU_HEALTH_POTION: 'Potion', SKU_BUNDLE_GEM: 'Bonus Gems', SKU_NEW: 'New thing', SKU_LOCKPIN: 'Something else' } } } } } },
     } },
   };
 }
@@ -56,14 +56,14 @@ test('an offer gets its price, contents, limit and dates, and hidden rewards are
 });
 
 test('the bonus is taken out of a gem pack\'s total', () => {
-  const { data } = build([item('g', { bundledItem: [], bundledCurrency: [{ quantity: '2470', webstoreBonus: '1070' }] })]);
+  const { data } = build([item('g', { bundledItem: [], bundledCurrency: [{ currency: 'CURRENCY_TYPE_GEM', quantity: '2470', webstoreBonus: '1070' }] })]);
   assert.deepEqual(data.gemPacks.map((p) => [p.gems, p.bonus]), [[1400, 1070]]);
 });
 
 test('a pass counts gems paid at once, daily gems and web bonus gems', () => {
   const pass = (text) => {
     const p = page([item('p', {
-      bundledCurrency: [{ quantity: 500 }],
+      bundledCurrency: [{ currency: 'CURRENCY_TYPE_GEM', quantity: 500 }],
       bundledItem: [{ itemId: 'SKU_BUNDLE_GEM', quantity: 150 }],
       subscriptionContentCategories: [{ contents: [{ id: 'x', localizationNameKey: 'pass.text' }] }],
     })]);
@@ -99,6 +99,9 @@ test('it stops instead of guessing', () => {
     'no currency': [item('x', { price: [{ priceE6: 1e6 }] })],
     'mixed currencies': [item('x', { price: [{ priceE6: 1e6, currency: 'EUR' }] })],
     'no quantity': [item('x', { bundledItem: [{ itemId: 'SKU_NEW' }] })],
+    'zero quantity': [item('x', { bundledItem: [{ itemId: 'SKU_NEW', quantity: 0 }] })],
+    'item without a name': [item('x', { bundledItem: [{ itemId: 'SKU_UNNAMED', quantity: 1 }] })],
+    'currency that is not gems': [item('x', { bundledItem: [], bundledCurrency: [{ currency: 'CURRENCY_TYPE_ZENNY', quantity: 5 }] })],
     'no contents': [item('x', { bundledItem: [] })],
     'same sku twice': [item(1)],
   };
@@ -117,9 +120,45 @@ test('a change of day alone is no change; price changes are listed', () => {
   later.offers[0].price.money = 9.99;
   assert.equal(sameOffers(data, later), false);
   assert.equal(compareOffers(data, later).changed.length, 1);
-  assert.equal(compareOffers(data, later).mostChanged, false);
+  assert.deepEqual(findSuspicious(compareOffers(data, later), DAY), []);
   later.offers.forEach((o) => { o.price.money = 9.99; });
-  assert.equal(compareOffers(data, later).mostChanged, true);
+  assert.match(findSuspicious(compareOffers(data, later), DAY)[0], /10 of 10 known prices/);
+});
+
+test('changes that look like a broken reading are held back', () => {
+  const { data } = build();
+  const held = (change, day = DAY) => {
+    const later = structuredClone(data);
+    change(later);
+    return findSuspicious(compareOffers(data, later), day).join('; ');
+  };
+  assert.equal(held((d) => { d.offers.reverse(); }), '');
+  assert.match(held((d) => { d.offers.splice(0, 6); }), /6 of 10 offers disappeared/);
+  assert.equal(held((d) => { d.offers.splice(0, 6); }, '2026-12-31'), '', 'offers past their end date may go');
+  assert.match(held((d) => { d.offers[0].price.money = 0.1499; }), /went from 14.99 to 0.1499/);
+  assert.match(held((d) => { d.offers.forEach((o) => { o.contents[0].qty *= 100; }); }), /contents or terms of 10/);
+  assert.match(held((d) => { d.items.find((i) => i.id === 'potion').gemsPerUnit = null; }), /lost their known value: Potion/);
+
+  const euro = structuredClone(data);
+  euro.offers.forEach((o) => { o.price.currency = 'EUR'; });
+  assert.throws(() => checkCurrency(data, euro), /EUR instead of USD/);
+  assert.doesNotThrow(() => checkCurrency({ gemPacks: [], items: [], offers: [] }, data));
+});
+
+test('the order in the store is no change', () => {
+  const { data } = build();
+  assert.equal(sameOffers(data, { ...data, offers: [...data.offers].reverse() }), true);
+});
+
+test('an unknown category stops, and an unmatched item never takes a known value', () => {
+  const moved = page();
+  moved.props.pageProps.catalog.webstoreCategories[0].category = 'PRIZE_WHEEL';
+  assert.throws(() => readCatalog(moved), /unknown store category PRIZE_WHEEL/);
+
+  const { data } = build([item('l', { bundledItem: [{ itemId: 'SKU_LOCKPIN', quantity: 1 }] })]);
+  const { item: id } = data.offers.at(-1).contents[0];
+  assert.equal(id, 'store-lockpin');
+  assert.equal(data.items.find((i) => i.id === id).gemsPerUnit, null);
 });
 
 test('the first reading of the real store converts without surprises', async () => {

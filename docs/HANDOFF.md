@@ -26,7 +26,7 @@ Everything goes into this repo (static GitHub Pages site, no build step for visi
 | `tools/combos.mjs` | Turns the motion tables into combos per weapon type and style. |
 | `data/mhn.json` | 828 weapons, 400 armor pieces, 156 skills, 31 driftstones, 73 monsters. |
 | `data/effects.json` | Hand-written: what each damage skill does per level. New damage skills need a line here; the updater lists the ones it does not know. |
-| `value.html`, `assets/value.js`, `data/offers.json`, `tools/value.test.mjs` | The page works; checked in Chromium only. The data file is filled from the store reading of 2026-12-25; see B. Its "Best build" navigation link was taken out; put it back together with `build.html`. |
+| `value.html`, `assets/value.js`, `data/offers.json`, `tools/value.test.mjs` | The page works; checked in Chromium only. The data file is filled from the store reading of 2026-12-25; see B. The site is called Monster Hunter Now Helper; every page repeats the name and menu and links `assets/site.css`. `build.html` adds its "Best build" link to the menu of all three pages. |
 | `tools/update-offers.mjs`, `tools/store-offers.mjs`, `data/item-values.json` | Read the store and write `data/offers.json`. Works, also live. Behind an HTTPS proxy: `NODE_USE_ENV_PROXY=1 node update-offers.mjs`. |
 | `docs/research/` | Numbers collected for B; see B for how far each can be trusted. |
 
@@ -111,7 +111,7 @@ No gem value was found for refining parts (the store sells 10 for $14.99), Wyver
 
 The larger gem amounts of the regular packs (2,470, 4,950, 8,250, 16,500) are for the first purchase only, says the help page `2381-how-to-get-gems`.
 
-**The page** reads `data/offers.json`: `{updated, country, gemPacks[], items[], offers[]}`. The script writes it; do not edit it by hand. Item values come from the hand-written `data/item-values.json`.
+**The page** reads `data/offers.json`: `{updated, checked, country, gemPacks[], items[], offers[]}`. The script writes it; do not edit it by hand. Item values come from the hand-written `data/item-values.json`.
 
 - `gemPacks`: `{id, name, gems, bonus, price, currency, where: "app"|"web", source, asOf}`. `gems` must **exclude** `bonus`, the page adds them. The store's `quantity` includes the bonus, so subtract `webstoreBonus`.
 - `items`: `{id, name, gemsPerUnit or null, source, asOf, note}`. `offers`: `{id, name, price: {gems} or {money, currency}, contents: [{item, qty}], source, asOf}`.
@@ -124,6 +124,6 @@ The larger gem amounts of the regular packs (2,470, 4,950, 8,250, 16,500) are fo
 
 Suggested shape:
 
-- `tools/update-offers.mjs` (written; `--dry-run` shows the changes, `--accept-price-changes` overrides the last check): reads the store, writes `data/offers.json`, and first moves the old content to `data/offers.previous.json`, but only when something changed. It must stop with a clear message and leave the files alone when the structure is not recognised, a price is missing or zero, there are fewer than about 10 offers for sale, or most prices changed at once.
+- `tools/update-offers.mjs` (written; `--dry-run` shows the changes, `--accept-large-changes` overrides the checks for mass changes, exit code 2 means "written, but read the Check: lines"): reads the store, writes `data/offers.json`, and first moves the old content to `data/offers.previous.json`, but only when something changed. It must stop with a clear message and leave the files alone when the structure is not recognised, a price is missing or zero, there are fewer than about 10 offers for sale, or most prices changed at once.
 - Instructions for the agent in the repo (for example `.claude/skills/update-offers/SKILL.md`): run the script, compare with the previous file, open the store page to check two or three prices, repair the script with the smallest change if it fails, run the tests, commit. Never type in or guess a price. If the page has changed so much that the right price is unclear, leave the data as it is and tell the user.
 - A daily scheduled task that starts a fresh session with those instructions, in the environment named above. Ask the user whether it may push straight to `main` or should open a pull request.
