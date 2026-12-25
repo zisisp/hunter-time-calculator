@@ -1,11 +1,13 @@
 /* Offer value page.
  *
  * The first half is plain arithmetic with no page access, tested by
- * tools/value.test.mjs. The second half wires it to value.html.
+ * tools/value.test.mjs. The second half draws the tables in value.html.
  *
- * Text from data/offers.json or typed by the person only ever reaches the page
+ * Text from the data files or typed by the person only ever reaches the page
  * through textContent, input values or a checked http(s) link.
  */
+import { settings } from './site.js';
+import { TEXT } from './value-text.js';
 
 /* ------------------------------------------------------------------ */
 /* Arithmetic                                                          */
@@ -19,13 +21,13 @@ const AMBIGUOUS = /^[1-9]\d{0,2}[.,]\d{3}$/;
 /**
  * Reads a typed number. Accepts a decimal point or a decimal comma and refuses
  * to guess when the text could mean two different amounts.
- * @returns {{value: number|null, error: string}} value is null for an empty box
+ * @returns {{value: number|null, error: string}} value is null for an empty box, error is a key of TEXT
  */
 export function parseAmount(text) {
   const s = String(text ?? '').replace(/\s/g, '');
   if (s === '') return { value: null, error: '' };
 
-  const bad = { value: null, error: 'Type a number, 0 or more.' };
+  const bad = { value: null, error: 'badNumber' };
   if (!/^[\d.,]*\d[\d.,]*$/.test(s)) return bad;
 
   const separators = s.match(/[.,]/g) || [];
@@ -46,7 +48,7 @@ export function parseAmount(text) {
   } else if (AMBIGUOUS.test(s)) {
     const whole = s.replace(last, '');
     const decimal = s.replace(last, '.');
-    return { value: null, error: `Type ${whole} for the large number or ${decimal}0 for the decimal.` };
+    return { value: null, error: 'ambiguous', whole, decimal: `${decimal}0` };
   } else {
     plain = s.replace(last, '.');
   }
@@ -62,157 +64,33 @@ export function toInputText(n) {
   return AMBIGUOUS.test(s) ? `${s}0` : s;
 }
 
-/** Gems you actually receive from a pack. */
-export function packGems(pack) {
-  return pack && isAmount(pack.gems) ? pack.gems + (isAmount(pack.bonus) ? pack.bonus : 0) : 0;
-}
-
-/** A pack can convert gems to money only with some gems, a price above zero and a currency. */
-export function isUsablePack(pack) {
-  return Boolean(pack && packGems(pack) > 0 && isAmount(pack.price) && pack.price > 0 && pack.currency);
-}
-
-/** Money value of a number of gems at a pack's rate, in the pack's currency, or null. */
-export function gemsToMoney(gems, pack) {
-  if (!isAmount(gems) || !isUsablePack(pack)) return null;
-  return (gems * pack.price) / packGems(pack);
-}
-
-/** What 100 gems cost in this pack, in the pack's currency, or null. */
-export function costPer100(pack) {
-  return gemsToMoney(100, pack);
-}
+/* ----- prices ----- */
 
 /**
- * Packs grouped by currency, cheapest gems first. Currencies are never ranked
- * against each other. `cheapest` is set only where there is something to beat.
+ * A US price in another currency. The shops use price tiers, not exchange rates, so the tier's own price is used.
+ * Without one, the nearest tier's ratio gives an estimate.
+ * @returns {{amount: number, estimated: boolean}|null}
  */
-export function rankPacks(packs) {
-  const groups = new Map();
-  for (const pack of packs.filter(isUsablePack)) {
-    if (!groups.has(pack.currency)) groups.set(pack.currency, []);
-    groups.get(pack.currency).push({ pack, per100: costPer100(pack), cheapest: false });
-  }
-  return [...groups].map(([currency, entries]) => {
-    entries.sort((a, b) => a.per100 - b.per100);
-    if (entries.length > 1) {
-      for (const entry of entries) entry.cheapest = entry.per100 === entries[0].per100;
-    }
-    return { currency, entries };
-  });
+export function priceIn(currency, usd, tiers) {
+  if (!isAmount(usd)) return null;
+  if (currency === 'USD') return { amount: usd, estimated: false };
+  const known = tiers.filter((t) => t.USD > 0 && t[currency] > 0);
+  const exact = known.find((t) => Math.abs(t.USD - usd) < 0.005);
+  if (exact) return { amount: exact[currency], estimated: false };
+  if (!known.length || usd === 0) return null;
+  const distance = (t) => Math.abs(Math.log(t.USD / usd));
+  const near = known.reduce((best, t) => (distance(t) < distance(best) ? t : best));
+  const raw = usd * (near[currency] / near.USD);
+  return { amount: currency === 'JPY' ? Math.max(10, Math.round(raw / 10) * 10) : Math.max(1, Math.round(raw)) - 0.01, estimated: true };
 }
 
-/** The pack to start on: the cheapest in the wanted currency, else the cheapest in the first one listed. */
-export function defaultPack(packs, currency) {
-  const groups = rankPacks(packs);
-  const group = groups.find((g) => g.currency === currency) || groups[0];
-  return group ? group.entries[0].pack : null;
-}
+/** "Gems per ...": 1 dollar, 1 euro or 100 yen. */
+export const moneyUnit = (currency) => (currency === 'JPY' ? 100 : 1);
 
-/**
- * The whole comparison.
- *
- * rows:  [{name, qty: number|null, gemsPerUnit: number|null, needed: boolean}]
- * price: null | {gems: number} | {money: number, currency: string}
- * pack:  the reference gem pack, or null
- *
- * status is one of
- *   empty              no items
- *   not-valued         items, but none that can be counted has a value
- *   no-price           nothing to compare with yet
- *   free               the price is zero, so there is no ratio
- *   zero-value         the counted items are worth 0
- *   no-pack            priced in money and no pack to convert gems
- *   currency-mismatch  offer and pack use different currencies
- *   ok                 differencePct is set: above 0 is a discount, below 0 a premium
- */
-export function evaluateOffer({ rows, price, pack }) {
-  const counted = [];
-  const unvalued = [];
-  const noQuantity = [];
-  const excluded = [];
+/* ----- offers ----- */
 
-  for (const row of rows) {
-    if (row.needed === false) excluded.push(row);
-    else if (!isAmount(row.qty)) noQuantity.push(row);
-    else if (!isAmount(row.gemsPerUnit)) unvalued.push(row);
-    else counted.push({ ...row, gems: row.qty * row.gemsPerUnit });
-  }
+const packGems = (pack) => (isAmount(pack.gems) ? pack.gems : 0) + (isAmount(pack.bonus) ? pack.bonus : 0);
 
-  const usablePack = isUsablePack(pack) ? pack : null;
-  const missing = unvalued.length + noQuantity.length;
-  const knowsValue = rows.length > 0 && !(counted.length === 0 && missing > 0);
-  const totalGems = knowsValue ? counted.reduce((sum, row) => sum + row.gems, 0) : null;
-
-  const breakdown = counted
-    .map((row) => ({
-      ...row,
-      money: gemsToMoney(row.gems, usablePack),
-      share: totalGems > 0 ? row.gems / totalGems : 0,
-    }))
-    .sort((a, b) => b.gems - a.gems);
-
-  const result = {
-    status: 'ok',
-    totalGems,
-    totalMoney: totalGems === null ? null : gemsToMoney(totalGems, usablePack),
-    moneyCurrency: usablePack ? usablePack.currency : null,
-    isMinimum: knowsValue && missing > 0,
-    breakdown,
-    unvalued,
-    noQuantity,
-    excluded,
-    paidMoney: null,          // a gem price converted with the pack
-    gemsPerGemPaid: null,
-    gemsPerMoneyPaid: null,
-    moneyPerMoneyPaid: null,
-    differencePct: null,
-  };
-
-  const inGems = Boolean(price && isAmount(price.gems));
-  const inMoney = Boolean(price && !inGems && isAmount(price.money) && price.currency);
-  const paid = inGems ? price.gems : inMoney ? price.money : null;
-  const sameCurrency = Boolean(inMoney && usablePack && usablePack.currency === price.currency);
-
-  if (inGems) result.paidMoney = gemsToMoney(paid, usablePack);
-  if (totalGems !== null && paid > 0) {
-    if (inGems) result.gemsPerGemPaid = totalGems / paid;
-    if (inMoney) result.gemsPerMoneyPaid = totalGems / paid;
-    if (sameCurrency) result.moneyPerMoneyPaid = result.totalMoney / paid;
-  }
-
-  if (rows.length === 0) result.status = 'empty';
-  else if (totalGems === null) result.status = 'not-valued';
-  else if (paid === null) result.status = 'no-price';
-  else if (paid === 0) result.status = 'free';
-  else if (totalGems === 0) result.status = 'zero-value';
-  else if (inMoney && !usablePack) result.status = 'no-pack';
-  else if (inMoney && !sameCurrency) result.status = 'currency-mismatch';
-  else {
-    const value = inGems ? totalGems : result.totalMoney;
-    result.differencePct = ((value - paid) / value) * 100;
-  }
-  return result;
-}
-
-/** Same name apart from case and spacing means the same item. */
-export function nameKey(name) {
-  return String(name ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-}
-
-const customId = (name) => `name:${nameKey(name)}`;
-
-/** "Limit 1 per player. Until 2026-12-31 (UTC)." for a pack or an offer, or an empty string. */
-export function termsText({ limit, from, to }, now = new Date()) {
-  const day = (time) => time.slice(0, 10);
-  const parts = [];
-  if (limit) parts.push(`Can be bought ${limit === 1 ? 'once' : `${limit} times`}.`);
-  if (from && new Date(from) > now) parts.push(`From ${day(from)} (UTC).`);
-  if (to) parts.push(`Until ${day(to)} (UTC).`);
-  return parts.join(' ');
-}
-
-/** The file may be days old, so what has ended since is left out. */
 export const hasEnded = ({ to }, now = new Date()) => Boolean(to) && new Date(to) < now;
 export const hasStarted = ({ from }, now = new Date()) => !from || new Date(from) <= now;
 
@@ -222,864 +100,410 @@ export function daysSince(date, now = new Date()) {
   return Number.isNaN(then) ? null : Math.max(0, Math.floor((now - then) / 86_400_000));
 }
 
-/**
- * Prices the person typed for offers in the file, from saved entries [{id, was, price}].
- * One is dropped when the file's own price has changed since, because it is out of date too.
- */
-export function restorePrices(saved, offers) {
-  const prices = new Map();
-  if (!Array.isArray(saved)) return prices;
-  for (const entry of saved) {
-    const offer = offers.find((o) => o.id === entry?.id);
-    const { price } = entry ?? {};
-    if (!offer || JSON.stringify(offer.price) !== JSON.stringify(entry.was)) continue;
-    if (isAmount(price?.gems)) prices.set(offer.id, { gems: price.gems });
-    else if (isAmount(price?.money) && /^[A-Z]{3}$/.test(price.currency)) prices.set(offer.id, { money: price.money, currency: price.currency });
-  }
-  return prices;
+const gemsIn = (offer) => offer?.contents.find((c) => c.item === 'gem')?.qty ?? null;
+
+/** What a shop sells right now. The app's own bundles are unknown, so there it is only the passes, at the app's gem amounts. */
+export function offersIn(shop, data, prices, now = new Date()) {
+  const current = data.offers.filter((o) => hasStarted(o, now) && !hasEnded(o, now));
+  if (shop === 'web') return current;
+  return prices.appPasses.flatMap(({ web, gems }) => {
+    const offer = current.find((o) => o.id === web);
+    return offer ? [{ ...offer, contents: offer.contents.map((c) => (c.item === 'gem' ? { ...c, qty: gems } : c)) }] : [];
+  });
 }
 
-/** Checks the file's shape. Unknown numbers become null; packs that can't convert are left out. */
-export function normaliseData(raw) {
-  const list = (value) => (Array.isArray(value) ? value.filter((v) => v && typeof v === 'object') : []);
-  const amount = (value) => (isAmount(value) ? value : null);
-  const text = (value) => (value === null || value === undefined ? '' : String(value));
-  const code = (value) => text(value).trim().toUpperCase();
-  const time = (value) => (Number.isNaN(Date.parse(text(value))) ? '' : text(value));
-  const terms = (o) => ({ limit: amount(o.limit) || null, from: time(o.from), to: time(o.to), note: text(o.note) });
-  const src = raw && typeof raw === 'object' ? raw : {};
+/** Every way to buy just gems in a shop: the packs and the passes, as {name, gems, usd, first, daily}. */
+export function gemPacksIn(shop, data, prices, now = new Date()) {
+  const passes = offersIn(shop, data, prices, now)
+    .filter((o) => o.category === 'PASSES' && gemsIn(o) > 0)
+    .map((o) => ({ id: o.id, name: o.name, nameJa: o.nameJa, gems: gemsIn(o), usd: o.price.money, first: false, daily: o.dailyGems > 0 }));
+  const packs = shop === 'web'
+    ? data.gemPacks.filter((p) => hasStarted(p, now) && !hasEnded(p, now))
+      .map((p) => ({ id: p.id, name: p.name, nameJa: p.nameJa, gems: packGems(p), usd: p.price, first: p.firstPurchaseGems > 0, daily: false }))
+    : prices.appPacks.map((p) => ({ id: `app-${p.gems}`, gems: p.gems, usd: p.USD, first: Boolean(p.first), daily: false }));
+  return [...passes, ...packs];
+}
 
-  const price = (p) => {
-    if (p && isAmount(p.gems)) return { gems: p.gems };
-    if (p && isAmount(p.money) && code(p.currency)) return { money: p.money, currency: code(p.currency) };
-    return null;
+/**
+ * The two prices of a gem that every value is given in: low is the Prime Hunter Pass, the cheapest lasting way
+ * to get gems, and high the regular pack in the app.
+ */
+export function gemRates(shop, data, prices, currency) {
+  const prime = offersIn(shop, data, prices).find((o) => o.id === 'web.prime_hunter_pass' && gemsIn(o) > 0);
+  const lowGems = prime ? gemsIn(prime) : prices.appPasses[0].gems;
+  const regular = prices.appPacks.find((p) => p.gems === 3000 && !p.first);
+  const rate = (gems, usd) => {
+    const price = priceIn(currency, usd, prices.tiers);
+    return { gems, price, perGem: price.amount / gems };
   };
+  return { low: rate(lowGems, prime ? prime.price.money : 9.99), high: rate(regular.gems, regular.USD) };
+}
 
+/**
+ * Adds up what an offer contains.
+ * contents: [{item, qty}], valueOf: item id -> gems for one, or null
+ * gems is null when nothing in it has a value, and a minimum when something has none.
+ */
+export function addUp(contents, valueOf) {
+  const rows = contents.map(({ item, qty }) => {
+    const each = valueOf(item);
+    return { item, qty, gems: isAmount(each) && isAmount(qty) ? each * qty : null };
+  });
+  const known = rows.filter((r) => r.gems !== null);
   return {
-    updated: text(src.updated),
-    checked: text(src.checked || src.updated),
-    country: code(src.country),
-    gemPacks: list(src.gemPacks)
-      .map((p) => ({
-        id: text(p.id), name: text(p.name || p.id), gems: amount(p.gems), bonus: amount(p.bonus) || 0,
-        price: amount(p.price), currency: code(p.currency), where: text(p.where),
-        source: text(p.source), asOf: text(p.asOf), ...terms(p),
-      }))
-      .filter((p) => p.id && isUsablePack(p)),
-    items: list(src.items)
-      .map((i) => ({
-        id: text(i.id), name: text(i.name || i.id), gemsPerUnit: amount(i.gemsPerUnit),
-        source: text(i.source), asOf: text(i.asOf), note: text(i.note),
-      }))
-      .filter((i) => i.id),
-    offers: list(src.offers)
-      .map((o) => ({
-        id: text(o.id), name: text(o.name || o.id), category: text(o.category), price: price(o.price),
-        contents: list(o.contents).map((c) => ({ item: text(c.item), qty: amount(c.qty) })).filter((c) => c.item),
-        source: text(o.source), asOf: text(o.asOf), ...terms(o),
-      }))
-      .filter((o) => o.id),
+    rows,
+    gems: known.length ? known.reduce((sum, r) => sum + r.gems, 0) : null,
+    isMinimum: known.length > 0 && known.length < rows.length,
   };
 }
 
-/**
- * Turns saved entries [{id, name, gems}] into a Map. A value typed for an item
- * by name moves to the file's item once the file knows that name.
- */
-export function restoreValues(saved, items) {
-  const values = new Map();
-  if (!Array.isArray(saved)) return values;
-  const byName = new Map(items.map((i) => [nameKey(i.name), i]));
-  const entries = saved.filter((e) => e && typeof e.id === 'string' && (e.gems === null || isAmount(e.gems)));
-  const byId = new Set(entries.map((e) => e.id));
+/** yes: beats the cheapest gems. depends: beats only the regular pack. no: beats neither. */
+export function judge({ gems, isMinimum }, price, rates) {
+  if (gems === null || !isAmount(price)) return 'unknown';
+  if (gems * rates.low.perGem >= price - 1e-9) return 'yes';
+  if (gems * rates.high.perGem >= price - 1e-9) return 'depends';
+  return isMinimum ? 'unknown' : 'no';
+}
 
-  for (const { id, name, gems } of entries) {
-    const known = id.startsWith('name:') ? byName.get(id.slice(5)) : null;
-    if (!known) values.set(id, { name: String(name || id), gems });
-    else if (!byId.has(known.id)) values.set(known.id, { name: known.name, gems });
-  }
-  return values;
+/** What the same money buys in each shop. */
+export function webExtras(data, prices, now = new Date()) {
+  const web = new Map(gemPacksIn('web', data, prices, now).map((p) => [p.id, p]));
+  return [...prices.appPasses, ...prices.appPacks]
+    .filter((p) => web.has(p.web))
+    .map((p) => ({ ...web.get(p.web), appGems: p.gems, extra: web.get(p.web).gems - p.gems }));
+}
+
+/** The person's own item values, from saved entries [{id, gems}]. Items that no longer exist are dropped. */
+export function restoreValues(saved, items) {
+  const known = new Set(items.map((i) => i.id));
+  return new Map((Array.isArray(saved) ? saved : [])
+    .filter((e) => e && known.has(e.id) && isAmount(e.gems))
+    .map((e) => [e.id, e.gems]));
 }
 
 /* ------------------------------------------------------------------ */
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
-const STORE_KEY = 'mhn-offer-value:item-values';
-const PRICES_KEY = 'mhn-offer-value:own-prices';
-const PACK_KEY = 'mhn-offer-value:own-pack';
-const LOCALE = 'en';                 // the page is in English, so its numbers are too
-const STALE_DAYS = 3;                // prices are checked daily
-const DATA_URL = 'data/offers.json';
-const GEMS = 'GEMS';
-const CATEGORIES = {
-  LIMITED_TIME: 'Limited time', BUNDLE_PACKS: 'Bundles', PASSES: 'Passes', MATERIALS: 'Materials', PREMIUM_QUESTS: 'Premium quests',
-};
-const OWN_OFFER = '';
-const OWN_PACK = '';
+const VALUES_KEY = 'mhn-offer-value:item-values';
+const SHOP_KEY = 'mhn-offer-value:shop';
+const STALE_DAYS = 3;   // the prices are checked every day
 
 function initPage() {
   const $ = (id) => document.getElementById(id);
+  let data;
+  let prices;
+  let itemsById;
+  let values;                      // item id -> gems, only what the person changed
+  let shop = load(SHOP_KEY) === 'app' ? 'app' : 'web';
+  let rates;
+  const open = new Set();          // ids of the offers whose contents are shown
+  const own = { rows: [{ item: '', qty: '1' }], price: '', unit: 'money' };
 
-  let data = normaliseData(null);
-  let itemsById = new Map();
-  let values = new Map();        // the person's values: id -> {name, gems: number|null}
-  let ownPrices = new Map();     // offer id -> the price the person typed for it
-  let undoValues = null;
-  let rows = [];
-  let nextRow = 1;
-  let ownDraft = null;           // the hand-built offer, kept while a file offer is shown
-  let pickedPack = null;         // null: follow the cheapest pack; OWN_PACK or a pack id once chosen
-  let currencyNames = null;
-  const itemEntries = new Map(); // id -> {input, note} in the "Item values" card
+  /* ----- helpers ----- */
 
-  /* ----- small helpers ----- */
+  function load(key) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; }
+  }
 
-  /** Creates an element. Children are nodes or strings; strings become text nodes. */
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* kept until the page closes */ }
+  }
+
   function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);
     for (const [key, value] of Object.entries(props)) {
       if (key in node) node[key] = value;
       else node.setAttribute(key, value);
     }
-    node.append(...children);
+    node.append(...children.filter((c) => c !== null && c !== undefined));
     return node;
   }
 
-  const number = (n, options) => n.toLocaleString(LOCALE, options);
+  const t = (key, fill = {}) => TEXT[settings.lang][key].replace(/\{(\w+)\}/g, (_, name) => fill[name] ?? '');
+  const nameOf = (thing) => (settings.lang === 'ja' && thing.nameJa) || thing.name || t('gemsName', { gems: number(thing.gems) });
+  const itemName = (id) => nameOf(itemsById.get(id) ?? { name: id });
+  const number = (n, digits = 0) => n.toLocaleString('en', { maximumFractionDigits: digits });
+  const valueOf = (id) => values.get(id) ?? itemsById.get(id)?.gemsPerUnit ?? null;
+  /** An end time in the visitor's own time zone. */
+  const endOf = (time) => new Date(time).toLocaleString(settings.lang === 'ja' ? 'ja' : 'en-GB', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-  function amountText(n) {
-    return n !== 0 && Math.abs(n) < 1
-      ? number(n, { maximumSignificantDigits: 3 })
-      : number(n, { maximumFractionDigits: 2 });
+  const money = (amount) => new Intl.NumberFormat('en', { style: 'currency', currency: settings.currency }).format(amount);
+  const localPrice = (usd) => priceIn(settings.currency, usd, prices.tiers);
+  const priceText = (price) => (price ? `${price.estimated ? '≈' : ''}${money(price.amount)}` : t('notValued'));
+  const unitText = () => (settings.currency === 'JPY' ? '¥100' : money(1).replace(/[\d.,]/g, ''));
+
+  /** Only web addresses become links. */
+  function link(url, text) {
+    return /^https?:\/\//i.test(url) ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text) : text;
   }
 
-  const gemsText = (n) => `${amountText(n)} ${n === 1 ? 'gem' : 'gems'}`;
-
-  function moneyText(n, currency, extraDigit = false) {
-    try {
-      const plain = new Intl.NumberFormat(LOCALE, { style: 'currency', currency });
-      if (!extraDigit) return plain.format(n);
-      const digits = plain.resolvedOptions().maximumFractionDigits;
-      return new Intl.NumberFormat(LOCALE, {
-        style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits + 1,
-      }).format(n);
-    } catch {
-      return `${amountText(n)} ${currency}`;   // not a real currency code
-    }
-  }
-
-  const priceText = (price) => (price.gems !== undefined ? gemsText(price.gems) : moneyText(price.money, price.currency));
-  const percentText = (n) => `${number(n, { maximumFractionDigits: 1 })}%`;
-
-  function currencyLabel(code) {
-    try {
-      currencyNames ??= new Intl.DisplayNames(['en'], { type: 'currency' });
-      const name = currencyNames.of(code);
-      return name && name !== code ? `${code}, ${name}` : code;
-    } catch {
-      return code;
-    }
-  }
-
-  /** "Source: example.com, as of 2026-01-31." with a link when the source is a web address. */
-  function sourceNodes({ source, asOf }) {
-    let where = source || 'not given';
-    if (/^https?:\/\/\S+$/i.test(source)) {
-      try {
-        const url = new URL(source);
-        where = el('a', { href: url.href, target: '_blank', rel: 'noopener noreferrer' }, url.hostname.replace(/^www\./, ''));
-      } catch { /* leave it as text */ }
-    }
-    return ['Source: ', where, ...(asOf ? [', as of ', el('span', { className: 'date' }, asOf), '.'] : [', date not given.'])];
-  }
-
-  function show(node, ...children) {
-    node.replaceChildren(...children);
-    node.hidden = children.length === 0;
-  }
-
-  /** Reads a numeric box and marks it invalid when it can't be read. */
-  function readAmount(input) {
-    const parsed = parseAmount(input.value);
-    if (parsed.error) input.setAttribute('aria-invalid', 'true');
-    else input.removeAttribute('aria-invalid');
-    return parsed;
-  }
-
-  /* ----- item values ----- */
-
-  function valueOf(id) {
-    if (values.has(id)) return values.get(id).gems;
-    return itemsById.get(id)?.gemsPerUnit ?? null;
-  }
-
-  function setValue(id, name, gems) {
-    const fileItem = itemsById.get(id);
-    if (fileItem && fileItem.gemsPerUnit === gems) values.delete(id);
-    else if (fileItem || gems !== null || values.has(id)) values.set(id, { name, gems });
-    setUndo(null);
-    saveValues();
-    listCustomItem(id);
-  }
-
-  function saveValues() {
-    save(STORE_KEY, [...values]
-      .filter(([id, v]) => v.gems !== null || itemsById.has(id))
-      .map(([id, v]) => ({ id, name: v.name, gems: v.gems })));
-  }
-
-  /** Keeps a list in this browser; an empty one is removed. */
-  function save(key, entries) {
-    try {
-      if (entries.length) localStorage.setItem(key, JSON.stringify(entries));
-      else localStorage.removeItem(key);
-      $('storageNote').hidden = true;
-    } catch {
-      $('storageNote').hidden = false;
-    }
-  }
-
-  function load(key) {
-    try {
-      return JSON.parse(localStorage.getItem(key) || '[]');
-    } catch {
-      return [];
-    }
-  }
-
-  function setUndo(previous) {
-    undoValues = previous;
-    $('undoReset').hidden = previous === null;
-    $('resetStatus').textContent = previous === null ? '' : 'Your values were removed.';
-  }
-
-  /** Explains where the value in use comes from. */
-  function valueNote(id) {
-    const fileItem = itemsById.get(id);
-    const current = valueOf(id);
-    const missing = 'No value yet, so it is not in the total.';
-    if (!fileItem) return current === null ? [missing] : ['Your value.'];
-
-    const extra = fileItem.note ? [` ${fileItem.note}`] : [];
-    if (fileItem.gemsPerUnit === null) {
-      return [current === null ? `The file has no value for this. ${missing} ` : 'Your value. The file has none. ', ...sourceNodes(fileItem), ...extra];
-    }
-    if (!values.has(id)) return ['File value. ', ...sourceNodes(fileItem), ...extra];
-    const lead = current === null ? missing : 'Your value.';
-    return [`${lead} The file says ${gemsText(fileItem.gemsPerUnit)}. `, ...sourceNodes(fileItem), ...extra];
-  }
-
-  function buildItemList() {
-    itemEntries.clear();
-    $('itemList').replaceChildren();
-    $('itemNames').replaceChildren();
-    for (const item of data.items) addItemEntry(item.id, item.name);
-    for (const [id, v] of values) if (!itemsById.has(id)) addItemEntry(id, v.name);
-    updateItemListState();
-  }
-
-  function listCustomItem(id) {
-    if (itemEntries.has(id) || !values.has(id)) return;
-    addItemEntry(id, values.get(id).name);
-    updateItemListState();
-  }
-
-  function addItemEntry(id, name) {
-    const inputId = `item-value-${itemEntries.size + 1}`;
-    const input = el('input', { id: inputId, type: 'text', inputMode: 'decimal', autocomplete: 'off' });
-    const error = el('p', { id: `${inputId}-error`, className: 'error', hidden: true });
-    const note = el('p', { id: `${inputId}-note`, className: 'note' });
-    input.setAttribute('aria-describedby', `${error.id} ${note.id}`);
-    input.addEventListener('input', () => {
-      const { value, error: problem } = readAmount(input);
-      show(error, ...(problem ? [problem] : []));
-      setValue(id, name, value);
-      update(input);
-    });
-    const label = el('label', {}, name, el('span', { className: 'unit' }, ' gems each'));
-    label.htmlFor = inputId;
-    $('itemList').append(el('li', { className: 'item-entry' }, label, input, el('div', { className: 'item-notes' }, error, note)));
-    $('itemNames').append(el('option', { value: name }));
-    itemEntries.set(id, { input, error, note });
-  }
-
-  function updateItemListState() {
-    const count = itemEntries.size;
-    $('itemListSummary').textContent = `Show all item values (${count})`;
-    $('itemDetails').hidden = count === 0;
-    $('itemListEmpty').hidden = count > 0;
-  }
-
-  /* ----- offer rows ----- */
-
-  function addRow({ itemId = null, name = '', qtyText = '1', needed = true, draftGems = null, fileQty = null } = {}) {
-    const key = nextRow++;
-    const row = { key, itemId, itemName: name, draftGems, fileQty };
-    const field = (part, labelText, input) => {
-      input.id = `row-${key}-${part}`;
-      input.setAttribute('aria-describedby', `row-${key}-error row-${key}-note`);
-      const label = el('label', {}, labelText);
-      label.htmlFor = input.id;
-      return el('div', { className: `field field-${part}` }, label, input);
-    };
-
-    row.name = el('input', { type: 'text', autocomplete: 'off', value: name, maxLength: 80 });
-    row.name.setAttribute('list', 'itemNames');
-    row.qty = el('input', { type: 'text', inputMode: 'decimal', autocomplete: 'off', value: qtyText });
-    row.gems = el('input', { type: 'text', inputMode: 'decimal', autocomplete: 'off' });
-    row.needed = el('input', { type: 'checkbox', checked: needed });
-    row.remove = el('button', { type: 'button', className: 'remove' }, 'Remove');
-    row.error = el('p', { id: `row-${key}-error`, className: 'error', hidden: true });
-    row.note = el('p', { id: `row-${key}-note`, className: 'note', hidden: true });
-
-    row.group = el('div', { className: 'row-grid', role: 'group' },
-      field('item', 'Item', row.name),
-      field('qty', 'Quantity', row.qty),
-      field('gems', 'Gems each', row.gems),
-      el('label', { className: 'check' }, row.needed, el('span', {}, 'I need this')),
-      row.remove);
-    row.el = el('li', { className: 'offer-row' }, row.group, row.error, row.note);
-
-    row.name.addEventListener('input', () => {
-      if (knownItem(row.name.value)) commitName(row);
-      update(row.name);
-    });
-    row.name.addEventListener('change', () => { commitName(row); update(row.name); });
-    row.qty.addEventListener('input', () => update(row.qty));
-    row.needed.addEventListener('change', () => update());
-    row.gems.addEventListener('input', () => {
-      const { value } = readAmount(row.gems);
-      if (row.itemId) setValue(row.itemId, displayName(row), value);
-      else row.draftGems = value;
-      update(row.gems);
-    });
-    row.remove.addEventListener('click', () => removeRow(row));
-
-    rows.push(row);
-    $('rows').append(row.el);
-    return row;
-  }
-
-  function removeRow(row) {
-    const index = rows.indexOf(row);
-    rows.splice(index, 1);
-    row.el.remove();
-    update();
-    const next = rows[index] || rows[index - 1];
-    (next ? next.remove : $('addRow')).focus();
-  }
-
-  /** The id for a name the page already knows, from the file or from the person. */
-  function knownItem(name) {
-    const key = nameKey(name);
-    if (!key) return null;
-    const fileItem = data.items.find((i) => nameKey(i.name) === key);
-    if (fileItem) return fileItem.id;
-    return values.has(customId(name)) ? customId(name) : null;
-  }
-
-  /** Ties a row to the item its name stands for. A value typed before the name is kept. */
-  function commitName(row) {
-    const name = row.name.value.trim();
-    if (row.itemId && nameKey(name) === nameKey(displayName(row))) return;
-    row.itemId = name ? knownItem(name) || customId(name) : null;
-    row.itemName = name;
-    if (row.itemId && row.draftGems !== null) {
-      if (valueOf(row.itemId) === null) setValue(row.itemId, name, row.draftGems);
-      row.draftGems = null;
-    }
-  }
-
-  function displayName(row) {
-    return row.itemId ? itemsById.get(row.itemId)?.name || row.itemName : row.name.value.trim();
-  }
-
-  const rowGems = (row) => (row.itemId ? valueOf(row.itemId) : row.draftGems);
-  const isBlank = (row) => !row.itemId && !row.name.value.trim() && row.draftGems === null;
-
-  /* ----- the offer ----- */
-
-  const currentOffer = () => data.offers.find((o) => o.id === $('offerSelect').value) || null;
-
-  function snapshot() {
-    return {
-      name: $('offerName').value,
-      amount: $('priceAmount').value,
-      unit: $('priceUnit').value,
-      rows: rows.map((r) => ({
-        itemId: r.itemId, name: r.name.value, qtyText: r.qty.value, needed: r.needed.checked, draftGems: r.draftGems,
-      })),
-    };
-  }
-
-  function fillOffer({ name, amount, unit, rows: contents }) {
-    $('offerName').value = name;
-    $('priceAmount').value = amount;
-    if (unit) $('priceUnit').value = unit;
-    rows = [];
-    $('rows').replaceChildren();
-    contents.forEach(addRow);
-  }
-
-  function chooseOffer() {
-    const offer = currentOffer();
-    if (!offer) {
-      fillOffer(ownDraft || { name: '', amount: '', unit: '', rows: [{}] });
-      ownDraft = null;
-    } else {
-      const price = ownPrices.get(offer.id) ?? offer.price;
-      fillOffer({
-        name: offer.name,
-        amount: price ? toInputText(price.gems ?? price.money) : '',
-        unit: price ? price.currency || GEMS : '',
-        rows: offer.contents.map(({ item, qty }) => ({
-          itemId: item, name: itemsById.get(item)?.name || item, qtyText: toInputText(qty), fileQty: qty,
-        })),
-      });
-    }
-    update();
-  }
-
-  function readPrice() {
-    const { value, error } = readAmount($('priceAmount'));
-    const unit = $('priceUnit').value;
-    show($('priceError'), ...(error ? [error] : []));
-    if (value === null) return null;
-    return unit === GEMS ? { gems: value } : { money: value, currency: unit };
-  }
-
-  const samePrice = (a, b) => Boolean(a && b) && a.gems === b.gems && a.money === b.money && a.currency === b.currency;
-
-  /** Remembers a price typed for an offer from the file. Typing the file's price again forgets it. */
-  function rememberPrice() {
-    const offer = currentOffer();
-    if (!offer) return;
-    const price = readPrice();
-    if (!price || samePrice(price, offer.price)) ownPrices.delete(offer.id);
-    else ownPrices.set(offer.id, price);
-    save(PRICES_KEY, [...ownPrices].map(([id, own]) => ({ id, was: data.offers.find((o) => o.id === id).price, price: own })));
-  }
-
-  function updateOfferNote(price) {
-    const offer = currentOffer();
-    if (!offer) return show($('offerNote'));
-    let lead = 'Price and quantities are from the file. ';
-    if (!offer.price) lead = 'The file has no price for this offer. Quantities are from the file. ';
-    else if (!samePrice(offer.price, price)) lead = `You changed the price. The file says ${priceText(offer.price)}. `;
-    show($('offerNote'), lead, ...[termsText(offer), offer.note].filter(Boolean).map((t) => `${t} `), ...sourceNodes(offer));
-  }
-
-  /* ----- gem packs ----- */
-
-  function readOwnPack() {
-    const gems = readAmount($('packGems'));
-    const price = readAmount($('packPrice'));
-    const zero = (gems.value === 0 && 'Gems must be more than 0.') || (price.value === 0 && 'The pack price must be more than 0.');
-    const problem = gems.error || price.error || zero;
-    show($('packError'), ...(problem ? [problem] : []));
-    const pack = { id: OWN_PACK, name: 'your pack', gems: gems.value, bonus: 0, price: price.value, currency: $('packCurrency').value };
-    return isUsablePack(pack) ? pack : null;
-  }
-
-  /** Kept as typed, so that a half-finished pack comes back too. */
-  function saveOwnPack() {
-    const [gems, price, currency] = ['packGems', 'packPrice', 'packCurrency'].map((id) => $(id).value);
-    save(PACK_KEY, gems || price ? [{ gems, price, currency }] : []);
-  }
-
-  function restoreOwnPack() {
-    const [saved] = [load(PACK_KEY)].flat();
-    if (!saved) return;
-    $('packGems').value = String(saved.gems ?? '');
-    $('packPrice').value = String(saved.price ?? '');
-    if ([...$('packCurrency').options].some((o) => o.value === saved.currency)) $('packCurrency').value = saved.currency;
-    if (readOwnPack()) pickedPack = OWN_PACK;
-  }
-
-  function buildPacks() {
-    const list = $('packList');
-    list.replaceChildren();
-    for (const { currency, entries } of rankPacks(data.gemPacks)) {
-      const options = entries.map(({ pack, per100 }) => {
-        const radio = el('input', { type: 'radio', name: 'pack', value: pack.id });
-        radio.addEventListener('change', () => { pickedPack = pack.id; update(); });
-        const where = { app: 'In the app', web: 'Web store' }[pack.where] || pack.where;
-        const gems = pack.bonus > 0
-          ? `${amountText(pack.gems)} + ${amountText(pack.bonus)} bonus gems`
-          : gemsText(pack.gems);
-        return el('li', { className: 'pack' },
-          el('label', { className: 'pack-label' },
-            radio,
-            el('span', { className: 'pack-text' },
-              el('strong', {}, pack.name),
-              el('span', {}, `${gems} for ${moneyText(pack.price, currency)}${where ? `. ${where}` : ''}`)),
-            el('span', { className: 'pack-rate' },
-              el('strong', {}, moneyText(per100, currency, true)),
-              el('span', {}, 'per 100 gems'),
-              el('span', { className: 'badge', hidden: true, 'data-pack': pack.id }, `Cheapest in ${currency}`))),
-          el('p', { className: 'note' }, ...[termsText(pack), pack.note].filter(Boolean).map((t) => `${t} `), ...sourceNodes(pack)));
-      });
-      list.append(el('h3', {}, `Packs in ${currency}`), el('ul', { className: 'plain' }, ...options));
-    }
-    const hasPacks = data.gemPacks.length > 0;
-    $('ownPackChoice').hidden = !hasPacks;
-  }
-
-  /** The pack in use, with the radio buttons and prices kept in step. */
-  function referencePack(price) {
-    const own = readOwnPack();
-    const hasPacks = data.gemPacks.length > 0;
-    const auto = defaultPack(data.gemPacks, price?.currency ?? $('priceUnit').value);
-    const pack = !hasPacks || pickedPack === OWN_PACK ? own
-      : data.gemPacks.find((p) => p.id === pickedPack) || auto;
-
-    const checkedId = !hasPacks || pickedPack === OWN_PACK ? OWN_PACK : pack.id;
-    for (const radio of document.querySelectorAll('input[name="pack"]')) radio.checked = radio.value === checkedId;
-
-    const cheapest = new Set(rankPacks(own ? [...data.gemPacks, own] : data.gemPacks)
-      .flatMap((g) => g.entries).filter((e) => e.cheapest).map((e) => e.pack.id));
-    for (const badge of document.querySelectorAll('.badge[data-pack]')) badge.hidden = !cheapest.has(badge.dataset.pack);
-
-    $('ownPackRate').textContent = own
-      ? `${moneyText(costPer100(own), own.currency, true)} per 100 gems${cheapest.has(OWN_PACK) ? `, cheapest in ${own.currency}` : ''}`
-      : 'Type gems and price to see the cost per 100 gems.';
-    return pack;
-  }
-
-  /* ----- all offers at a glance ----- */
-
-  /** Every offer with its price and real value, best discount first. Follows the item values and the chosen pack. */
-  let overviewShown = '';
-
-  function renderOverview(chosen) {
-    // Each price is compared with a pack in its own currency: the chosen one if it fits, else the cheapest in the file.
-    const packFor = (currency) => (!currency || chosen?.currency === currency ? chosen : packIn(currency));
-    const packIn = (currency) => data.gemPacks.some((p) => p.currency === currency) ? defaultPack(data.gemPacks, currency) : null;
-    const storeCurrency = data.offers.find((o) => o.price?.currency)?.price.currency;
-    const pack = packFor(storeCurrency);
-    const entries = data.offers.map((offer) => {
-      const contents = offer.contents.map(({ item, qty }) => ({
-        name: itemsById.get(item)?.name || item, qty, gemsPerUnit: valueOf(item), needed: true,
-      }));
-      const price = ownPrices.get(offer.id) ?? offer.price;
-      const entryPack = packFor(price?.currency);
-      return { offer, contents, price, pack: entryPack, result: evaluateOffer({ rows: contents, price, pack: entryPack }) };
-    });
-    // Rebuilding under the pointer would swallow a click, so leave the list alone when nothing in it changes.
-    const signature = JSON.stringify([entries, pack, chosen, values.size]);
-    if (signature === overviewShown) return;
-    overviewShown = signature;
-
-    const rank = ({ result }) => result.differencePct ?? -Infinity;
-    const valued = entries.filter((e) => e.result.totalGems !== null).sort((a, b) => rank(b) - rank(a) || 0);
-    const rest = entries.filter((e) => e.result.totalGems === null);
-
-    $('overview').replaceChildren(...valued.map(overviewEntry));
-    $('overviewRest').replaceChildren(...rest.map(overviewEntry));
-    $('overviewRestSummary').textContent = `Offers without a known value (${rest.length})`;
-    $('overviewRestBox').hidden = rest.length === 0;
-    $('overviewCard').hidden = entries.length === 0;
-    show($('overviewPack'), ...(pack
-      ? [`Money values use ${pack.name}: ${moneyText(costPer100(pack), pack.currency, true)} per 100 gems. `, 
-        ...(pack.note ? [`${pack.note} If you have used it already, gems cost you more and these offers are worth more. `] : []),
-        el('a', { href: '#packHeading' }, 'Change the gem pack')]
-      : [el('a', { href: '#packHeading' }, 'Choose a gem pack'), ' to see values in money.']));
-
-    const own = [];
-    if (chosen && storeCurrency && chosen.currency !== storeCurrency) {
-      own.push(`Your ${chosen.currency} pack counts only for offers where you typed a price in ${chosen.currency}. Select an offer to type its price.`);
-    }
-    if (ownPrices.size) own.push(`Uses ${ownPrices.size} ${ownPrices.size === 1 ? 'price' : 'prices'} you typed.`);
-    if (values.size) own.push(`Uses ${values.size} item ${values.size === 1 ? 'value' : 'values'} you changed.`);
-    show($('overviewOwn'), ...(own.length ? [own.join(' ')] : []));
-  }
-
-  function overviewEntry({ offer, contents, price, pack, result }) {
-    const [tone, headline] = verdict(result, price, pack);
-    const open = el('button', { type: 'button', className: 'link' }, offer.name);
-    open.addEventListener('click', () => {
-      $('offerSelect').value = offer.id;
-      $('offerSelect').dispatchEvent(new Event('change'));
-      $('offerHeading').scrollIntoView();
-      $('offerSelect').focus({ preventScroll: true });
-    });
-    const worth = result.totalGems === null ? 'Not known'
-      : `${result.isMinimum ? 'At least ' : ''}${result.totalMoney === null ? '' : `${moneyText(result.totalMoney, result.moneyCurrency)}, `}${gemsText(result.totalGems)}`;
-    const list = contents.map((c) => (c.qty === null ? c.name : `${c.name} × ${amountText(c.qty)}`)).join(', ');
-    return el('li', { className: 'overview-entry' },
-      el('div', { className: 'overview-head' }, open, el('span', { className: `tag ${tone}` }, headline)),
-      el('dl', { className: 'overview-numbers' },
-        el('div', {}, el('dt', {}, ownPrices.has(offer.id) ? 'Your price' : 'Price'), el('dd', {}, price ? priceText(price) : 'Not known')),
-        el('div', {}, el('dt', {}, 'Real value'), el('dd', {}, worth))),
-      el('p', { className: 'note' }, [`${list}.`, termsText(offer), offer.note].filter(Boolean).join(' ')));
-  }
-
-  /* ----- result ----- */
-
-  /** Names for a sentence: "A, B and C". */
-  function nameList(list) {
-    const names = list.map((r) => r.name);
-    return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-  }
-
-  function verdict(result, price, pack) {
-    const { status, differencePct: diff, isMinimum } = result;
-    switch (status) {
-      case 'empty': return ['plain', 'Nothing to value yet', 'Add the items the offer contains.'];
-      case 'not-valued': return ['plain', 'Nothing valued yet', 'Fill in the quantity and gems each for at least one item.'];
-      case 'no-price': return ['plain', 'No price yet', 'Type the price to see the discount or premium.'];
-      case 'free': return ['good', 'Free', 'The price is 0, so there is no discount to work out. Anything you use is a gain.'];
-      case 'zero-value': return ['bad', isMinimum ? 'Worth 0 gems so far' : 'Worth nothing to you', 'The items that count add up to 0 gems.'];
-      case 'no-pack': return ['plain', 'Needs a gem pack', `The offer is priced in ${price.currency}. Choose or type a gem pack in ${price.currency} to compare.`];
-      case 'currency-mismatch': return ['plain', `Can't compare ${price.currency} with ${pack.currency}`,
-        `The offer is priced in ${price.currency} and the gem pack in ${pack.currency}. Choose or type a gem pack in ${price.currency}.`];
-      default:
-    }
-    if (Math.abs(diff) < 0.05) {
-      return ['plain', isMinimum ? 'No discount so far' : 'No discount', 'You pay what the items that count are worth.'];
-    }
-    if (diff > 0) {
-      return ['good', `${isMinimum ? 'At least ' : ''}${percentText(diff)} discount`, 'You pay less than the items that count are worth.'];
-    }
-    return ['bad', `${isMinimum ? 'At most ' : ''}${percentText(-diff)} premium`, 'You pay more than the items that count are worth.'];
-  }
-
-  function renderResult(result, price, pack) {
-    const { totalGems, totalMoney, moneyCurrency, isMinimum } = result;
-    const name = $('offerName').value.trim();
-    $('resultName').textContent = name ? `For ${name}` : '';
-    $('resultName').hidden = !name;
-
-    $('totalLabel').textContent = isMinimum ? 'Real value, at least' : 'Real value';
-    $('totalGems').textContent = totalGems === null ? '–' : gemsText(totalGems);
-    if (totalGems === null) $('totalMoney').textContent = 'No items valued yet';
-    else if (totalMoney === null) $('totalMoney').textContent = 'Choose or type a gem pack to see this in money';
-    else $('totalMoney').textContent = `${moneyText(totalMoney, moneyCurrency)} at ${moneyText(costPer100(pack), moneyCurrency, true)} per 100 gems`;
-
-    const [tone, headline, detail] = verdict(result, price, pack);
-    $('verdict').className = `panel ${tone}`;
-    $('verdictHeadline').textContent = headline;
-    $('verdictDetail').textContent = detail;
-
-    const facts = [];
-    if (price) {
-      facts.push(['Price paid', priceText(price)]);
-      if (result.paidMoney !== null && result.paidMoney > 0) facts.push(['Price paid in money', moneyText(result.paidMoney, moneyCurrency)]);
-    }
-    if (result.gemsPerGemPaid !== null) facts.push(['Value per gem paid', gemsText(result.gemsPerGemPaid)]);
-    if (result.moneyPerMoneyPaid !== null) facts.push([`Value per ${moneyText(1, price.currency)} paid`, moneyText(result.moneyPerMoneyPaid, price.currency)]);
-    if (result.gemsPerMoneyPaid !== null) facts.push([`Gems of value per ${moneyText(1, price.currency)} paid`, gemsText(result.gemsPerMoneyPaid)]);
-    $('facts').replaceChildren(...facts.map(([label, value]) =>
-      el('div', { className: 'fact' }, el('dt', {}, label), el('dd', {}, value))));
-
-    const warnings = [];
-    if (isMinimum) warnings.push('This is a minimum, because some items are missing from the total.');
-    if (result.unvalued.length) warnings.push(`Not valued: ${nameList(result.unvalued)}.`);
-    if (result.noQuantity.length) warnings.push(`No quantity: ${nameList(result.noQuantity)}.`);
-    show($('warnings'), ...warnings.map((text) => el('p', {}, text)));
-
-    if (pack && pack.id !== OWN_PACK) show($('packUsed'), `Gem pack used: ${pack.name}. `, ...sourceNodes(pack));
-    else show($('packUsed'));
-
-    $('breakdown').replaceChildren(...result.breakdown.map((row) => {
-      const bar = el('span', { className: 'bar-fill' });
-      bar.style.width = `${row.share * 100}%`;
-      const worth = row.money === null ? gemsText(row.gems) : `${gemsText(row.gems)}, ${moneyText(row.money, moneyCurrency)}`;
-      return el('li', {},
-        el('div', { className: 'bar-text' },
-          el('span', { className: 'bar-name' }, `${row.name} × ${amountText(row.qty)}`),
-          el('span', { className: 'bar-share' }, percentText(row.share * 100))),
-        el('div', { className: 'bar', 'aria-hidden': 'true' }, bar),
-        el('div', { className: 'bar-worth' }, worth));
+  /* ----- tables ----- */
+
+  /** head: [text or [text, className]], rows: <tr> elements */
+  function table(title, head, rows, notes = []) {
+    const headRow = el('tr', {}, ...head.map((h) => {
+      const [text, className = ''] = [h].flat();
+      return el('th', { scope: 'col', className }, text);
     }));
-    $('breakdownEmpty').hidden = result.breakdown.length > 0;
-    show($('excluded'), ...(result.excluded.length ? [`Not counted because you don't need it: ${nameList(result.excluded)}.`] : []));
-
-    announce(totalGems === null ? headline : `${headline}. ${$('totalLabel').textContent}: ${gemsText(totalGems)}.`);
+    return el('div', { className: 'block' },
+      el('table', {}, title ? el('caption', {}, title) : null, el('thead', {}, headRow), el('tbody', {}, ...rows)),
+      notes.length ? el('div', { className: 'footnotes' }, ...notes.filter(Boolean).map((n) => el('p', {}, n))) : null);
   }
 
-  let announceTimer;
-  /** Tells screen readers the outcome once typing pauses, not on every key. */
-  function announce(message) {
-    clearTimeout(announceTimer);
-    announceTimer = setTimeout(() => {
-      if ($('announcer').textContent !== message) $('announcer').textContent = message;
-    }, 800);
+  /** cells: [content or [content, className]]; the first one is the row's heading */
+  function row(cells, className = '') {
+    return el('tr', { className }, ...cells.map((c, i) => {
+      const [content, cellClass = ''] = Array.isArray(c) ? c : [c];
+      return i === 0 ? el('th', { scope: 'row', className: cellClass }, content) : el('td', { className: cellClass }, content);
+    }));
   }
 
-  /** Recomputes everything. `typing` is the box being edited, whose text is left alone. */
-  function update(typing = null) {
-    const price = readPrice();
-    const pack = referencePack(price);
+  const worth = (gems, rate, isMinimum = false) => (gems === null ? '–' : `${isMinimum ? t('atLeast') : ''}${money(gems * rate.perGem)}`);
+  const gemText = (gems, isMinimum = false) => (gems === null ? '–' : `${isMinimum ? t('atLeast') : ''}${number(gems, 1)}`);
 
-    rows.forEach((row, index) => {
-      const gems = rowGems(row);
-      if (row.gems !== typing) {
-        row.gems.value = toInputText(gems);
-      }
-      const gemsError = readAmount(row.gems).error;
-      const qty = readAmount(row.qty);
-      row.qtyValue = qty.value;
-      const blank = isBlank(row);
-      row.label = displayName(row) || `Unnamed item ${index + 1}`;
-      row.group.setAttribute('aria-label', blank ? `Item ${index + 1}` : row.label);
-      row.remove.setAttribute('aria-label', `Remove ${blank ? `item ${index + 1}` : row.label}`);
-      row.el.classList.toggle('off', !row.needed.checked);
+  function contentsTable(sum) {
+    const quantity = (qty) => (qty === null ? '–' : number(qty));
+    const rows = sum.rows.map((r) => row([itemName(r.item), quantity(r.qty), gemText(r.gems), worth(r.gems, rates.low), worth(r.gems, rates.high)]));
+    rows.push(row([t('total'), '', gemText(sum.gems, sum.isMinimum), worth(sum.gems, rates.low, sum.isMinimum), worth(sum.gems, rates.high, sum.isMinimum)], 'total'));
+    return table(null, [t('item'), t('quantity'), t('gemCost'), t('low'), t('high')], rows);
+  }
 
-      const errors = [];
-      if (qty.error) errors.push(`Quantity: ${qty.error}`);
-      if (gemsError) errors.push(`Gems each: ${gemsError}`);
-      show(row.error, ...(errors.length ? [errors.join(' ')] : []));
+  const limitText = ({ limit }) => (limit === 1 ? t('once') : limit ? t('times', { limit }) : '');
 
-      const notes = blank ? [] : row.itemId ? valueNote(row.itemId) : ['Name this item to have its value remembered.'];
-      if (row.fileQty !== null && row.fileQty !== qty.value) notes.push(` The file lists a quantity of ${amountText(row.fileQty)}.`);
-      show(row.note, ...notes);
+  const verdictCell = (verdict) => [t(verdict), verdict];
+
+  function offerRows({ offer, sum, price, verdict }) {
+    const isOpen = open.has(offer.id);
+    const detailsId = `contents-${offer.id}`;
+    const button = el('button', { type: 'button', className: 'open', id: `open-${offer.id}`, 'aria-expanded': String(isOpen), 'aria-controls': detailsId },
+      el('span', {}, nameOf(offer), offer.to ? el('span', { className: 'small' }, t('until', { date: endOf(offer.to) })) : null));
+    const details = el('tr', { className: 'details', id: detailsId, hidden: !isOpen },
+      el('td', { colSpan: 6 }, contentsTable(sum),
+        el('p', {}, [limitText(offer), offer.dailyGems ? t('dailyOffer', { gems: number(offer.dailyGems) }) : ''].filter(Boolean).join(' '))));
+    button.addEventListener('click', () => {
+      const show = details.hidden;
+      details.hidden = !show;
+      button.setAttribute('aria-expanded', String(show));
+      if (show) open.add(offer.id); else open.delete(offer.id);
     });
+    return [
+      row([button, priceText(price), [gemText(sum.gems, sum.isMinimum), 'wide'], worth(sum.gems, rates.low), worth(sum.gems, rates.high), verdictCell(verdict)]),
+      details,
+    ];
+  }
 
-    for (const [id, entry] of itemEntries) {
-      if (entry.input !== typing) {
-        entry.input.value = toInputText(valueOf(id));
-        readAmount(entry.input);
-        show(entry.error);
-      }
-      entry.note.replaceChildren(...valueNote(id));
-    }
-    $('resetValues').disabled = values.size === 0;
-    updateOfferNote(price);
+  const rateNote = () => t('rates', {
+    lowGems: number(rates.low.gems), lowPrice: priceText(rates.low.price),
+    highGems: number(rates.high.gems), highPrice: priceText(rates.high.price),
+  });
 
-    const result = evaluateOffer({
-      rows: rows.filter((r) => !isBlank(r)).map((r) => ({
-        name: r.label, qty: r.qtyValue, gemsPerUnit: rowGems(r), needed: r.needed.checked,
-      })),
-      price,
-      pack,
+  function offersTable(isStale) {
+    const entries = offersIn(shop, data, prices).map((offer) => {
+      const sum = addUp(offer.contents, valueOf);
+      const price = localPrice(offer.price?.money);
+      return { offer, sum, price, verdict: judge(sum, price?.amount, rates) };
     });
-    renderResult(result, price, pack);
-    renderOverview(pack);
-  }
+    const ratio = (e) => (e.price ? e.sum.gems / e.price.amount : 0);
+    const valued = entries.filter((e) => e.sum.gems !== null).sort((a, b) => ratio(b) - ratio(a));
+    const rest = entries.filter((e) => e.sum.gems === null);
 
-  /* ----- start ----- */
-
-  function fillCurrencies() {
-    const inFile = [...data.gemPacks, ...data.offers.map((o) => o.price || {})].map((x) => x.currency).filter(Boolean);
-    const common = [...new Set([...inFile, 'EUR', 'USD', 'GBP', 'JPY'])];
-    const all = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('currency') : [];
-    const rest = all.filter((code) => !common.includes(code));
-    const option = (code) => el('option', { value: code }, currencyLabel(code));
-
-    for (const [select, withGems] of [[$('priceUnit'), true], [$('packCurrency'), false]]) {
-      select.replaceChildren();
-      if (withGems) select.append(el('option', { value: GEMS }, 'Gems'));
-      select.append(...common.map(option));
-      if (rest.length) select.append(el('optgroup', { label: 'More currencies' }, ...rest.map(option)));
+    const nodes = [table(isStale ? t('offersOn', { date: data.checked }) : t('offers'),
+      [t('offer'), t('price'), [t('gems'), 'wide'], t('low'), t('high'), t('worth')],
+      valued.flatMap(offerRows),
+      [rateNote(), shop === 'app' ? t('appOffers') : '']),
+    details('explain', t('explain'), el('p', {}, t('verdicts')), el('p', {}, t('minimum')))];
+    if (rest.length) {
+      nodes.push(details('rest', t('withoutValue', { count: rest.length }), table(null, [t('offer'), t('price'), t('contents')], rest.map((e) => {
+        const contents = e.offer.contents.map((c) => `${itemName(c.item)} × ${number(c.qty ?? 0)}`).join(', ');
+        return row([nameOf(e.offer), priceText(e.price), contents]);
+      }))));
     }
+    return nodes;
   }
 
-  async function loadData() {
-    try {
-      const response = await fetch(DATA_URL, { cache: 'no-cache' });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return { raw: await response.json(), failed: false };
-    } catch (error) {
-      console.warn(`${DATA_URL} could not be read:`, error);
-      return { raw: null, failed: true };
+  function packsTable() {
+    const unit = moneyUnit(settings.currency);
+    const packs = gemPacksIn(shop, data, prices).map((p) => ({ ...p, price: localPrice(p.usd) }))
+      .map((p) => ({ ...p, per: (p.gems / p.price.amount) * unit })).sort((a, b) => b.per - a.per);
+    return table(t('packs'), [t('pack'), t('gems'), t('price'), t('perMoney', { unit: unitText() })],
+      packs.map((p) => row([`${nameOf(p)}${p.first ? '*' : ''}${p.daily ? '**' : ''}`, number(p.gems), priceText(p.price), number(p.per, unit === 1 ? 0 : 1)])),
+      [t('first'), t('daily')]);
+  }
+
+  function extrasTable() {
+    const rows = webExtras(data, prices).map((p) => row([nameOf(p), priceText(localPrice(p.usd)), number(p.appGems), number(p.gems),
+      [`+${number(p.extra)} (+${number((p.extra / p.appGems) * 100, 1)}%)`, 'yes']]));
+    return table(t('extra'), [t('item'), t('price'), t('appGems'), t('webGems'), t('extraGems')], rows, [t('extraNote'), t('extraOnly')]);
+  }
+
+  /** A folded section that stays open or closed when the tables are drawn again. */
+  const unfolded = new Set();
+  function details(id, title, ...children) {
+    const node = el('details', { open: unfolded.has(id) }, el('summary', {}, title), ...children);
+    node.addEventListener('toggle', () => { if (node.open) unfolded.add(id); else unfolded.delete(id); });
+    return node;
+  }
+
+  /* ----- typing ----- */
+
+  function readNumber(input) {
+    const { value, error, whole, decimal } = parseAmount(input.value);
+    if (error) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+    return { value, message: error ? t(error, { whole, decimal }) : '' };
+  }
+
+  function itemValues() {
+    const rows = data.items.map((item) => {
+      const input = el('input', { type: 'text', inputMode: 'decimal', autocomplete: 'off', id: `value-${item.id}`, value: toInputText(valueOf(item.id)), 'aria-label': `${nameOf(item)}: ${t('gemsEach')}` });
+      const error = el('span', { className: 'error', role: 'alert' });
+      const mark = el('span', { className: 'small' }, values.has(item.id) ? t('yourValue') : '');
+      input.addEventListener('input', () => {
+        const { value, message } = readNumber(input);
+        error.textContent = message;
+        if (value === null || value === item.gemsPerUnit) values.delete(item.id);
+        else values.set(item.id, value);
+        mark.textContent = values.has(item.id) ? t('yourValue') : '';
+        save(VALUES_KEY, [...values].map(([id, gems]) => ({ id, gems })));
+        drawTables();
+        drawOwnResult();
+      });
+      const note = settings.lang === 'ja' ? item.noteJa : item.note;
+      return row([el('span', {}, nameOf(item), note ? el('span', { className: 'small' }, note) : null), el('span', {}, input, mark, error)]);
+    });
+    const reset = el('button', { type: 'button' }, t('reset'));
+    reset.addEventListener('click', () => {
+      values.clear();
+      save(VALUES_KEY, []);
+      draw();
+    });
+    return details('values', t('itemValues', { count: data.items.length }), el('p', {}, t('itemValuesNote')), table(null, [t('item'), t('gemsEach')], rows), reset);
+  }
+
+  function ownOffer() {
+    const body = el('tbody');
+    const options = () => [new Option(t('chooseItem'), ''), ...data.items.map((i) => new Option(nameOf(i), i.id))];
+
+    const addRow = (entry) => {
+      const select = el('select', { 'aria-label': t('item') }, ...options());
+      select.value = entry.item;
+      const qty = el('input', { type: 'text', inputMode: 'decimal', autocomplete: 'off', value: entry.qty, 'aria-label': t('quantity') });
+      const remove = el('button', { type: 'button' }, t('remove'));
+      const line = row([select, qty, remove]);
+      select.addEventListener('change', () => { entry.item = select.value; drawOwnResult(); });
+      qty.addEventListener('input', () => { entry.qty = qty.value; readNumber(qty); drawOwnResult(); });
+      remove.addEventListener('click', () => {
+        own.rows.splice(own.rows.indexOf(entry), 1);
+        line.remove();
+        drawOwnResult();
+        add.focus();
+      });
+      body.append(line);
+      return select;
+    };
+
+    const add = el('button', { type: 'button' }, t('addItem'));
+    add.addEventListener('click', () => {
+      const entry = { item: '', qty: '1' };
+      own.rows.push(entry);
+      addRow(entry).focus();
+      drawOwnResult();
+    });
+    own.rows.forEach(addRow);
+
+    const price = el('input', { type: 'text', inputMode: 'decimal', autocomplete: 'off', value: own.price, id: 'ownPrice' });
+    price.addEventListener('input', () => { own.price = price.value; drawOwnResult(); });
+    const unit = el('select', { id: 'ownUnit' }, new Option(settings.currency, 'money'), new Option(t('gems'), 'gems'));
+    unit.value = own.unit;
+    unit.addEventListener('change', () => { own.unit = unit.value; drawOwnResult(); });
+
+    return details('own', t('own'), el('p', {}, t('ownNote')),
+      el('div', { className: 'own-price' }, el('label', {}, t('ownPrice'), price), el('label', {}, t('paidIn'), unit)),
+      el('table', {}, el('thead', {}, el('tr', {}, ...[t('item'), t('quantity'), ''].map((h) => el('th', { scope: 'col' }, h)))), body),
+      add, el('div', { id: 'ownResult', 'aria-live': 'polite' }));
+  }
+
+  function drawOwnResult() {
+    const contents = own.rows.filter((r) => r.item).map((r) => ({ item: r.item, qty: parseAmount(r.qty).value }));
+    const { value, message } = readNumber($('ownPrice'));
+    const nodes = [];
+    if (message) nodes.push(el('p', { className: 'error' }, message));
+    if (contents.length) {
+      const sum = addUp(contents, valueOf);
+      nodes.push(contentsTable(sum));
+      if (value === null) nodes.push(el('p', {}, t('ownNeedsPrice')));
+      else {
+        // A price in gems is worth it when the contents are worth at least as many gems.
+        const verdict = own.unit === 'money' ? judge(sum, value, rates)
+          : sum.gems === null ? 'unknown' : sum.gems >= value ? 'yes' : sum.isMinimum ? 'unknown' : 'no';
+        const paid = own.unit === 'money' ? money(value) : `${number(value, 1)} ${t('gems')}`;
+        nodes.push(table(null, [t('price'), t('worth')], [row([paid, verdictCell(verdict)])]));
+      }
     }
+    $('ownResult').replaceChildren(...nodes);
   }
 
-  /** The store charges by country, so say whose prices these are. */
-  function priceRegionText() {
-    const currencies = [...new Set(data.offers.map((o) => o.price?.currency).filter(Boolean))];
-    if (!currencies.length) return '';
-    const seen = data.country ? ` as shown to a visitor in ${data.country}` : '';
-    return `Store prices are in ${currencies.join(' and ')}${seen}. If your store shows another price, type it in, for the offer and for the gem pack.`;
-  }
+  /* ----- drawing ----- */
 
-  /** The menu's offers, grouped the way the store groups them. */
-  function offerOptions() {
-    const groups = new Map(Object.keys(CATEGORIES).map((key) => [key, []]));
-    for (const offer of data.offers) {
-      if (!groups.has(offer.category)) groups.set(offer.category, []);
-      groups.get(offer.category).push(offer);
-    }
-    const twice = (offer) => data.offers.filter((o) => o.name === offer.name).length > 1;
-    const label = (offer) => (twice(offer) && offer.to ? `${offer.name} (until ${offer.to.slice(0, 10)})` : offer.name);
-    return [...groups].filter(([, offers]) => offers.length).map(([key, offers]) =>
-      el('optgroup', { label: CATEGORIES[key] || 'Other offers' }, ...offers.map((o) => el('option', { value: o.id }, label(o)))));
-  }
-
-  function start({ raw, failed }) {
-    data = normaliseData(raw);
-    const usablePacks = data.gemPacks.length;
-    data.gemPacks = data.gemPacks.filter((p) => hasStarted(p) && !hasEnded(p));
-    data.offers = data.offers.filter((o) => hasStarted(o) && !hasEnded(o));
-    itemsById = new Map(data.items.map((i) => [i.id, i]));
-    ownPrices = restorePrices(load(PRICES_KEY), data.offers);
-    values = restoreValues(load(STORE_KEY), data.items);
-
-    const skipped = (Array.isArray(raw?.gemPacks) ? raw.gemPacks.length : 0) - usablePacks;
-    if (skipped > 0) console.warn(`${skipped} gem pack(s) in ${DATA_URL} have no usable price, gems or currency.`);
-
-    const isEmpty = !data.offers.length && !data.items.length && !data.gemPacks.length;
-    $('fileStatus').textContent = failed ? 'The price file could not be loaded. You can still type everything yourself.'
-      : isEmpty ? 'The price file has no offers, item values or gem packs yet. Type what the shop shows and the page does the rest.'
-      : [data.checked && `Prices last checked ${data.checked}.`, priceRegionText()].filter(Boolean).join(' ');
+  function drawTables() {
+    rates = gemRates(shop, data, prices, settings.currency);
     const age = daysSince(data.checked);
-    show($('overviewStale'), ...(age > STALE_DAYS ? [`These prices were last checked ${age} days ago and may have changed. Look in the store before you buy.`] : []));
-    $('overviewHeading').textContent = age > STALE_DAYS ? `Offers on ${data.checked}` : 'Offers right now';
-    $('fileStatus').className = failed || isEmpty ? 'notice' : 'note';
-    $('fileStatus').hidden = !$('fileStatus').textContent;
-
-    fillCurrencies();
-    buildPacks();
-    restoreOwnPack();
-    buildItemList();
-
-    $('offerSelect').replaceChildren(
-      el('option', { value: OWN_OFFER }, 'My own offer'),
-      ...offerOptions());
-    $('offerPick').hidden = data.offers.length === 0;
-
-    let shownOffer = OWN_OFFER;
-    $('offerSelect').addEventListener('change', () => {
-      if (shownOffer === OWN_OFFER) ownDraft = snapshot();
-      shownOffer = $('offerSelect').value;
-      chooseOffer();
-    });
-    $('offerName').addEventListener('input', () => update());
-    $('priceAmount').addEventListener('input', () => { rememberPrice(); update(); });
-    $('priceUnit').addEventListener('change', () => { rememberPrice(); update(); });
-    $('addRow').addEventListener('click', () => { const row = addRow(); update(); row.name.focus(); });
-
-    for (const id of ['packGems', 'packPrice', 'packCurrency']) {
-      $(id).addEventListener('input', () => { pickedPack = OWN_PACK; saveOwnPack(); update(); });
-    }
-    $('ownPackRadio').addEventListener('change', () => { pickedPack = OWN_PACK; update(); });
-
-    $('resetValues').addEventListener('click', () => {
-      const previous = values;
-      values = new Map();
-      saveValues();
-      buildItemList();
-      setUndo(previous);
-      update();
-      $('undoReset').focus();
-    });
-    $('undoReset').addEventListener('click', () => {
-      values = undoValues;
-      saveValues();
-      buildItemList();
-      setUndo(null);
-      update();
-      $('resetValues').focus();
-    });
-
-    chooseOffer();
-    $('app').hidden = false;
-    $('loading').hidden = true;
+    const isStale = age > STALE_DAYS;
+    $('tables').replaceChildren(
+      ...(isStale ? [el('p', { className: 'notice' }, t('stale', { days: age }))] : []),
+      ...offersTable(isStale), packsTable(), extrasTable());
   }
 
-  loadData().then(start);
+  function drawFooter() {
+    const converted = settings.currency === 'USD' ? t('usd') : t('converted', { currency: settings.currency });
+    const helpPages = [...new Set(data.items.filter((i) => i.gemsPerUnit !== null).map((i) => i.source))].filter((s) => /^https/.test(s));
+    const sources = [
+      link(data.offers[0]?.source ?? '', t('webStore')),
+      ...helpPages.map((url, i) => link(url, t(i === 0 ? 'itemHelp' : 'materialHelp'))),
+      ...prices.sources.map((s) => link(s.url, nameOf(s))),
+    ];
+    $('footer').replaceChildren(
+      el('p', {}, `${t('checked', { date: data.checked })} ${converted}`),
+      details('sources', t('sources'), el('ul', {}, ...sources.map((s) => el('li', {}, s)))));
+  }
+
+  function draw() {
+    drawTables();
+    $('tools').replaceChildren(ownOffer(), itemValues());
+    drawOwnResult();
+    drawFooter();
+  }
+
+  async function read(url) {
+    const response = await fetch(url, { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+    return response.json();
+  }
+
+  function showFailure() {
+    $('loading').className = 'notice';
+    $('loading').textContent = t('failed');
+  }
+
+  Promise.all([read('data/offers.json'), read('data/shop-prices.json')]).then(([offers, shopPrices]) => {
+    data = offers;
+    prices = shopPrices;
+    itemsById = new Map(data.items.map((i) => [i.id, i]));
+    values = restoreValues(load(VALUES_KEY), data.items);
+    draw();
+    $('loading').hidden = true;
+    $('shop').hidden = false;
+    for (const radio of document.querySelectorAll('input[name="shop"]')) {
+      radio.checked = radio.value === shop;
+      radio.addEventListener('change', () => { shop = radio.value; save(SHOP_KEY, shop); drawTables(); drawOwnResult(); });
+    }
+    document.addEventListener('site-settings', draw);
+  }).catch((error) => {
+    console.warn(error);
+    showFailure();
+    document.addEventListener('site-settings', showFailure);
+  });
 }
 
 if (typeof document !== 'undefined') initPage();

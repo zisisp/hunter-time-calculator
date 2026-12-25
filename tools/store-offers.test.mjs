@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { StoreError, buildOffers, checkCurrency, compareOffers, findSuspicious, lookUpText, readCatalog, readNextData, sameOffers } from './store-offers.mjs';
+import { StoreError, buildOffers, checkCurrency, compareOffers, findSuspicious, keepJapaneseNames, lookUpText, readCatalog, readJapaneseNames, readNextData, sameOffers } from './store-offers.mjs';
 
 const readJson = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
 const itemFile = await readJson('../data/item-values.json');
@@ -73,6 +73,7 @@ test('a pass counts gems paid at once, daily gems and web bonus gems', () => {
   const good = pass('A total of 2000 Gems can be obtained. You will receive 500 Gems immediately after purchase and can claim 50.');
   assert.deepEqual(good.data.offers.at(-1).contents, [{ item: 'gem', qty: 2150 }]);
   assert.deepEqual(good.warnings, []);
+  assert.equal(good.data.offers.at(-1).dailyGems, 1500);
   for (const text of ['Lots of gems', 'A total of 3000 Gems can be obtained. You will receive 600 Gems immediately']) {
     const bad = pass(text);
     assert.equal(bad.data.offers.at(-1).contents[0].qty, null);
@@ -143,6 +144,22 @@ test('changes that look like a broken reading are held back', () => {
   euro.offers.forEach((o) => { o.price.currency = 'EUR'; });
   assert.throws(() => checkCurrency(data, euro), /EUR instead of USD/);
   assert.doesNotThrow(() => checkCurrency({ gemPacks: [], items: [], offers: [] }, data));
+});
+
+test('Japanese names come from the Japanese page, or from the old file when it cannot be read', () => {
+  const ja = page();
+  const sku = { name: { SKU_HEALTH_POTION: '回復薬' }, 'title.web.pack0': 'パック' };
+  ja.props.pageProps._nextI18Next.initialI18nStore = { ja: { common: { sku } } };
+  const names = readJapaneseNames(ja);
+  assert.deepEqual(names, { 'web.pack0': 'パック', SKU_HEALTH_POTION: '回復薬' });
+  assert.throws(() => readJapaneseNames(page()), StoreError);
+
+  const { data: old } = buildOffers(readCatalog(page()), itemFile, DAY, names);
+  assert.equal(old.offers[0].nameJa, 'パック');
+  assert.equal('nameJa' in old.offers[1], false);
+  const { data } = build();
+  keepJapaneseNames(data, old);
+  assert.equal(sameOffers(old, data), true);
 });
 
 test('the order in the store is no change', () => {

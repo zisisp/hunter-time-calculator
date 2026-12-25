@@ -1,200 +1,141 @@
 // Run with: node --test tools/value.test.mjs
-// Names and numbers here are arithmetic inputs, not game prices.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  parseAmount, toInputText, gemsToMoney, costPer100, rankPacks, defaultPack,
-  evaluateOffer, normaliseData, restoreValues, restorePrices, termsText, hasEnded, hasStarted, daysSince,
+  addUp, daysSince, gemPacksIn, gemRates, hasEnded, hasStarted, judge, offersIn, parseAmount, priceIn, restoreValues, toInputText, webExtras,
 } from '../assets/value.js';
+import { guessSettings, mergeSettings } from '../assets/site.js';
+import { TEXT } from '../assets/value-text.js';
 
-const pack = (id, gems, price, currency = 'EUR', bonus = 0) => ({ id, name: id, gems, bonus, price, currency });
-const row = (name, qty, gemsPerUnit, needed = true) => ({ name, qty, gemsPerUnit, needed });
-const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
+const readJson = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
+const offersFile = await readJson('../data/offers.json');
+const pricesFile = await readJson('../data/shop-prices.json');
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 
-test('gems convert to money at the pack rate, bonus included', () => {
-  near(gemsToMoney(50, pack('a', 200, 4)), 1);
-  near(gemsToMoney(50, pack('a', 150, 4, 'EUR', 50)), 1);
-  near(costPer100(pack('a', 400, 10)), 2.5);
-  assert.equal(gemsToMoney(0, pack('a', 200, 4)), 0);
+// Made-up numbers, not game prices.
+const prices = {
+  tiers: [{ USD: 1, EUR: 1.2, JPY: 140 }, { USD: 10, EUR: 12, JPY: 1400 }, { USD: 30, EUR: 36 }],
+  appPacks: [{ gems: 100, USD: 1, first: true, web: 'web.pack' }, { gems: 3000, USD: 30 }],
+  appPasses: [{ web: 'web.prime_hunter_pass', gems: 2000 }],
+};
+const data = {
+  gemPacks: [{ id: 'web.pack', name: 'Pack', gems: 60, bonus: 50, price: 1, currency: 'USD', firstPurchaseGems: 40 }],
+  offers: [
+    { id: 'web.prime_hunter_pass', name: 'Pass', category: 'PASSES', price: { money: 10, currency: 'USD' }, contents: [{ item: 'perks', qty: 1 }, { item: 'gem', qty: 2500 }], dailyGems: 1500 },
+    { id: 'bundle', name: 'Bundle', category: 'BUNDLE_PACKS', price: { money: 10, currency: 'USD' }, contents: [{ item: 'gem', qty: 5 }], to: '2026-12-31T23:59Z' },
+  ],
+};
+const NOW = new Date('2026-12-25T12:00Z');
+
+test('a price uses the shop\'s own tier, and an estimate only without one', () => {
+  assert.deepEqual(priceIn('USD', 7.77, prices.tiers), { amount: 7.77, estimated: false });
+  assert.deepEqual(priceIn('EUR', 10, prices.tiers), { amount: 12, estimated: false });
+  assert.deepEqual(priceIn('JPY', 30, prices.tiers), { amount: 4200, estimated: true });
+  assert.deepEqual(priceIn('EUR', 20, prices.tiers), { amount: 23.99, estimated: true });
+  assert.equal(priceIn('GBP', 10, prices.tiers), null);
+  assert.equal(priceIn('EUR', null, prices.tiers), null);
 });
 
-test('a pack without gems, price or currency converts nothing', () => {
-  for (const bad of [null, pack('a', 0, 4), pack('a', 200, 0), pack('a', 200, null), pack('a', 200, 4, '')]) {
-    assert.equal(gemsToMoney(50, bad), null);
-  }
-  assert.equal(gemsToMoney(null, pack('a', 200, 4)), null);
+test('the app sells the passes at its own gem amounts and no web bundles', () => {
+  assert.deepEqual(offersIn('web', data, prices, NOW).map((o) => o.id), ['web.prime_hunter_pass', 'bundle']);
+  const app = offersIn('app', data, prices, NOW);
+  assert.deepEqual(app.map((o) => o.contents.at(-1).qty), [2000]);
+  assert.equal(data.offers[0].contents[1].qty, 2500, 'the data itself is not changed');
+  assert.equal(offersIn('web', data, prices, new Date('2027-01-01T00:00Z')).length, 1, 'ended offers are left out');
 });
 
-test('packs are ranked within a currency only', () => {
-  const groups = rankPacks([pack('a', 100, 5), pack('b', 1000, 20), pack('c', 100, 1, 'USD')]);
-  assert.deepEqual(groups.map((g) => [g.currency, g.entries.map((e) => [e.pack.id, e.cheapest])]), [
-    ['EUR', [['b', true], ['a', false]]],
-    ['USD', [['c', false]]],
-  ]);
-  assert.equal(defaultPack([pack('a', 100, 5), pack('b', 1000, 20), pack('c', 100, 1, 'USD')], 'USD').id, 'c');
-  assert.equal(defaultPack([pack('a', 100, 5), pack('b', 1000, 20)], 'GEMS').id, 'b');
-  assert.equal(defaultPack([], 'EUR'), null);
+test('gem packs count the bonus and say what is for the first purchase', () => {
+  const web = gemPacksIn('web', data, prices, NOW);
+  assert.deepEqual(web.map((p) => [p.gems, p.first, p.daily]), [[2500, false, true], [110, true, false]]);
+  assert.deepEqual(gemPacksIn('app', data, prices, NOW).map((p) => p.gems), [2000, 100, 3000]);
 });
 
-test('an offer priced in gems needs no pack', () => {
-  const r = evaluateOffer({ rows: [row('A', 10, 30), row('B', 1, 100)], price: { gems: 300 }, pack: null });
-  assert.equal(r.status, 'ok');
-  assert.equal(r.totalGems, 400);
-  assert.equal(r.totalMoney, null);
-  near(r.differencePct, 25);
-  near(r.gemsPerGemPaid, 4 / 3);
-  assert.equal(r.gemsPerMoneyPaid, null);
+test('the web store extra is the difference for the same money', () => {
+  assert.deepEqual(webExtras(data, prices, NOW).map((p) => [p.id, p.appGems, p.gems, p.extra]),
+    [['web.prime_hunter_pass', 2000, 2500, 500], ['web.pack', 100, 110, 10]]);
 });
 
-test('an offer priced in money is compared through the pack', () => {
-  const r = evaluateOffer({ rows: [row('A', 10, 30)], price: { money: 9, currency: 'EUR' }, pack: pack('p', 100, 2) });
-  assert.equal(r.status, 'ok');
-  near(r.totalMoney, 6);
-  near(r.differencePct, -50);
-  near(r.moneyPerMoneyPaid, 6 / 9);
-  near(r.gemsPerMoneyPaid, 300 / 9);
-  assert.equal(r.gemsPerGemPaid, null);
+test('low and high rates come from the pass and the regular pack, in the chosen currency', () => {
+  const eur = gemRates('web', data, prices, 'EUR');
+  near(eur.low.perGem, 12 / 2500);
+  near(eur.high.perGem, 36 / 3000);
+  near(gemRates('app', data, prices, 'USD').low.perGem, 10 / 2000);
+  near(gemRates('web', { ...data, offers: [] }, prices, 'USD').low.perGem, 10 / 2000 * (9.99 / 10));
 });
 
-test('mixed currencies are reported, not compared', () => {
-  const r = evaluateOffer({ rows: [row('A', 10, 30)], price: { money: 9, currency: 'USD' }, pack: pack('p', 100, 2) });
-  assert.equal(r.status, 'currency-mismatch');
-  assert.equal(r.differencePct, null);
-  assert.equal(r.moneyPerMoneyPaid, null);
-  near(r.totalMoney, 6);
-  assert.equal(r.moneyCurrency, 'EUR');
-  near(r.gemsPerMoneyPaid, 300 / 9);
+test('contents add up, and a missing value makes the total a minimum', () => {
+  const valueOf = (id) => ({ a: 50, b: 0 }[id] ?? null);
+  assert.deepEqual(addUp([{ item: 'a', qty: 2 }, { item: 'b', qty: 9 }], valueOf), { rows: [{ item: 'a', qty: 2, gems: 100 }, { item: 'b', qty: 9, gems: 0 }], gems: 100, isMinimum: false });
+  assert.equal(addUp([{ item: 'a', qty: 2 }, { item: 'x', qty: 1 }], valueOf).isMinimum, true);
+  assert.equal(addUp([{ item: 'a', qty: null }], valueOf).gems, null);
+  assert.equal(addUp([], valueOf).gems, null);
 });
 
-test('a money price without a pack asks for one', () => {
-  const r = evaluateOffer({ rows: [row('A', 1, 30)], price: { money: 9, currency: 'EUR' }, pack: null });
-  assert.equal(r.status, 'no-pack');
-  assert.equal(r.differencePct, null);
+test('the verdict compares the price with both rates', () => {
+  const rates = { low: { perGem: 0.004 }, high: { perGem: 0.01 } };
+  const worth = (gems, isMinimum = false) => judge({ gems, isMinimum }, 10, rates);
+  assert.equal(worth(2500), 'yes');
+  assert.equal(worth(1000), 'depends');
+  assert.equal(worth(999), 'no');
+  assert.equal(worth(999, true), 'unknown', 'the missing part could still make it worth it');
+  assert.equal(worth(null), 'unknown');
 });
 
-test('unvalued items are listed and make the total a minimum', () => {
-  const r = evaluateOffer({ rows: [row('A', 2, 50), row('B', 3, null), row('C', null, 5)], price: { gems: 80 }, pack: null });
-  assert.equal(r.totalGems, 100);
-  assert.equal(r.isMinimum, true);
-  assert.deepEqual(r.unvalued.map((x) => x.name), ['B']);
-  assert.deepEqual(r.noQuantity.map((x) => x.name), ['C']);
-  assert.deepEqual(r.breakdown.map((x) => x.name), ['A']);
-  near(r.differencePct, 20);
-});
-
-test('when nothing is valued the total is unknown, not 0', () => {
-  const r = evaluateOffer({ rows: [row('A', 2, null), row('B', 1, 40, false)], price: { gems: 80 }, pack: null });
-  assert.equal(r.status, 'not-valued');
-  assert.equal(r.totalGems, null);
-  assert.equal(r.gemsPerGemPaid, null);
-  assert.equal(evaluateOffer({ rows: [], price: null, pack: null }).status, 'empty');
-});
-
-test('a value of 0 is a value, unlike a missing one', () => {
-  const r = evaluateOffer({ rows: [row('A', 2, 0), row('B', 1, 40)], price: { gems: 40 }, pack: null });
-  assert.equal(r.isMinimum, false);
-  assert.equal(r.breakdown.length, 2);
-  near(r.differencePct, 0);
-});
-
-test('excluded rows count for nothing and do not make the result a minimum', () => {
-  const r = evaluateOffer({ rows: [row('A', 2, 50), row('B', 1, 900, false), row('C', 1, null, false)], price: { gems: 200 }, pack: null });
-  assert.equal(r.totalGems, 100);
-  assert.equal(r.isMinimum, false);
-  assert.deepEqual(r.excluded.map((x) => x.name), ['B', 'C']);
-  near(r.differencePct, -100);
-
-  const none = evaluateOffer({ rows: [row('A', 2, 50, false)], price: { gems: 200 }, pack: null });
-  assert.equal(none.totalGems, 0);
-  assert.equal(none.status, 'zero-value');
-  assert.equal(none.differencePct, null);
-});
-
-test('a zero price gives no ratio and no percentage', () => {
-  for (const price of [{ gems: 0 }, { money: 0, currency: 'EUR' }]) {
-    const r = evaluateOffer({ rows: [row('A', 2, 50)], price, pack: pack('p', 100, 2) });
-    assert.equal(r.status, 'free');
-    assert.equal(r.totalGems, 100);
-    for (const key of ['differencePct', 'gemsPerGemPaid', 'gemsPerMoneyPaid', 'moneyPerMoneyPaid']) assert.equal(r[key], null);
-  }
-});
-
-test('the breakdown is sorted by value and its shares add up to 1', () => {
-  const r = evaluateOffer({ rows: [row('A', 1, 10), row('B', 5, 10), row('C', 2, 20)], price: null, pack: pack('p', 100, 2) });
-  assert.equal(r.status, 'no-price');
-  assert.deepEqual(r.breakdown.map((x) => x.name), ['B', 'C', 'A']);
-  near(r.breakdown.reduce((sum, x) => sum + x.share, 0), 1);
-  near(r.breakdown[0].money, 1);
+test('dates', () => {
+  assert.equal(hasEnded({ to: '2026-12-25T11:59Z' }, NOW), true);
+  assert.equal(hasEnded({}, NOW), false);
+  assert.equal(hasStarted({ from: '2026-12-26T00:00Z' }, NOW), false);
+  assert.equal(hasStarted({}, NOW), true);
+  assert.equal(daysSince('2026-12-21', NOW), 4);
+  assert.equal(daysSince('', NOW), null);
 });
 
 test('typed numbers: point or comma, and no guessing', () => {
   const good = { '12': 12, '9.99': 9.99, '9,99': 9.99, '0,125': 0.125, '.5': 0.5, '12.': 12, '1 250': 1250, '1,234.5': 1234.5, '1.234,5': 1234.5, '1,234,567': 1234567 };
   for (const [text, value] of Object.entries(good)) assert.deepEqual(parseAmount(text), { value, error: '' }, text);
   assert.deepEqual(parseAmount('  '), { value: null, error: '' });
-  for (const text of ['abc', '-3', '1e5', '.', '1.2.3', '12,34.5', '1,234.5.6']) {
-    assert.equal(parseAmount(text).value, null, text);
-    assert.ok(parseAmount(text).error, text);
-  }
-  assert.match(parseAmount('1,250').error, /1250.*1\.2500/);
+  for (const text of ['abc', '-3', '1e5', '.', '1.2.3', '12,34.5', '1,234.5.6']) assert.equal(parseAmount(text).error, 'badNumber', text);
+  assert.deepEqual(parseAmount('1,250'), { value: null, error: 'ambiguous', whole: '1250', decimal: '1.2500' });
   assert.equal(parseAmount('1.2500').value, 1.25);
   for (const n of [0, 5, 0.125, 1.667, 1250, 12.5]) assert.equal(parseAmount(toInputText(n)).value, n);
 });
 
-test('bad file entries never become numbers', () => {
-  const data = normaliseData({
-    gemPacks: [pack('ok', 100, 2, 'eur'), pack('noprice', 100, null), null],
-    items: [{ id: 'a', name: 'A', gemsPerUnit: '5' }, { id: 'b', gemsPerUnit: 0 }, { name: 'no id' }],
-    offers: [{ id: 'o', price: { money: 3 }, contents: [{ item: 'a', qty: null }] }],
-  });
-  assert.deepEqual(data.gemPacks.map((p) => [p.id, p.currency]), [['ok', 'EUR']]);
-  assert.deepEqual(data.items.map((i) => [i.id, i.name, i.gemsPerUnit]), [['a', 'A', null], ['b', 'b', 0]]);
-  assert.equal(data.offers[0].price, null);
-  assert.equal(data.offers[0].contents[0].qty, null);
-  assert.deepEqual(normaliseData('nonsense'), { updated: '', checked: '', country: '', gemPacks: [], items: [], offers: [] });
-});
-
-test('saved values survive, and move to the file item of the same name', () => {
-  const items = [{ id: 'a', name: 'Item A' }, { id: 'b', name: 'Item B' }];
-  const restored = restoreValues([
-    { id: 'name:item a', name: 'item a', gems: 7 },
-    { id: 'name:item b', name: 'item b', gems: 1 },
-    { id: 'b', name: 'Item B', gems: 9 },
-    { id: 'name:other', name: 'Other', gems: 3 },
-    { id: 'a2', name: 'broken', gems: 'x' },
-  ], items);
-  assert.deepEqual([...restored].map(([id, v]) => [id, v.gems]), [['a', 7], ['b', 9], ['name:other', 3]]);
+test('saved item values survive only while they make sense', () => {
+  const items = [{ id: 'a' }, { id: 'b' }];
+  assert.deepEqual([...restoreValues([{ id: 'a', gems: 7 }, { id: 'gone', gems: 1 }, { id: 'b', gems: 'x' }, null], items)], [['a', 7]]);
   assert.equal(restoreValues('nonsense', items).size, 0);
 });
 
-test('every offer in data/offers.json refers to a known item and every number has a source and a date', async () => {
-  const file = JSON.parse(await readFile(new URL('../data/offers.json', import.meta.url), 'utf8'));
-  const ids = new Set(file.items.map((i) => i.id));
-  for (const offer of file.offers) for (const { item } of offer.contents) assert.ok(ids.has(item), `${offer.id}: unknown item ${item}`);
-  for (const entry of [...file.gemPacks, ...file.items.filter((i) => i.gemsPerUnit !== null), ...file.offers]) {
+test('a new visitor gets a fitting language and currency, and a saved choice wins', () => {
+  assert.deepEqual(guessSettings('el-GR', 'Europe/Athens'), { lang: 'en', currency: 'EUR' });
+  assert.deepEqual(guessSettings('ja-JP', 'Asia/Tokyo'), { lang: 'ja', currency: 'JPY' });
+  assert.deepEqual(guessSettings('en-US', 'America/New_York'), { lang: 'en', currency: 'USD' });
+  assert.deepEqual(mergeSettings({ lang: 'en', currency: 'EUR' }, { lang: 'ja', currency: 'XXX' }), { lang: 'ja', currency: 'EUR' });
+  assert.deepEqual(mergeSettings({ lang: 'en', currency: 'EUR' }, null), { lang: 'en', currency: 'EUR' });
+});
+
+test('both languages have the same texts with the same blanks', () => {
+  assert.deepEqual(Object.keys(TEXT.ja), Object.keys(TEXT.en));
+  const blanks = (text) => (text.match(/\{\w+\}/g) ?? []).sort();
+  for (const key of Object.keys(TEXT.en)) assert.deepEqual(blanks(TEXT.ja[key]), blanks(TEXT.en[key]), key);
+});
+
+// The two files below change on their own: offers come and go every week, so nothing here may name a certain offer.
+test('data/offers.json: every offer refers to a known item and every number has a source and a date', () => {
+  const ids = new Set(offersFile.items.map((i) => i.id));
+  for (const offer of offersFile.offers) for (const { item } of offer.contents) assert.ok(ids.has(item), `${offer.id}: unknown item ${item}`);
+  for (const entry of [...offersFile.gemPacks, ...offersFile.items.filter((i) => i.gemsPerUnit !== null), ...offersFile.offers]) {
     assert.ok(entry.source && entry.asOf, `${entry.id} needs source and asOf`);
   }
-  assert.equal(normaliseData(file).gemPacks.length, file.gemPacks.length, 'a gem pack has no usable gems, price or currency');
 });
 
-test('limits and dates are put in words, and ended offers are recognised', () => {
-  const now = new Date('2026-12-25T12:00Z');
-  assert.equal(termsText({ limit: 1, from: '2026-12-01T00:00Z', to: '2026-12-31T23:59Z' }, now), 'Can be bought once. Until 2026-12-31 (UTC).');
-  assert.equal(termsText({ limit: 3, from: '2027-01-01T00:00Z', to: '' }, now), 'Can be bought 3 times. From 2027-01-01 (UTC).');
-  assert.equal(termsText({ limit: null, from: '', to: '' }, now), '');
-  assert.equal(hasEnded({ to: '2026-12-25T11:59Z' }, now), true);
-  assert.equal(hasEnded({ to: '2026-12-31T23:59Z' }, now), false);
-  assert.equal(hasEnded({ to: '' }, now), false);
-  assert.equal(hasStarted({ from: '2026-12-26T00:00Z' }, now), false);
-  assert.equal(hasStarted({ from: '' }, now), true);
-  assert.equal(daysSince('2026-12-21', now), 4);
-  assert.equal(daysSince('', now), null);
-});
-
-test('a typed price is kept until the file has a new price', () => {
-  const offers = [{ id: 'a', price: { money: 9.99, currency: 'USD' } }];
-  const saved = [{ id: 'a', was: { money: 9.99, currency: 'USD' }, price: { money: 11.99, currency: 'EUR' } }];
-  assert.deepEqual([...restorePrices(saved, offers)], [['a', { money: 11.99, currency: 'EUR' }]]);
-  assert.equal(restorePrices(saved, [{ id: 'a', price: { money: 7.99, currency: 'USD' } }]).size, 0);
-  for (const bad of ['x', [null], [{ id: 'b' }], [{ ...saved[0], price: { money: 'x', currency: 'EUR' } }]]) assert.equal(restorePrices(bad, offers).size, 0);
+test('data/shop-prices.json: tiers rise in every currency and the page can use the file', () => {
+  for (const currency of ['USD', 'EUR', 'JPY']) {
+    const known = pricesFile.tiers.map((t) => t[currency]).filter((n) => n !== undefined);
+    assert.ok(known.length > 3 && known.every((n, i) => n > 0 && (i === 0 || n > known[i - 1])), currency);
+    const { low, high } = gemRates('web', offersFile, pricesFile, currency);
+    assert.ok(low.perGem > 0 && low.perGem < high.perGem);
+  }
+  assert.ok(pricesFile.asOf && pricesFile.sources.every((s) => s.url.startsWith('https://')));
 });

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Health timer | Monster Hunter Now Helper</title>
   <link rel="stylesheet" href="assets/site.css">
+  <script type="module" src="assets/site.js"></script>
   <style>
     * {
       margin: 0;
@@ -409,34 +410,37 @@
 </head>
 <body>
 <div class="container">
-  <p class="site-name">Monster Hunter Now Helper</p>
-  <nav class="site-nav" aria-label="Pages">
+  <header class="site-header">
+    <p class="site-name">Monster Hunter Now Helper</p>
+    <div id="siteSettings" class="site-settings"></div>
+  </header>
+  <nav class="site-nav" aria-label="Pages" data-ja-label="ページ">
     <ul>
-      <li><a href="index.html" aria-current="page">Health timer</a></li>
-      <li><a href="value.html">Offer value</a></li>
+      <li><a href="index.html" aria-current="page" data-ja="体力タイマー">Health timer</a></li>
+      <li><a href="value.html" data-ja="商品の価値">Offer value</a></li>
     </ul>
   </nav>
 
   <div class="community">
-    <p>We support the <strong>Farcaster Community</strong>.</p>
-    <a href="https://mhn-community.com/" target="_blank" rel="noopener">Fastest kill times</a>
-    <a href="https://www.youtube.com/@FarcasterCommunity/featured" target="_blank" rel="noopener">Farcaster on YouTube</a>
-    <a href="https://www.youtube.com/@ZedIsDeadMHN" target="_blank" rel="noopener">ZedIsDead on YouTube</a>
+    <p data-ja="Farcaster Communityを応援しています。">We support the Farcaster Community.</p>
+    <a href="https://mhn-community.com/" target="_blank" rel="noopener"><img src="assets/icons/stopwatch.svg" alt="" width="22" height="22"><span data-ja="討伐タイム">Kill times</span></a>
+    <a href="https://www.youtube.com/@FarcasterCommunity/featured" target="_blank" rel="noopener"><img src="assets/icons/youtube.svg" alt="YouTube" width="22" height="22"><span>Farcaster</span></a>
+    <a href="https://www.youtube.com/@ZedIsDeadMHN" target="_blank" rel="noopener"><img src="assets/icons/youtube.svg" alt="YouTube" width="22" height="22"><span>ZedIsDead</span></a>
   </div>
 
   <div class="card">
     <h1>Monster Hunter Now</h1>
-    <div class="subtitle">Hunter Health Recovery Calculator</div>
-    <p class="description">Calculate the time needed for your hunter's health to regenerate.</p>
-    <div class="maker-note">Made by ZedIsDead</div>
-    <div class="visitor-count" id="visitorCount" hidden></div>
+    <div class="subtitle" data-ja="ハンターの体力回復タイマー">Hunter Health Recovery Calculator</div>
+    <p class="description" data-ja="ハンターの体力が自然回復するまでの時間を計算します。">Calculate the time needed for your hunter's health to regenerate.</p>
+    <div class="maker-note" data-ja="制作：ZedIsDead">Made by ZedIsDead</div>
+    <div class="visitor-count" id="visitorCount" hidden><span data-ja="ユニーク訪問者数：">Unique visitors:</span> <span data-count></span></div>
 
     <form id="calculatorForm" onsubmit="return false;">
       <div class="input-group">
-        <label for="totalValue">Total Health (V)</label>
+        <label for="totalValue" data-ja="最大体力（V）">Total Health (V)</label>
         <div class="input-wrapper">
           <button type="button" class="spinner-btn" onclick="decrementTotal()"
-                  aria-label="Decrease total health">−
+                  aria-label="Decrease total health" data-ja-label="最大体力を減らす">−
           </button>
           <input
               type="number"
@@ -448,7 +452,7 @@
               aria-required="true"
           >
           <button type="button" class="spinner-btn" onclick="incrementTotal()"
-                  aria-label="Increase total health">+
+                  aria-label="Increase total health" data-ja-label="最大体力を増やす">+
           </button>
         </div>
         <div id="totalValueError" class="validation-message" role="alert"></div>
@@ -463,10 +467,10 @@
       </div>
 
       <div class="input-group">
-        <label for="currentValue">Current Health (C)</label>
+        <label for="currentValue" data-ja="現在の体力（C）">Current Health (C)</label>
         <div class="input-wrapper">
           <button type="button" class="spinner-btn" onclick="decrementCurrent()"
-                  aria-label="Decrease current health">−
+                  aria-label="Decrease current health" data-ja-label="現在の体力を減らす">−
           </button>
           <input
               type="number"
@@ -478,7 +482,7 @@
               aria-required="true"
           >
           <button type="button" class="spinner-btn" onclick="incrementCurrent()"
-                  aria-label="Increase current health">+
+                  aria-label="Increase current health" data-ja-label="現在の体力を増やす">+
           </button>
         </div>
         <div id="currentValueError" class="validation-message" role="alert"></div>
@@ -488,29 +492,29 @@
   </div>
 
   <div class="card results show" id="results" role="region" aria-live="polite">
-    <div id="alreadyAtTarget" class="already-at-target" style="display: none;">
+    <div id="alreadyAtTarget" class="already-at-target" data-ja="すでに30%以上です" style="display: none;">
       Already at or above 30%
     </div>
 
     <div class="result-main">
-      <div class="result-main-label">Time to reach 30%:</div>
+      <div class="result-main-label" data-ja="30%までの時間：">Time to reach 30%:</div>
       <div class="result-time" id="timeFormatResult">0m 00s</div>
       <div class="result-target" id="targetDisplay">Target: 30</div>
     </div>
 
     <div class="result-main" style="background: #fff3e0; border-color: #8b4513;">
-      <div class="result-main-label" style="color: #8b4513;">Time to reach 100%:</div>
+      <div class="result-main-label" style="color: #8b4513;" data-ja="100%までの時間：">Time to reach 100%:</div>
       <div class="result-time" style="color: #bf360c;" id="timeFormat100Result">0m 00s</div>
     </div>
 
     <div class="codes-section">
       <div class="code-lines">
         <div>
-          <span class="code-label">My Friend Code</span>
+          <span class="code-label" data-ja="フレンドコード">My Friend Code</span>
           <div class="code-value" id="friendCodeText">—</div>
         </div>
         <div>
-          <span class="code-label">My Referral Code</span>
+          <span class="code-label" data-ja="紹介コード">My Referral Code</span>
           <div class="code-value" id="referralCodeText">—</div>
         </div>
       </div>
@@ -522,25 +526,25 @@
     </div>
 
     <div class="result-row">
-      <span class="result-label">Target (30% of V):</span>
+      <span class="result-label" data-ja="目標（Vの30%）：">Target (30% of V):</span>
       <span class="result-value" id="targetResult">0.00</span>
     </div>
 
     <div class="result-row">
-      <span class="result-label">Rate per minute (V/60):</span>
+      <span class="result-label" data-ja="1分あたりの回復量（V/60）：">Rate per minute (V/60):</span>
       <span class="result-value" id="rateResult">0.00</span>
     </div>
   </div>
 
   <div class="card help-notes">
-    <h3>Formula & Constraints</h3>
-    <div class="formula">t = 60 × (0.3 − C/V) minutes</div>
+    <h3 data-ja="計算式と条件">Formula & Constraints</h3>
+    <div class="formula" data-ja="t = 60 × (0.3 − C/V) 分">t = 60 × (0.3 − C/V) minutes</div>
     <ul>
-      <li><strong>Target:</strong> 0.3 × V (30% of max HP)</li>
-      <li><strong>Rate per minute:</strong> V/60 HP/min</li>
-      <li><strong>Time to 30%:</strong> 18 minutes (from 0 HP)</li>
-      <li><strong>Time to 100%:</strong> 60 minutes (from 0 HP)</li>
-      <li><strong>If C ≥ Target:</strong> t = 0</li>
+      <li><strong data-ja="目標：">Target:</strong> <span data-ja="0.3 × V（最大体力の30%）">0.3 × V (30% of max HP)</span></li>
+      <li><strong data-ja="1分あたりの回復量：">Rate per minute:</strong> <span data-ja="V/60">V/60 HP/min</span></li>
+      <li><strong data-ja="30%までの時間：">Time to 30%:</strong> <span data-ja="18分（体力0から）">18 minutes (from 0 HP)</span></li>
+      <li><strong data-ja="100%までの時間：">Time to 100%:</strong> <span data-ja="60分（体力0から）">60 minutes (from 0 HP)</span></li>
+      <li><strong data-ja="C ≥ 目標の場合：">If C ≥ Target:</strong> t = 0</li>
     </ul>
   </div>
 </div>
@@ -548,24 +552,31 @@
 
 
 <script>
+  // The language is chosen at the top of the page; assets/site.js sets <html lang>.
+  function say(english, japanese) {
+    return document.documentElement.lang === 'ja' ? japanese : english;
+  }
+
+  document.addEventListener('site-settings', () => calculate());
+
   // Pure functions
   function isValid(V, C) {
     const errors = {};
 
     if (V === '' || V === null) {
-      errors.V = 'Total health V is required.';
+      errors.V = say('Total health V is required.', '最大体力Vを入力してください。');
     } else if (isNaN(V) || V <= 0) {
-      errors.V = 'Total health V must be greater than 0.';
+      errors.V = say('Total health V must be greater than 0.', '最大体力Vは0より大きい数にしてください。');
     }
 
     if (C === '' || C === null) {
-      errors.C = 'Current health C is required.';
+      errors.C = say('Current health C is required.', '現在の体力Cを入力してください。');
     } else if (isNaN(C)) {
-      errors.C = 'Current health C must be a valid number.';
+      errors.C = say('Current health C must be a valid number.', '現在の体力Cは数字で入力してください。');
     } else if (C < 0) {
-      errors.C = "Current health C can't be negative.";
+      errors.C = say("Current health C can't be negative.", '現在の体力Cは0以上にしてください。');
     } else if (!isNaN(V) && V > 0 && C > V) {
-      errors.C = "Current health C can't exceed total health V.";
+      errors.C = say("Current health C can't exceed total health V.", '現在の体力Cは最大体力Vを超えられません。');
     }
 
     return {
@@ -615,7 +626,8 @@
     const mins = Math.floor(totalSeconds / 60);
     const secs = totalSeconds % 60;
 
-    return `${mins}m ${String(secs).padStart(2, '0')}s`;
+    const seconds = String(secs).padStart(2, '0');
+    return say(`${mins}m ${seconds}s`, `${mins}分${seconds}秒`);
   }
 
   function formatNumber(num, decimals = 2) {
@@ -729,7 +741,7 @@
 
     healthBarFill.style.width = percentage + '%';
     healthBarText.textContent = Math.round(C) + ' / ' + Math.round(V);
-    healthBarTarget.textContent = 'Target health: ' + formatNumber(target, 0);
+    healthBarTarget.textContent = say('Target health: ', '目標の体力：') + formatNumber(target, 0);
 
     // Change color if below 30%
     if (percentage < 30) {
@@ -741,7 +753,7 @@
     // Update results
     document.getElementById('timeFormatResult').textContent = mmss;
     document.getElementById('timeFormat100Result').textContent = mmss100;
-    document.getElementById('targetDisplay').textContent = 'Target: ' + formatNumber(target, 1);
+    document.getElementById('targetDisplay').textContent = say('Target: ', '目標：') + formatNumber(target, 1);
     document.getElementById('targetResult').textContent = formatNumber(target, 1);
     document.getElementById('rateResult').textContent = formatNumber(rate, 2);
 

@@ -3,9 +3,9 @@
 One static site with a page per tool. No build step.
 
 - **Health timer** (`index.html`): described below.
-- **Offer value** (`value.html`): what each web store offer costs and what it is really worth. Prices come from `tools/update-offers.mjs`.
+- **Offer value** (`value.html`): what each web store offer costs and what it is really worth. Prices come from `tools/update-offers.mjs`; euro and yen prices and the in-app packs are in `data/shop-prices.json`.
 
-The site name, page menu and community line are repeated in each page and styled by `assets/site.css`. A new page adds its link to the menu of every page.
+The site name, page menu and community line are repeated in each page and styled by `assets/site.css`. `assets/site.js` adds the currency and language choice, which all pages share. A new page adds its link to the menu of every page.
 
 ## Health timer
 
