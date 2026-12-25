@@ -1,13 +1,21 @@
 # Reads the web store every day and publishes the offers. No AI is involved.
-# Anything the script is not sure about (exit code 1 or 2) or a failing test ends the run before the commit,
-# so the site keeps its last good prices. Later in the morning an agent sees that today's update is missing
-# and repairs the script: .claude/skills/update-offers/SKILL.md
+# Anything the script is not sure about (exit code 1 or 2) or a failing test publishes nothing, so the site keeps
+# its last good prices, and opens an issue with the script's own words. An agent reads those issues every morning
+# and sends a fix: .claude/skills/update-offers/SKILL.md
+#
+# Started by hand on another branch, it runs that branch's script and publishes only the offer files to main.
+# That is how a fix brings the page up to date before its pull request is merged.
 name: Update offers
 
 on:
   schedule:
     - cron: '17 2 * * *' # UTC. Offers start and end at 00:00 UTC; the agent looks at 07:38 Athens time.
   workflow_dispatch:
+    inputs:
+      accept_large_changes:
+        description: Publish even if most prices changed at once. Only after comparing them with the store.
+        type: boolean
+        default: false
   pull_request: # Reads the live store without publishing, to show that a change to the script works.
     paths: ['.github/workflows/update-offers.yml', 'tools/*offers*', 'data/item-values.json']
 
@@ -16,6 +24,10 @@ permissions:
 
 concurrency:
   group: update-offers-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+
+defaults:
+  run:
+    shell: bash # with pipefail, so that tee does not hide a failure
 
 jobs:
   try:
@@ -28,30 +40,40 @@ jobs:
       - run: node --test tools/*.test.mjs
 
   publish:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
+      issues: write
       pages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LOG: ${{ github.workspace }}/../offers.log
     steps:
       - uses: actions/checkout@v7
-      - run: node tools/update-offers.mjs
-      - run: node --test tools/*.test.mjs
+        with:
+          fetch-depth: 0
+      - name: Start from the offers the site shows now
+        run: |
+          rm -f data/offers.previous.json
+          git checkout origin/main -- data/offers.json
+          git checkout origin/main -- data/offers.previous.json || true # there is none before the first change
+      - name: Read the store
+        env:
+          EXTRA: ${{ inputs.accept_large_changes && '--accept-large-changes' || '' }}
+        run: node tools/update-offers.mjs $EXTRA 2>&1 | tee "$LOG"
+      - name: Test
+        run: node --test --test-reporter=spec tools/*.test.mjs 2>&1 | tee -a "$LOG"
       - name: Publish
         id: publish
-        run: |
-          git add data/offers.json
-          if [ -f data/offers.previous.json ]; then git add data/offers.previous.json; fi
-          if git diff --cached --quiet; then echo 'Already up to date.'; exit 0; fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Update store offers, $(date -u +%F)"
-          git pull --rebase origin main
-          git push origin HEAD:main
-          echo 'pushed=true' >> "$GITHUB_OUTPUT"
+        run: bash tools/publish-offers.sh 2>&1 | tee -a "$LOG"
       - name: Rebuild GitHub Pages # A push made with the workflow's own token does not start one.
         if: steps.publish.outputs.pushed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Report the bug, or close it once main works again
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash tools/report-offers.sh
