@@ -1,0 +1,39 @@
+{
+ "about": "Hand-kept. The store script cannot read these: it sees US prices only, and the in-app shop is not on the web. Every number was read on the linked page on the day in asOf. A price the page has no tier for is estimated from the nearest tier and shown with a \"≈\".",
+ "asOf": "2026-12-25",
+ "sources": [
+  {"name":"App Store, Greece","nameJa":"App Store（ギリシャ）","url":"https://apps.apple.com/gr/app/monster-hunter-now/id6445906110"},
+  {"name":"App Store, Estonia (Extreme Hunter Pass)","nameJa":"App Store（エストニア、エクストリームハンターパス）","url":"https://apps.apple.com/ee/app/monster-hunter-now/id6445906110"},
+  {"name":"App Store, Japan","nameJa":"App Store（日本）","url":"https://apps.apple.com/jp/app/monster-hunter-now/id6445906110"},
+  {"name":"App Store, United States","nameJa":"App Store（アメリカ）","url":"https://apps.apple.com/us/app/monster-hunter-now/id6445906110"},
+  {"name":"How to get Gems, official help page","nameJa":"公式ヘルプ「ジェムの入手方法」","url":"https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2381-how-to-get-gems/"}
+ ],
+ "tiers": [
+  {"USD":1.99,"EUR":2.49,"JPY":280},
+  {"USD":4.99,"EUR":5.99,"JPY":700},
+  {"USD":6.99,"EUR":7.99,"JPY":980},
+  {"USD":9.99,"EUR":11.99,"JPY":1400},
+  {"USD":14.99,"EUR":17.99,"JPY":2100},
+  {"USD":19.99,"EUR":23.99},
+  {"USD":29.99,"EUR":35.99,"JPY":4200},
+  {"USD":49.99,"EUR":58.99,"JPY":7000},
+  {"USD":99.99,"JPY":14000}
+ ],
+ "appPacks": [
+  {"gems":300,"USD":1.99,"first":true},
+  {"gems":750,"USD":4.99,"first":true},
+  {"gems":2250,"USD":14.99,"first":true,"web":"web.gem.2470"},
+  {"gems":4500,"USD":29.99,"first":true,"web":"web.gem.4950"},
+  {"gems":7500,"USD":49.99,"first":true,"web":"web.gem.8250"},
+  {"gems":15000,"USD":99.99,"first":true,"web":"web.gem.16500"},
+  {"gems":150,"USD":1.99},
+  {"gems":400,"USD":4.99},
+  {"gems":1400,"USD":14.99},
+  {"gems":3000,"USD":29.99},
+  {"gems":5000,"USD":49.99}
+ ],
+ "appPasses": [
+  {"web":"web.prime_hunter_pass","gems":2000},
+  {"web":"web.extreme_hunter_pass","gems":3000}
+ ]
+}

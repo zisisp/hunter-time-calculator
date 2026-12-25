@@ -1,10 +1,55 @@
-/* Site name, page menu and community line, shared by every page. */
+/* Site name, currency and language, page menu and community line, shared by every page. */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
 
 .site-name {
   color: #f5f3e8;
   font-size: 18px;
   font-weight: 700;
-  margin-bottom: 10px;
+  margin: 0;
+}
+
+.site-settings {
+  display: flex;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.site-settings > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.site-settings label {
+  color: #f5f3e8;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.site-settings select {
+  min-height: 44px;
+  width: auto;
+  padding: 6px 8px;
+  border: 2px solid #8b6914;
+  border-radius: 8px;
+  background: #fff;
+  color: #1a1a1a;
+  font: inherit;
+  font-size: 16px;
+}
+
+.site-settings select:focus-visible {
+  outline: 3px solid #ffd54f;
+  outline-offset: 2px;
 }
 
 .site-nav ul {
@@ -62,6 +107,7 @@
 .community a {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: 44px;
   color: #1a472a;
   font-weight: 700;
@@ -73,6 +119,12 @@
 }
 
 @media (max-width: 600px) {
+  .community {
+    gap: 0 12px;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
   .site-nav ul {
     gap: 6px;
     margin-bottom: 14px;

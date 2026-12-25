@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 /* Turns the web store's page into data/offers.json content. No network or disk access here,
  * so every step can be tested on saved text; update-offers.mjs does the fetching and writing.
  *
@@ -8,6 +10,7 @@ export class StoreError extends Error {}
 const stop = (message) => { throw new StoreError(message); };
 
 export const STORE_URL = 'https://store.monsterhunternow.com/';
+export const STORE_URL_JA = 'https://store.monsterhunternow.com/ja';
 const GEM_ITEM = 'SKU_BUNDLE_GEM';
 /** Prize wheel rewards. They carry a price but nobody can buy them. */
 /** What a pass gives over its 30 days is only written out in its description. */
@@ -126,6 +129,32 @@ export function readCatalog(nextData) {
   return { source: STORE_URL, country: page.userCountryByIp ?? null, offers };
 }
 
+/** Japanese names from the store's own Japanese page, by offer sku and by item id. Names that are missing are left out. */
+export function readJapaneseNames(nextData) {
+  const page = nextData?.props?.pageProps;
+  const texts = page?._nextI18Next?.initialI18nStore?.ja?.common;
+  const categories = page?.catalog?.webstoreCategories;
+  if (!texts || !Array.isArray(categories)) stop('the Japanese page has no Japanese texts');
+  const names = {};
+  const add = (id, key) => {
+    const name = lookUpText(texts, key)?.trim();
+    if (name) names[id] = name;
+  };
+  for (const item of categories.flatMap((c) => c.items ?? [])) {
+    add(item.skuId, item.localizationNameKey);
+    for (const { itemId } of item.bundledItem ?? []) add(itemId, `sku.name.${itemId}`);
+  }
+  return names;
+}
+
+/** The Japanese names in an earlier file, for a day on which the Japanese page cannot be read. */
+export function keepJapaneseNames(data, old) {
+  for (const key of ['gemPacks', 'items', 'offers']) {
+    const names = new Map((old[key] ?? []).map((r) => [r.id, r.nameJa]));
+    for (const record of data[key]) if (!record.nameJa && names.get(record.id)) record.nameJa = names.get(record.id);
+  }
+}
+
 /* ----- 2. entries -> offers.json ----- */
 
 const itemId = (sku) => sku.replace(/^SKU_/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -134,9 +163,11 @@ const itemId = (sku) => sku.replace(/^SKU_/, '').toLowerCase().replace(/[^a-z0-9
  * catalog:   what readCatalog returns
  * itemFile:  data/item-values.json
  * asOf:      the day the store was read, YYYY-MM-DD
+ * namesJa:   what readJapaneseNames returns
  * Returns the new file and a list of things a person should look at.
  */
-export function buildOffers(catalog, itemFile, asOf) {
+export function buildOffers(catalog, itemFile, asOf, namesJa = {}) {
+  const inJapanese = (sku) => (namesJa[sku] ? { nameJa: namesJa[sku] } : {});
   const forSale = catalog.offers.filter((o) => !NOT_FOR_SALE.has(o.category));
   const warnings = [];
   const source = catalog.source;
@@ -151,7 +182,7 @@ export function buildOffers(catalog, itemFile, asOf) {
     if (known) warnings.push(`${sku} is now called "${name}", not "${known.name}". Left without a value.`);
     // A made-up id must never pick up the value of a hand-written item.
     const id = handWritten.has(itemId(sku)) ? `store-${itemId(sku)}` : itemId(sku);
-    if (!items.has(id)) items.set(id, { id, name, gemsPerUnit: null, source, asOf });
+    if (!items.has(id)) items.set(id, { id, name, ...inJapanese(sku), gemsPerUnit: null, source, asOf });
     return id;
   }
 
@@ -173,8 +204,8 @@ export function buildOffers(catalog, itemFile, asOf) {
       if (entry.gems.length !== 1) stop(`${entry.sku} lists no contents`);
       const [{ qty, bonusIncluded, firstPurchaseIncluded }] = entry.gems;
       if (!(qty > bonusIncluded)) stop(`${entry.sku} has ${qty} gems of which ${bonusIncluded} are a bonus`);
-      gemPacks.push({ id: entry.sku, name: entry.name, gems: qty - bonusIncluded, bonus: bonusIncluded, price: amount, currency, where: 'web',
-        ...(firstPurchaseIncluded ? { note: `First purchase only: ${firstPurchaseIncluded.toLocaleString('en')} of the gems are a first purchase bonus.` } : {}), ...terms });
+      gemPacks.push({ id: entry.sku, name: entry.name, ...inJapanese(entry.sku), gems: qty - bonusIncluded, bonus: bonusIncluded, price: amount, currency, where: 'web',
+        ...(firstPurchaseIncluded ? { firstPurchaseGems: firstPurchaseIncluded } : {}), ...terms });
       continue;
     }
 
@@ -183,23 +214,22 @@ export function buildOffers(catalog, itemFile, asOf) {
       const id = useItem(content);
       contents.set(id, (contents.get(id) ?? 0) + content.qty);
     }
-    let note = '';
+    let dailyGems = 0;
     if (entry.gems.length) {
       // A pass: the gems paid at once, the daily gems (only in the text), and web store bonus gems (a normal content).
       const gemId = bySku.get(GEM_ITEM)?.id ?? stop(`${GEM_ITEM} is missing from item-values.json`);
       const [total, atOnce] = (PASS_GEMS.exec(entry.passText ?? '') ?? []).slice(1).map((n) => Number(n.replaceAll(',', '')));
       if (total && entry.gems.length === 1 && atOnce === entry.gems[0].qty) {
         contents.set(gemId, (contents.get(gemId) ?? 0) + total);
-        note = `${(total - atOnce).toLocaleString('en')} of the gems are claimed day by day over 30 days.`;
+        dailyGems = total - atOnce;
       } else {
         contents.set(gemId, null);
-        note = 'The gem total is not known. Type the total the store shows, daily gems included.';
         warnings.push(`${entry.sku}: the pass text no longer matches its gems, so the total is left blank.`);
       }
     }
     offers.push({
-      id: entry.sku, name: entry.name, category: entry.category, price: { money: amount, currency },
-      contents: [...contents].map(([item, qty]) => ({ item, qty })), ...(note ? { note } : {}), ...terms,
+      id: entry.sku, name: entry.name, ...inJapanese(entry.sku), category: entry.category, price: { money: amount, currency },
+      contents: [...contents].map(([item, qty]) => ({ item, qty })), ...(dailyGems ? { dailyGems } : {}), ...terms,
     });
   }
 
@@ -223,8 +253,8 @@ const DATES = new Set(['asOf', 'updated', 'checked']);
 const undated = (key, value) => (DATES.has(key) ? undefined : value);
 const byId = (list) => [...list].sort((a, b) => (a.id < b.id ? -1 : 1));
 /** The order in the store and the day of reading do not count as changes. */
-const comparable = (data) => JSON.stringify({ ...data, gemPacks: byId(data.gemPacks), items: byId(data.items), offers: byId(data.offers) }, undated);
-export const sameOffers = (a, b) => comparable(a) === comparable(b);
+const comparable = (data) => JSON.parse(JSON.stringify({ ...data, gemPacks: byId(data.gemPacks), items: byId(data.items), offers: byId(data.offers) }, undated));
+export const sameOffers = (a, b) => isDeepStrictEqual(comparable(a), comparable(b));
 
 function prices(data) {
   return new Map([
