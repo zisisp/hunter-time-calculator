@@ -10,6 +10,8 @@ const stop = (message) => { throw new StoreError(message); };
 export const STORE_URL = 'https://store.monsterhunternow.com/';
 const GEM_ITEM = 'SKU_BUNDLE_GEM';
 /** Prize wheel rewards. They carry a price but nobody can buy them. */
+/** What a pass gives over its 30 days is only written out in its description. */
+const PASS_GEMS = /total of ([\d,]+) Gems can be obtained\. You will receive ([\d,]+) Gems immediately/i;
 const NOT_FOR_SALE = new Set(['HIDDEN']);
 export const MIN_OFFERS = 10;
 
@@ -72,6 +74,15 @@ function readQuantity(value, where) {
   return n;
 }
 
+/** The text that says how many gems a pass gives, or null for anything else. */
+function readPassText(item, texts) {
+  const details = (item.subscriptionContentCategories ?? []).flatMap((c) => c.contents ?? []);
+  const found = details.map((d) => lookUpText(texts, d.localizationNameKey)).find((t) => t && PASS_GEMS.test(t));
+  return found ?? null;
+}
+
+const firstPurchaseTag = (currency) => currency.contentTags?.find((t) => t.key === 'CURRENCY_TYPE_GEM_FIRST_PURCHASE_BONUS')?.value ?? 0;
+
 /** The catalogue as a flat list, in the same form as docs/research/store-2026-12-25.json. */
 export function readCatalog(nextData) {
   const page = nextData?.props?.pageProps;
@@ -91,17 +102,19 @@ export function readCatalog(nextData) {
       offers.push({
         sku,
         category,
-        name: lookUpText(texts, item.localizationNameKey) ?? stop(`${sku} has no English name`),
+        name: lookUpText(texts, item.localizationNameKey)?.trim() || stop(`${sku} has no English name`),
         price: [readPrice(item)],
         gems: (item.bundledCurrency ?? []).map((c) => ({
           qty: readQuantity(c.quantity, sku),
           bonusIncluded: readQuantity(c.webstoreBonus ?? 0, sku),
+          firstPurchaseIncluded: readQuantity(firstPurchaseTag(c), sku),
         })),
         contents: (item.bundledItem ?? []).map((c) => ({
           id: c.itemId,
-          name: lookUpText(texts, `sku.name.${c.itemId}`) ?? c.itemId,
+          name: lookUpText(texts, `sku.name.${c.itemId}`)?.trim() || c.itemId,
           qty: readQuantity(c.quantity, sku),
         })),
+        passText: readPassText(item, texts),
         limit: limit === null ? null : String(limit),
         from: readTime(item.webstoreLimitInfo?.startTimeMs, sku),
         to: readTime(item.webstoreLimitInfo?.endTimeMs, sku),
@@ -154,9 +167,10 @@ export function buildOffers(catalog, itemFile, asOf) {
 
     if (entry.contents.length === 0) {
       if (entry.gems.length !== 1) stop(`${entry.sku} lists no contents`);
-      const [{ qty, bonusIncluded }] = entry.gems;
+      const [{ qty, bonusIncluded, firstPurchaseIncluded }] = entry.gems;
       if (!(qty > bonusIncluded)) stop(`${entry.sku} has ${qty} gems of which ${bonusIncluded} are a bonus`);
-      gemPacks.push({ id: entry.sku, name: entry.name, gems: qty - bonusIncluded, bonus: bonusIncluded, price: amount, currency, where: 'web', ...terms });
+      gemPacks.push({ id: entry.sku, name: entry.name, gems: qty - bonusIncluded, bonus: bonusIncluded, price: amount, currency, where: 'web',
+        ...(firstPurchaseIncluded ? { note: `First purchase only: ${firstPurchaseIncluded.toLocaleString('en')} of the gems are a first purchase bonus.` } : {}), ...terms });
       continue;
     }
 
@@ -167,9 +181,17 @@ export function buildOffers(catalog, itemFile, asOf) {
     }
     let note = '';
     if (entry.gems.length) {
-      // Passes list gems in two places and the two do not add up to what the pass is known to give.
-      contents.set(bySku.get(GEM_ITEM)?.id ?? stop(`${GEM_ITEM} is missing from item-values.json`), null);
-      note = 'The store does not give one clear gem total for this pass. Type the total the store shows, daily gems included.';
+      // A pass: the gems paid at once, the daily gems (only in the text), and web store bonus gems (a normal content).
+      const gemId = bySku.get(GEM_ITEM)?.id ?? stop(`${GEM_ITEM} is missing from item-values.json`);
+      const [total, atOnce] = (PASS_GEMS.exec(entry.passText ?? '') ?? []).slice(1).map((n) => Number(n.replaceAll(',', '')));
+      if (total && entry.gems.length === 1 && atOnce === entry.gems[0].qty) {
+        contents.set(gemId, (contents.get(gemId) ?? 0) + total);
+        note = `${(total - atOnce).toLocaleString('en')} of the gems are claimed day by day over 30 days.`;
+      } else {
+        contents.set(gemId, null);
+        note = 'The gem total is not known. Type the total the store shows, daily gems included.';
+        warnings.push(`${entry.sku}: the pass text no longer matches its gems, so the total is left blank.`);
+      }
     }
     offers.push({
       id: entry.sku, name: entry.name, category: entry.category, price: { money: amount, currency },

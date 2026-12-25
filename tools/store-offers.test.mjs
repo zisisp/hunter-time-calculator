@@ -60,6 +60,26 @@ test('the bonus is taken out of a gem pack\'s total', () => {
   assert.deepEqual(data.gemPacks.map((p) => [p.gems, p.bonus]), [[1400, 1070]]);
 });
 
+test('a pass counts gems paid at once, daily gems and web bonus gems', () => {
+  const pass = (text) => {
+    const p = page([item('p', {
+      bundledCurrency: [{ quantity: 500 }],
+      bundledItem: [{ itemId: 'SKU_BUNDLE_GEM', quantity: 150 }],
+      subscriptionContentCategories: [{ contents: [{ id: 'x', localizationNameKey: 'pass.text' }] }],
+    })]);
+    p.props.pageProps._nextI18Next.initialI18nStore.en.common.pass = { text };
+    return buildOffers(readCatalog(p), itemFile, DAY);
+  };
+  const good = pass('A total of 2000 Gems can be obtained. You will receive 500 Gems immediately after purchase and can claim 50.');
+  assert.deepEqual(good.data.offers.at(-1).contents, [{ item: 'gem', qty: 2150 }]);
+  assert.deepEqual(good.warnings, []);
+  for (const text of ['Lots of gems', 'A total of 3000 Gems can be obtained. You will receive 600 Gems immediately']) {
+    const bad = pass(text);
+    assert.equal(bad.data.offers.at(-1).contents[0].qty, null);
+    assert.equal(bad.warnings.length, 1);
+  }
+});
+
 test('an unknown or renamed item is listed without a value', () => {
   const extra = item('n', { bundledItem: [{ itemId: 'SKU_NEW', quantity: 1 }] });
   assert.equal(build([extra]).data.items.find((i) => i.name === 'New thing').gemsPerUnit, null);
@@ -105,7 +125,7 @@ test('a change of day alone is no change; price changes are listed', () => {
 test('the first reading of the real store converts without surprises', async () => {
   const snapshot = await readJson('../docs/research/store-2026-12-25.json');
   const { data, warnings } = buildOffers(snapshot, itemFile, DAY);
-  assert.deepEqual(warnings, []);
+  assert.equal(warnings.length, 4, 'the snapshot has no pass texts');
   assert.equal(data.offers.length, 42);
   assert.equal(data.gemPacks.length, 6);
 });

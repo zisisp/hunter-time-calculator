@@ -26,8 +26,8 @@ Everything goes into this repo (static GitHub Pages site, no build step for visi
 | `tools/combos.mjs` | Turns the motion tables into combos per weapon type and style. |
 | `data/mhn.json` | 828 weapons, 400 armor pieces, 156 skills, 31 driftstones, 73 monsters. |
 | `data/effects.json` | Hand-written: what each damage skill does per level. New damage skills need a line here; the updater lists the ones it does not know. |
-| `value.html`, `assets/value.js`, `data/offers.json`, `tools/value.test.mjs` | The page works; checked in Chromium only. The data file is filled from the store reading of 2026-12-25; see B. Its "Best build" link is dead until `build.html` exists. |
-| `tools/update-offers.mjs`, `tools/store-offers.mjs`, `data/item-values.json` | Read the store and write `data/offers.json`. Tested on made-up pages and on the saved snapshot; **not yet run against the live store**. |
+| `value.html`, `assets/value.js`, `data/offers.json`, `tools/value.test.mjs` | The page works; checked in Chromium only. The data file is filled from the store reading of 2026-12-25; see B. Its "Best build" navigation link was taken out; put it back together with `build.html`. |
+| `tools/update-offers.mjs`, `tools/store-offers.mjs`, `data/item-values.json` | Read the store and write `data/offers.json`. Works, also live. Behind an HTTPS proxy: `NODE_USE_ENV_PROXY=1 node update-offers.mjs`. |
 | `docs/research/` | Numbers collected for B; see B for how far each can be trusted. |
 
 Run the updater from `tools/`: `npm install`, then `node update-db.mjs`. Behind an HTTPS proxy: `NODE_USE_ENV_PROXY=1 node update-db.mjs`.
@@ -117,7 +117,8 @@ The larger gem amounts of the regular packs (2,470, 4,950, 8,250, 16,500) are fo
 - `items`: `{id, name, gemsPerUnit or null, source, asOf, note}`. `offers`: `{id, name, price: {gems} or {money, currency}, contents: [{item, qty}], source, asOf}`.
 - `node --test tools/value.test.mjs` also checks this file: unknown item ids, unusable packs, and a missing `source` or `asOf` fail.
 - Gems inside a bundle need an item of their own worth 1 gem each. Packs and offers may also have `limit`, `from`, `to` and `note`; the page hides what has ended.
-- Passes: the store's gem numbers do not add up to one clear total, so the quantity is left blank and the page says so. `SKU_STROLLING_BALL` is called Wander Droplet in one text and Wander Orb in another, so it has no value.
+- Passes: `bundledCurrency` is only what is paid at once. The 30-day total is in the pass text ("A total of 2000 Gems can be obtained..."), and the web store bonus comes on top as `SKU_BUNDLE_GEM`. If the text stops matching, the script leaves the total blank and warns. `SKU_STROLLING_BALL` is a Wander Orb, although `sku.name` calls it Wander Droplet.
+- Regular gem packs: the tag `CURRENCY_TYPE_GEM_FIRST_PURCHASE_BONUS` says how many gems come with the first purchase only. The default comparison uses these first purchase rates, the cheapest listed. What a repeat purchase gives is not clear: the tag suggests 1,620 for $14.99, while help page `2381` says the web store and the app then give the same amount.
 
 ## C. Daily check
 

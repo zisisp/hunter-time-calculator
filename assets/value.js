@@ -688,6 +688,55 @@ function initPage() {
     return pack;
   }
 
+  /* ----- all offers at a glance ----- */
+
+  /** Every offer with its price and real value, best discount first. Follows the item values and the chosen pack. */
+  function renderOverview(chosen) {
+    // Store prices keep a pack in their own currency, also while the calculator below uses another one.
+    const currency = data.offers.find((o) => o.price?.currency)?.price.currency;
+    const pack = !currency || chosen?.currency === currency ? chosen : defaultPack(data.gemPacks, currency);
+    const entries = data.offers.map((offer) => {
+      const contents = offer.contents.map(({ item, qty }) => ({
+        name: itemsById.get(item)?.name || item, qty, gemsPerUnit: valueOf(item), needed: true,
+      }));
+      return { offer, contents, result: evaluateOffer({ rows: contents, price: offer.price, pack }) };
+    });
+    const rank = ({ result }) => result.differencePct ?? -Infinity;
+    const valued = entries.filter((e) => e.result.totalGems !== null).sort((a, b) => rank(b) - rank(a) || 0);
+    const rest = entries.filter((e) => e.result.totalGems === null);
+
+    $('overview').replaceChildren(...valued.map((e) => overviewEntry(e, pack)));
+    $('overviewRest').replaceChildren(...rest.map((e) => overviewEntry(e, pack)));
+    $('overviewRestSummary').textContent = `Offers without a known value (${rest.length})`;
+    $('overviewRestBox').hidden = rest.length === 0;
+    $('overviewCard').hidden = entries.length === 0;
+    show($('overviewPack'), ...(pack
+      ? [`Money values use ${pack.name}: ${moneyText(costPer100(pack), pack.currency, true)} per 100 gems. `, ...(pack.note ? [`${pack.note} `] : []),
+        el('a', { href: '#packHeading' }, 'Change the gem pack')]
+      : [el('a', { href: '#packHeading' }, 'Choose a gem pack'), ' to see values in money.']));
+  }
+
+  function overviewEntry({ offer, contents, result }, pack) {
+    const { price } = offer;
+    const [tone, headline] = verdict(result, price, pack);
+    const open = el('button', { type: 'button', className: 'link' }, offer.name);
+    open.addEventListener('click', () => {
+      $('offerSelect').value = offer.id;
+      $('offerSelect').dispatchEvent(new Event('change'));
+      $('offerHeading').scrollIntoView();
+      $('offerSelect').focus({ preventScroll: true });
+    });
+    const worth = result.totalGems === null ? 'Not known'
+      : `${result.isMinimum ? 'At least ' : ''}${result.totalMoney === null ? '' : `${moneyText(result.totalMoney, result.moneyCurrency)}, `}${gemsText(result.totalGems)}`;
+    const list = contents.map((c) => (c.qty === null ? c.name : `${c.name} × ${amountText(c.qty)}`)).join(', ');
+    return el('li', { className: 'overview-entry' },
+      el('div', { className: 'overview-head' }, open, el('span', { className: `tag ${tone}` }, headline)),
+      el('dl', { className: 'overview-numbers' },
+        el('div', {}, el('dt', {}, 'Price'), el('dd', {}, price ? priceText(price) : 'Not known')),
+        el('div', {}, el('dt', {}, 'Real value'), el('dd', {}, worth))),
+      el('p', { className: 'note' }, [list, termsText(offer)].filter(Boolean).join('. ')));
+  }
+
   /* ----- result ----- */
 
   /** Names for a sentence: "A, B and C". */
@@ -829,6 +878,7 @@ function initPage() {
       pack,
     });
     renderResult(result, price, pack);
+    renderOverview(pack);
   }
 
   /* ----- start ----- */
