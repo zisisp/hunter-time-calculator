@@ -35,7 +35,6 @@ Run the updater from `tools/`: `npm install`, then `node update-db.mjs`. Behind 
 ## Not started
 
 - The optimizer engine, `build.html`, its worker, and tests.
-- The instructions for the daily agent, and the daily schedule.
 - Navigation links on `index.html`, README changes, a scheduled refresh of `data/mhn.json`.
 
 Cloud sessions need these hosts allowed: `mhn.quest`, `store.monsterhunternow.com`, `monsterhunternow.com`, `scopelyexplore.helpshift.com`. The user has a cloud environment named `hunter-time-calculator` with exactly these.
@@ -125,5 +124,5 @@ The larger gem amounts of the regular packs (2,470, 4,950, 8,250, 16,500) are fo
 Suggested shape:
 
 - `tools/update-offers.mjs` (written; `--dry-run` shows the changes, `--accept-large-changes` overrides the checks for mass changes, exit code 2 means "written, but read the Check: lines"): reads the store, writes `data/offers.json`, and first moves the old content to `data/offers.previous.json`, but only when something changed. It must stop with a clear message and leave the files alone when the structure is not recognised, a price is missing or zero, there are fewer than about 10 offers for sale, or most prices changed at once.
-- Instructions for the agent in the repo (for example `.claude/skills/update-offers/SKILL.md`): run the script, compare with the previous file, open the store page to check two or three prices, repair the script with the smallest change if it fails, run the tests, commit. Never type in or guess a price. If the page has changed so much that the right price is unclear, leave the data as it is and tell the user.
-- A daily scheduled task that starts a fresh session with those instructions, in the environment named above. Ask the user whether it may push straight to `main` or should open a pull request.
+- `.claude/skills/update-offers/SKILL.md` (written): the daily agent's instructions, from running the script to the pull request, with what to do for each way it can fail. `store-text.cjs` beside it prints what a visitor sees on the store page, for comparing prices.
+- A daily scheduled task starts a fresh session with those instructions. It lives in the user's Claude project, not in this repository, and must stay off until the script is on `main`.
