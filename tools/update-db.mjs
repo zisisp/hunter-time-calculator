@@ -90,6 +90,14 @@ const db = {
   frames: { recoil: d.recoilSpeeds, reload: d.reloadSpeeds },
 };
 
+// the site's own Japanese names, looked up by the English one
+const jaFile = pick(code, /\.\/(lang-ja-[\w-]+\.js)/, 'the Japanese texts');
+const ja = readLiterals(await get(`assets/${jaFile}`)).default ?? {}, namesJa = {};
+const pair = (a, b) => { for (const [k, v] of Object.entries(a ?? {})) { if (typeof v === 'string' && typeof b?.[k] === 'string') namesJa[v.replace(/ Style$/, '')] ??= b[k].replace(/スタイル$/, ''); else if (v && typeof v === 'object') pair(v, b?.[k]); } };
+for (const k of ['skill-name', 'monster-name', 'ammo']) pair(en[k], ja[k]);
+pair(en.parts['weapon-type'], ja.parts?.['weapon-type']);
+pair(en.motion, ja.motion);
+
 // checks: never replace a good database with a broken or shrunken one ---------
 const problems = [];
 const need = (n, min, what) => n >= min || problems.push(`only ${n} ${what}`);
@@ -104,10 +112,14 @@ for (const w of weapons) {
 }
 if (odd.length > weapons.length * 0.05) problems.push(`${odd.length} weapons lose power when upgraded`);
 for (const t of d.weaponType) if (!combos[t] || !combos[t].sp.length || (!combos[t].combos.length && !combos[t].ammo)) problems.push(`no moves for ${t}`);
+if (skills.filter(s => namesJa[s.name]).length < skills.length * 0.9) problems.push('most Japanese skill names are missing');
 if (JSON.stringify([weapons, armor, drift]).includes('null,null')) problems.push('missing references');
 const old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : null;
 if (old) for (const k of ['weapons', 'skills', 'sets', 'monsters']) if (db[k].length < old[k].length * 0.95) problems.push(`${k} shrank from ${old[k].length} to ${db[k].length}`);
 if (problems.length) fail([...new Set(problems)].slice(0, 12).join('; '));
+
+const JA = path.join(root, 'data/names-ja.json'), jaText = JSON.stringify(namesJa, null, 0).replaceAll('","', '",\n"') + '\n';
+if (!fs.existsSync(JA) || fs.readFileSync(JA, 'utf8') !== jaText) { fs.writeFileSync(JA, jaText); console.log('Japanese names updated.'); }
 
 const strip = x => { const { updated, source, ...r } = x ?? {}; return JSON.stringify(r); };
 const unknown = skills.filter(s => s.unmodelled && /damage|attack power|affinity|element value/i.test(s.desc.join(' ')) && !/^(Decreases|Reduces) damage/i.test(s.desc[0] ?? ''));
