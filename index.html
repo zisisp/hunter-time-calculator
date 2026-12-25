@@ -772,81 +772,19 @@
   validateInputs();
   calculate();
 </script>
+<script src="assets/visit-counter.js"></script>
 <script>
-  // Anonymous visit counting with GoatCounter (no cookies, no personal data).
-  // The only thing kept in the browser is a flag saying it was already counted as a visitor.
-  // The code is the first part of the dashboard address: https://CODE.goatcounter.com
-  // Leave it empty to turn counting off.
+  // Count that the calculator was used, the first time a value is changed.
   (function () {
-    const goatCounterCode = 'hunter-time-calculator';
-
-    if (!goatCounterCode) {
-      return;
-    }
-
-    // Include the host, so visits on Vercel and on GitHub Pages are listed separately.
-    window.goatcounter = {path: '/' + location.host + location.pathname};
-
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = 'https://gc.zgo.at/count.js';
-    script.dataset.goatcounter = `https://${goatCounterCode}.goatcounter.com/count`;
-
-    // Count one "used-calculator" event per page load, the first time a value is changed.
-    let used = false;
-    let sent = false;
-
-    function sendUsed() {
-      if (used && !sent && window.goatcounter.count) {
-        sent = true;
-        window.goatcounter.count({path: 'used-calculator', title: 'Used the calculator', event: true});
-      }
-    }
-
     function markUsed() {
-      used = true;
-      sendUsed();
+      if (window.countEventOnce) { // Missing if an ad blocker stopped visit-counter.js.
+        window.countEventOnce('used-calculator', 'Used the calculator');
+      }
     }
 
     const form = document.getElementById('calculatorForm');
     form.addEventListener('input', markUsed);
     form.querySelectorAll('.spinner-btn').forEach(button => button.addEventListener('click', markUsed));
-
-    // Count one "new-visitor" event the first time a browser opens the page, so that
-    // people who come back are not counted again. GoatCounter's own visits restart after 8 hours.
-    function countNewVisitor() {
-      try {
-        if (localStorage.getItem('visitorCounted') || window.goatcounter.filter()) {
-          return;
-        }
-        localStorage.setItem('visitorCounted', '1');
-      } catch (e) {
-        return; // No storage: a returning visitor can't be recognised, so don't count.
-      }
-      window.goatcounter.count({path: 'new-visitor', title: 'New visitor', event: true, no_session: true});
-    }
-
-    // Needs "Allow adding visitor counts on your website" in the GoatCounter settings.
-    // GoatCounter caches the number for up to 4 hours. If it is unavailable, nothing is shown.
-    function showVisitorCount() {
-      fetch(`https://${goatCounterCode}.goatcounter.com/counter/new-visitor.json`)
-        .then(response => response.ok ? response.json() : null)
-        .then(data => {
-          if (data && data.count) {
-            const visitorCount = document.getElementById('visitorCount');
-            visitorCount.textContent = `Unique visitors: ${data.count}`;
-            visitorCount.hidden = false;
-          }
-        })
-        .catch(() => {});
-    }
-
-    script.addEventListener('load', () => {
-      countNewVisitor();
-      sendUsed();
-    });
-    document.head.appendChild(script);
-    showVisitorCount();
   })();
 </script>
 </body>
