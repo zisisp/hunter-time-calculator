@@ -26,6 +26,15 @@ test('a skill counts by its moves, not by an uptime of 0', () => {
   assert.ok(names(skillsFor(db, effects, 'lance').idle).includes('Blunt Force'), 'limited to other types');
 });
 
+test('conditions on a skill are printed', () => {
+  const text = facts(db, effects, 'great-sword');
+  assert.match(text, /- Reckless: .*rules out perfect evades/);
+  assert.match(text, /- Offensive Dodger: .*needs a perfect evade/);
+  // a new kind of condition in effects.json has to be added to the report as well
+  const shown = ['k', 'v', 'e', 'ammo', 'need', 'hp', 'play', 'roar', 'ailment', 'perfectEvade', 'noPerfectEvade', 'gaugeFull', 'late', 'note', 'types', 'id'];
+  assert.deepEqual([...new Set(Object.values(effects.skills).flat().flatMap(Object.keys))].filter(k => !shown.includes(k)), []);
+});
+
 test('a single weapon can be looked up by set name', () => {
   assert.match(weaponDetail(db, 'bow', 'rathalos'), /Arrows by charge level/);
   assert.equal(weaponDetail(db, 'bow', 'no such set'), '');
