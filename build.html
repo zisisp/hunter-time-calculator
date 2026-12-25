@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-ja="最強装備 | Monster Hunter Now Helper">Best build | Monster Hunter Now Helper</title>
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/build.css">
+  <meta name="description" content="Pick a Monster Hunter Now weapon and get the armor and driftstone skills that deal the most damage with it.">
+</head>
+<body>
+<div class="container">
+  <header class="site-header">
+    <p class="site-name">Monster Hunter Now Helper</p>
+    <div id="siteSettings" class="site-settings"></div>
+  </header>
+  <nav class="site-nav" aria-label="Pages" data-ja-label="ページ">
+    <ul>
+      <li><a href="index.html" data-ja="体力タイマー">Health timer</a></li>
+      <li><a href="build.html" aria-current="page" data-ja="最強装備">Best build</a></li>
+      <li><a href="value.html" data-ja="課金パックのお得度">Offer value</a></li>
+    </ul>
+  </nav>
+
+  <div class="community">
+    <p data-ja="Farcaster Communityを応援しています。">We support the Farcaster Community.</p>
+    <a href="https://mhn-community.com/" target="_blank" rel="noopener"><img src="assets/icons/stopwatch.svg" alt="" width="22" height="22"><span data-ja="討伐タイム">Kill times</span></a>
+    <a href="https://www.youtube.com/@FarcasterCommunity/featured" target="_blank" rel="noopener"><img src="assets/icons/youtube.svg" alt="YouTube" width="22" height="22"><span>Farcaster</span></a>
+    <a href="https://www.youtube.com/@ZedIsDeadMHN" target="_blank" rel="noopener"><img src="assets/icons/youtube.svg" alt="YouTube" width="22" height="22"><span>ZedIsDead</span></a>
+  </div>
+
+  <main class="card">
+    <h1 data-ja="モンハンNow 最強装備">Best build for your weapon</h1>
+
+    <form id="choices" autocomplete="off">
+      <div class="field"><label for="type" data-ja="武器種">Weapon type</label><select id="type"></select></div>
+      <div class="field"><label for="weapon" data-ja="武器">Weapon</label><select id="weapon"></select></div>
+      <div class="field"><label for="grade" data-ja="グレード">Grade</label><select id="grade"></select></div>
+      <div class="field"><label for="level" data-ja="レベル">Level</label><select id="level"></select></div>
+      <div class="field"><label for="monster" data-ja="モンスター">Monster</label><select id="monster"></select></div>
+    </form>
+
+    <section id="result" aria-live="polite" aria-busy="true">
+      <p class="status" id="status" data-ja="読み込み中…">Loading…</p>
+      <noscript><p>This page needs JavaScript.</p></noscript>
+      <div id="answer" hidden></div>
+    </section>
+
+    <details id="rankBox">
+      <summary data-ja="武器ランキング">Weapon ranking</summary>
+      <div class="switch" id="rankScope"></div>
+      <p class="note" id="rankNote" hidden></p>
+      <p class="status" id="rankStatus" role="status" hidden></p>
+      <ol id="ranking"></ol>
+      <button type="button" class="secondary" id="rankMore" hidden></button>
+    </details>
+
+    <details id="moreBox">
+      <summary data-ja="詳細設定">More options</summary>
+      <div class="options">
+        <div class="field" id="scField"><label for="sc" data-ja="スタイル強化">Style Customization</label><select id="sc"></select></div>
+        <div class="field"><label for="armorGrade" data-ja="防具のグレード">Armor grade</label><select id="armorGrade"></select></div>
+        <div class="field"><label for="counters" data-ja="1戦あたりのカウンター回数">Counters per hunt</label><select id="counters"></select></div>
+        <label class="check"><input type="checkbox" id="eventGear" checked> <span data-ja="イベント装備を含める">Event weapons and armor</span></label>
+        <label class="check"><input type="checkbox" id="events"> <span data-ja="なぞの漂流石を含める">Mysterious driftstones</span></label>
+        <label class="check"><input type="checkbox" id="group"> <span data-ja="集団狩猟">Group hunt</span></label>
+        <label class="check"><input type="checkbox" id="poison"> <span data-ja="味方が毒にする">A teammate poisons it</span></label>
+        <label class="check"><input type="checkbox" id="paralysis"> <span data-ja="味方が麻痺にする">A teammate paralyses it</span></label>
+      </div>
+    </details>
+
+    <details>
+      <summary data-ja="計算方法">How this is worked out</summary>
+      <p data-ja="1回75秒の狩猟で、常に最良の動きをし、SPスキルは溜まり次第使うものとして計算します。ダメージ計算式と各スキルの発動率はmhn.questのものです。">A 75 second hunt played well: always the best combo, and the special as soon as it is ready. The damage formula, and how much of the hunt each skill is active, come from mhn.quest.</p>
+      <p data-ja="近接武器と弓の攻撃速度は公開されていないため、推定値です。スタイル間や武器種間の差は目安として見てください。肉質は含みません（100として計算）。">Nobody publishes how fast melee weapons and bows attack, so that part is an estimate. Read differences between styles and between weapon types as a guide. Damage is for a body part with a hit zone of 100.</p>
+      <p data-ja="装備は何千回もの探索を繰り返して見つけたものです。通常は最良ですが、数学的に証明されたものではありません。">The set is the best one found by thousands of repeated searches. It is almost always the best there is, but that is not proven.</p>
+      <p><span data-ja="計算に含まれないスキル：">Skills that are not counted:</span> <span id="leftOut"></span></p>
+      <p><span id="updated"></span> <a href="https://mhn.quest" target="_blank" rel="noopener">mhn.quest</a></p>
+    </details>
+  </main>
+</div>
+<script type="module" src="assets/build.js"></script>
+<script src="assets/visit-counter.js"></script>
+</body>
+</html>

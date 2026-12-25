@@ -31,7 +31,7 @@ test('conditions on a skill are printed', () => {
   assert.match(text, /- Reckless: .*rules out perfect evades/);
   assert.match(text, /- Offensive Dodger: .*needs a perfect evade/);
   // a new kind of condition in effects.json has to be added to the report as well
-  const shown = ['k', 'v', 'e', 'ammo', 'need', 'hp', 'play', 'roar', 'ailment', 'perfectEvade', 'noPerfectEvade', 'gaugeFull', 'late', 'note', 'types', 'id'];
+  const shown = ['k', 'v', 'e', 'ammo', 'need', 'hp', 'play', 'roar', 'ailment', 'perfectEvade', 'noPerfectEvade', 'gaugeFull', 'late', 'note', 'types', 'id', 'uptime', 'uptimeOf', 'group'];
   assert.deepEqual([...new Set(Object.values(effects.skills).flat().flatMap(Object.keys))].filter(k => !shown.includes(k)), []);
 });
 
