@@ -1,0 +1,345 @@
+/* The offer value page: plain tables that read like a spreadsheet. */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  font-family: Arial, Helvetica, 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic', Meiryo, sans-serif;
+  background: linear-gradient(135deg, #1a472a 0%, #2d5a3d 50%, #8b4513 100%) fixed;
+  color: #000;
+  min-height: 100vh;
+  padding: 20px;
+  line-height: 1.4;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding-bottom: 60px;
+}
+
+.sheet {
+  background: #fff;
+  padding: 24px;
+}
+
+h1 {
+  font-size: 22px;
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 2px solid #000;
+  background: #fff;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.block {
+  margin-bottom: 20px;
+}
+
+tr.details td + td {
+  white-space: nowrap;
+}
+
+tr.details table td:first-child,
+tr.details table th:first-child {
+  overflow-wrap: normal;
+}
+
+:lang(ja) thead th,
+:lang(ja) td:is(.yes, .depends, .no) {
+  word-break: keep-all;
+}
+
+tr.details .block {
+  margin-bottom: 8px;
+}
+
+caption {
+  background: #c9daf8;
+  border: 2px solid #000;
+  border-bottom: 0;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 6px;
+}
+
+th,
+td {
+  border: 1px solid #000;
+  padding: 6px 8px;
+  text-align: center;
+}
+
+th {
+  background: #c9daf8;
+  font-weight: 700;
+}
+
+th:first-child,
+td:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+tbody th {
+  background: none;
+  font-weight: 400;
+}
+
+tr.total td,
+tr.total th {
+  background: #c9daf8;
+  font-weight: 700;
+}
+
+td.yes {
+  background: #b7e1cd;
+  font-weight: 700;
+}
+
+td.depends {
+  background: #fff2cc;
+}
+
+td.no {
+  background: #f4cccc;
+}
+
+.small {
+  display: block;
+  font-size: 12px;
+  color: #444;
+}
+
+.footnotes p {
+  font-size: 13px;
+  font-style: italic;
+  margin-top: 4px;
+}
+
+:lang(ja) .footnotes p {
+  font-style: normal;
+}
+
+/* The name of an offer opens its contents */
+
+button.open {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: #0b3d91;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.open::before {
+  content: '▸';
+  flex: none;
+}
+
+button.open[aria-expanded="true"]::before {
+  content: '▾';
+}
+
+button.open .small {
+  font-weight: 400;
+}
+
+button.open:hover {
+  background: #eef3fd;
+}
+
+tr.details > td {
+  overflow-wrap: normal;
+  background: #f3f3f3;
+  padding: 10px;
+  text-align: left;
+}
+
+/* Controls */
+
+.shop {
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 20px;
+  margin-bottom: 14px;
+}
+
+.shop legend {
+  float: left;
+  font-weight: 700;
+}
+
+.shop label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+input[type="radio"] {
+  width: 22px;
+  height: 22px;
+  accent-color: #0b3d91;
+}
+
+input[type="text"],
+.sheet select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid #555;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-size: 16px;
+}
+
+input[aria-invalid="true"] {
+  border: 2px solid #b00020;
+}
+
+td input[type="text"] {
+  max-width: 110px;
+  text-align: center;
+}
+
+.sheet button:not(.open) {
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid #000;
+  background: #c9daf8;
+  color: #000;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sheet :focus-visible {
+  outline: 3px solid #0b3d91;
+  outline-offset: 1px;
+}
+
+summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+details {
+  margin-bottom: 8px;
+}
+
+details > p {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+details button {
+  margin-top: 10px;
+}
+
+.own-price {
+  display: flex;
+  gap: 10px;
+  max-width: 320px;
+  margin-bottom: 10px;
+}
+
+.own-price label {
+  flex: 1;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.error {
+  color: #b00020;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.notice {
+  background: #fff2cc;
+  border: 1px solid #000;
+  padding: 8px 10px;
+  margin-bottom: 14px;
+}
+
+#footer {
+  font-size: 13px;
+  border-top: 1px solid #999;
+  padding-top: 12px;
+}
+
+#footer p {
+  margin-bottom: 6px;
+}
+
+#footer a,
+td a {
+  color: #0b3d91;
+}
+
+#footer li {
+  list-style: none;
+}
+
+#footer li a {
+  display: inline-block;
+  padding: 6px 0;
+}
+
+@media (max-width: 600px) {
+  body {
+    padding: 12px;
+  }
+
+  .sheet {
+    margin: 0 -12px;
+    padding: 14px 6px;
+  }
+
+  table {
+    font-size: 13px;
+  }
+
+  th,
+  td {
+    padding: 5px 3px;
+  }
+
+  .wide {
+    display: none;
+  }
+
+  tr.details > td {
+    padding: 8px 2px;
+  }
+}
