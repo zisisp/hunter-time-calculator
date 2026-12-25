@@ -57,12 +57,12 @@ jobs:
       - name: Start from the offers the site shows now
         run: |
           rm -f data/offers.previous.json
-          git checkout origin/main -- data/offers.json
+          git checkout origin/main -- data/offers.json 2>&1 | tee "$LOG"
           git checkout origin/main -- data/offers.previous.json || true # there is none before the first change
       - name: Read the store
         env:
           EXTRA: ${{ inputs.accept_large_changes && '--accept-large-changes' || '' }}
-        run: node tools/update-offers.mjs $EXTRA 2>&1 | tee "$LOG"
+        run: node tools/update-offers.mjs $EXTRA 2>&1 | tee -a "$LOG"
       - name: Test
         run: node --test --test-reporter=spec tools/*.test.mjs 2>&1 | tee -a "$LOG"
       - name: Publish
