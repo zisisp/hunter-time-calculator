@@ -15,395 +15,354 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      background: linear-gradient(135deg, #1a472a 0%, #2d5a3d 50%, #8b4513 100%);
+      background: #1a472a linear-gradient(135deg, #1a472a 0%, #2d5a3d 50%, #8b4513 100%) fixed;
+      color: #3d2817;
       min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
       padding: 20px;
-      line-height: 1.6;
-      overflow-y: auto;
+      line-height: 1.5;
     }
 
     .container {
       max-width: 640px;
-      width: 100%;
-      margin-top: 20px;
-      padding-bottom: 100px;
+      margin: 0 auto;
     }
 
     .card {
       background: #f5f3e8;
-      border-radius: 12px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-      padding: 32px;
-      margin-bottom: 20px;
       border: 3px solid #8b6914;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      padding: 28px;
+      margin-bottom: 20px;
     }
 
     h1 {
       color: #2d5a3d;
-      margin-bottom: 8px;
       font-size: 28px;
-      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+      line-height: 1.25;
     }
 
-    .subtitle {
-      color: #8b4513;
-      font-size: 16px;
-      font-weight: 600;
-      margin-bottom: 4px;
+    h2 {
+      color: #2d5a3d;
+      font-size: 18px;
+      margin-bottom: 12px;
     }
 
-    .description {
-      color: #5a5a5a;
-      font-size: 14px;
-      margin-bottom: 24px;
+    .intro {
+      margin: 4px 0 16px;
     }
 
-    .input-group {
+    /* Answers */
+    .answers {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
       margin-bottom: 20px;
     }
 
-    .input-wrapper {
-      display: flex;
-      gap: 8px;
-      align-items: center;
+    .answer {
+      border: 2px solid #2d5a3d;
+      border-radius: 10px;
+      background: #e3f1e4;
+      color: #1b4a2a;
+      padding: 12px 6px;
+      text-align: center;
     }
 
-    .input-wrapper input {
-      flex: 1;
+    .answer.full {
+      border-color: #8b4513;
+      background: #fff3e0;
+      color: #8b3a0c;
     }
 
-    .health-bar-container {
-      margin: 20px 0;
-      padding: 16px;
-      background: rgba(0, 0, 0, 0.1);
-      border-radius: 12px;
+    .answer-label {
+      font-size: 14px;
+      font-weight: 600;
     }
 
-    .health-bar-wrapper {
-      position: relative;
-      width: 100%;
-      height: 40px;
-      background: #3d2817;
-      border-radius: 20px;
-      overflow: hidden;
-      border: 3px solid #8b6914;
-      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
-    }
-
-    .health-bar-fill {
-      height: 100%;
-      transition: width 0.3s ease, background-color 0.3s ease;
-      background: linear-gradient(to bottom, #4caf50, #2e7d32);
-      position: relative;
-      border-radius: 17px;
-    }
-
-    .health-bar-fill.low {
-      background: linear-gradient(to bottom, #f44336, #c62828);
-    }
-
-    .health-bar-text {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      font-weight: bold;
-      font-size: 18px;
-      color: white;
-      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
-      z-index: 1;
+    .answer-time {
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.3;
+      font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
 
-    .health-bar-target {
-      text-align: center;
-      margin-top: 8px;
-      font-size: 13px;
-      color: #5a5a5a;
-      font-weight: 600;
+    /* Inputs */
+    .field + .field {
+      margin-top: 20px;
     }
 
-    .spinner-btn {
-      width: 44px;
-      height: 44px;
-      background: #2d5a3d;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      font-size: 20px;
-      font-weight: bold;
-      cursor: pointer;
-      transition: background 0.2s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .spinner-btn:active {
-      background: #1a472a;
-    }
-
-    label {
+    .field label {
       display: block;
       color: #2d5a3d;
-      font-weight: 600;
+      font-weight: 700;
       margin-bottom: 6px;
-      font-size: 14px;
     }
 
-    input {
-      width: 100%;
-      padding: 10px 12px;
+    .stepper {
+      display: flex;
+      gap: 8px;
+    }
+
+    .stepper input {
+      flex: 1;
+      min-width: 0;
+      height: 48px;
       border: 2px solid #8b6914;
       border-radius: 8px;
-      font-size: 16px;
-      transition: border-color 0.3s;
-      -webkit-appearance: none;
-      appearance: none;
-      background: white;
+      background: #fff;
+      color: #1a1a1a;
+      font: inherit;
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      appearance: textfield;
+      -moz-appearance: textfield;
     }
 
-    /* Remove number input spinners */
-    input[type=number]::-webkit-inner-spin-button,
-    input[type=number]::-webkit-outer-spin-button {
+    .stepper input::-webkit-inner-spin-button,
+    .stepper input::-webkit-outer-spin-button {
       -webkit-appearance: none;
       margin: 0;
     }
 
-    input[type=number] {
-      -moz-appearance: textfield;
+    .stepper input.error {
+      border-color: #b3261e;
     }
 
-    input:focus {
-      outline: none;
-      border-color: #2d5a3d;
+    .spinner-btn {
+      width: 48px;
+      height: 48px;
+      border: 0;
+      border-radius: 8px;
+      background: #2d5a3d;
+      color: #fff;
+      font-size: 24px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
     }
 
-    input.error {
-      border-color: #c0392b;
+    .spinner-btn:hover {
+      background: #1a472a;
     }
 
     .validation-message {
-      color: #c0392b;
-      font-size: 13px;
-      margin-top: 4px;
-      min-height: 18px;
-    }
-
-    .test-group {
-      margin-bottom: 20px;
-      display: none;
-    }
-
-    select {
-      width: 100%;
-      padding: 10px;
-      border: 2px solid #e0e0e0;
-      border-radius: 8px;
+      color: #b3261e;
       font-size: 14px;
-      background: white;
-      cursor: pointer;
-    }
-
-    button {
-      width: 100%;
-      padding: 14px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      border: none;
-      border-radius: 8px;
-      font-size: 16px;
       font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s, opacity 0.3s;
-      display: none;
     }
 
-    button:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    .validation-message:not(:empty) {
+      margin-top: 6px;
     }
 
-    button:active:not(:disabled) {
-      transform: translateY(0);
-    }
-
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .results {
-      display: none;
-    }
-
-    .results.show {
+    /* The health bar is the slider: --share is the health from 0 to 1, --bar its colour.
+       The thumb stays inside the bar, so positions are measured between its two end points. */
+    .health-slider {
+      --share: 0;
+      --thumb: 32px;
+      --fill: calc(var(--thumb) / 2 + var(--share) * (100% - var(--thumb)));
+      --mark: calc(var(--thumb) / 2 + 0.3 * (100% - var(--thumb)));
+      --bar: #c62828;
       display: block;
-    }
-
-    .result-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 12px 0;
-      border-bottom: 1px solid #f0f0f0;
-    }
-
-    .result-row:last-child {
-      border-bottom: none;
-    }
-
-    .result-label {
-      color: #666;
-      font-size: 14px;
-      font-weight: 500;
-    }
-
-    .result-value {
-      color: #333;
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    .result-main {
-      background: #e8f5e9;
-      padding: 16px;
-      border-radius: 8px;
-      margin-bottom: 16px;
-      text-align: center;
-      border: 2px solid #2d5a3d;
-    }
-
-    .result-main-label {
-      color: #1a472a;
-      font-size: 14px;
-      margin-bottom: 4px;
-      font-weight: 600;
-    }
-
-    .result-time {
-      color: #1a472a;
-      font-size: 32px;
-      font-weight: bold;
-      margin-bottom: 4px;
-    }
-
-    .result-target {
-      color: #2d5a3d;
-      font-size: 14px;
-      font-weight: 500;
-      margin-top: 4px;
-    }
-
-    .help-notes {
-      background: #f8f9fa;
-      padding: 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      color: #555;
-      line-height: 1.8;
-    }
-
-    .help-notes h3 {
-      color: #333;
-      font-size: 14px;
-      margin-bottom: 8px;
-    }
-
-    .help-notes ul {
-      margin-left: 20px;
-    }
-
-    .help-notes li {
-      margin-bottom: 4px;
-    }
-
-    .formula {
-      font-family: 'Courier New', monospace;
-      background: white;
-      padding: 8px;
-      border-radius: 4px;
-      margin: 8px 0;
-    }
-
-    .already-at-target {
-      background: #c8e6c9;
-      color: #1b5e20;
-      padding: 12px;
-      border-radius: 8px;
-      margin-bottom: 16px;
-      text-align: center;
-      font-weight: 600;
-      border: 2px solid #2d5a3d;
-    }
-
-    .maker-note {
-      text-align: center;
-      color: #2d5a3d;
-      font-weight: 700;
+      width: 100%;
+      height: 44px;
       margin-top: 8px;
+      background: transparent;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
     }
 
-    .visitor-count {
-      text-align: center;
-      color: #555;
-      font-size: 14px;
-      margin-top: 4px;
+    .health-slider.ready {
+      --bar: #2e7d32;
     }
 
-    .codes-section {
+    .health-slider::-webkit-slider-runnable-track {
+      height: 24px;
+      border: 2px solid #8b6914;
+      border-radius: 12px;
+      background:
+        linear-gradient(to right, transparent calc(var(--mark) - 1.5px), #ffd54f calc(var(--mark) - 1.5px) calc(var(--mark) + 1.5px), transparent calc(var(--mark) + 1.5px)),
+        linear-gradient(to right, var(--bar) var(--fill), #3d2817 var(--fill));
+    }
+
+    .health-slider::-moz-range-track {
+      height: 20px;
+      border: 2px solid #8b6914;
+      border-radius: 12px;
+      background:
+        linear-gradient(to right, transparent calc(var(--mark) - 1.5px), #ffd54f calc(var(--mark) - 1.5px) calc(var(--mark) + 1.5px), transparent calc(var(--mark) + 1.5px)),
+        linear-gradient(to right, var(--bar) var(--fill), #3d2817 var(--fill));
+    }
+
+    .health-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: var(--thumb);
+      height: var(--thumb);
+      margin-top: -6px;
+      border: 3px solid #8b6914;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .health-slider::-moz-range-thumb {
+      box-sizing: border-box;
+      width: var(--thumb);
+      height: var(--thumb);
+      border: 3px solid #8b6914;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .stepper input:focus-visible,
+    .spinner-btn:focus-visible,
+    .copy-btn:focus-visible,
+    .health-slider:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid #1a472a;
+      outline-offset: 2px;
+    }
+
+    /* Details */
+    details {
       margin-top: 16px;
-      padding: 16px;
-      background: #fff7eb;
-      border: 2px solid #8b4513;
-      border-radius: 10px;
-      display: flex;
-      gap: 16px;
-      align-items: center;
     }
 
-    .code-lines {
-      display: grid;
-      gap: 10px;
-      flex: 1;
+    summary {
+      padding: 10px 0;
+      color: #2d5a3d;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .card.main {
+      padding-bottom: 14px;
+    }
+
+    /* Codes */
+    .codes {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .code + .code {
+      margin-top: 12px;
     }
 
     .code-label {
-      color: #8b4513;
-      font-weight: 700;
-      margin-bottom: 4px;
       display: block;
+      font-size: 14px;
+    }
+
+    .code-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
 
     .code-value {
+      color: #2d5a3d;
       font-size: 18px;
       font-weight: 800;
-      color: #2d5a3d;
       letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .copy-btn {
+      min-width: 76px;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 2px solid #2d5a3d;
+      border-radius: 8px;
+      background: transparent;
+      color: #2d5a3d;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: #e3f1e4;
     }
 
     .codes-qr {
       width: 140px;
       height: auto;
-      border: 2px solid #8b4513;
-      border-radius: 10px;
-      background: white;
       padding: 8px;
+      border-radius: 10px;
+      background: #fff;
       flex-shrink: 0;
     }
 
+    .page-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0 20px;
+      color: #f5f3e8;
+      font-size: 14px;
+    }
+
     @media (max-width: 600px) {
-      .codes-section {
+      body {
+        padding: 14px;
+      }
+
+      .card {
+        padding: 16px;
+        margin-bottom: 14px;
+      }
+
+      h1 {
+        font-size: 22px;
+      }
+
+      .intro {
+        margin-bottom: 12px;
+      }
+
+      .answers {
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .answer {
+        padding: 8px 4px;
+      }
+
+      .answer-label {
+        font-size: 13px;
+      }
+
+      .answer-time {
+        font-size: 26px;
+      }
+
+      .field + .field {
+        margin-top: 12px;
+      }
+
+      .codes {
         flex-direction: column;
-        align-items: flex-start;
+        align-items: stretch;
+        gap: 16px;
+      }
+
+      .code-row {
+        justify-content: space-between;
       }
 
       .codes-qr {
-        width: 100%;
-        max-width: 220px;
+        width: 220px;
+        align-self: center;
       }
     }
   </style>
@@ -428,128 +387,89 @@
     <a href="https://www.youtube.com/@ZedIsDeadMHN" target="_blank" rel="noopener"><img src="assets/icons/youtube.svg" alt="YouTube" width="22" height="22"><span>ZedIsDead</span></a>
   </div>
 
-  <div class="card">
-    <h1>Monster Hunter Now</h1>
-    <div class="subtitle" data-ja="ハンターの体力回復タイマー">Hunter Health Recovery Calculator</div>
-    <p class="description" data-ja="ハンターの体力が自然回復するまでの時間を計算します。">Calculate the time needed for your hunter's health to regenerate.</p>
-    <div class="maker-note" data-ja="制作：ZedIsDead">Made by ZedIsDead</div>
-    <div class="visitor-count" id="visitorCount" hidden><span data-ja="ユニーク訪問者数：">Unique visitors:</span> <span data-count></span></div>
+  <main>
+    <div class="card main">
+      <h1 data-ja="次に狩りに行けるのは？">When can I hunt again?</h1>
+      <p class="intro" data-ja="HPが30%になると狩りに行けます。">You can hunt again at 30% health.</p>
 
-    <form id="calculatorForm" onsubmit="return false;">
-      <div class="input-group">
-        <label for="totalValue" data-ja="最大体力（V）">Total Health (V)</label>
-        <div class="input-wrapper">
-          <button type="button" class="spinner-btn" onclick="decrementTotal()"
-                  aria-label="Decrease total health" data-ja-label="最大体力を減らす">−
-          </button>
-          <input
-              type="number"
-              id="totalValue"
-              step="1"
-              value="100"
-              placeholder="e.g., 100"
-              aria-describedby="totalValueError"
-              aria-required="true"
-          >
-          <button type="button" class="spinner-btn" onclick="incrementTotal()"
-                  aria-label="Increase total health" data-ja-label="最大体力を増やす">+
-          </button>
+      <div class="answers" role="status">
+        <div class="answer">
+          <div class="answer-label" data-ja="狩り再開（30%）">Hunt again (30%)</div>
+          <div class="answer-time" id="timeFormatResult">–</div>
         </div>
-        <div id="totalValueError" class="validation-message" role="alert"></div>
+        <div class="answer full">
+          <div class="answer-label" data-ja="全回復（100%）">Full health (100%)</div>
+          <div class="answer-time" id="timeFormat100Result">–</div>
+        </div>
       </div>
 
-      <div class="health-bar-container">
-        <div class="health-bar-wrapper">
-          <div class="health-bar-fill" id="healthBarFill"></div>
-          <div class="health-bar-text" id="healthBarText">1 / 100</div>
+      <form id="calculatorForm">
+        <div class="field">
+          <label for="currentValue" data-ja="現在のHP">Current HP</label>
+          <div class="stepper">
+            <button type="button" class="spinner-btn" data-step="-1" data-for="currentValue"
+                    aria-label="Decrease current HP" data-ja-label="現在のHPを減らす">−</button>
+            <input type="number" id="currentValue" inputmode="numeric" min="0" value="1"
+                   aria-describedby="currentValueError" required>
+            <button type="button" class="spinner-btn" data-step="1" data-for="currentValue"
+                    aria-label="Increase current HP" data-ja-label="現在のHPを増やす">+</button>
+          </div>
+          <input type="range" class="health-slider" id="healthSlider" min="0" max="100" value="1"
+                 aria-label="Current HP" data-ja-label="現在のHP">
+          <div id="currentValueError" class="validation-message" role="alert"></div>
         </div>
-        <div class="health-bar-target" id="healthBarTarget">Target health: 30</div>
-      </div>
 
-      <div class="input-group">
-        <label for="currentValue" data-ja="現在の体力（C）">Current Health (C)</label>
-        <div class="input-wrapper">
-          <button type="button" class="spinner-btn" onclick="decrementCurrent()"
-                  aria-label="Decrease current health" data-ja-label="現在の体力を減らす">−
-          </button>
-          <input
-              type="number"
-              id="currentValue"
-              step="1"
-              value="1"
-              placeholder="e.g., 0"
-              aria-describedby="currentValueError"
-              aria-required="true"
-          >
-          <button type="button" class="spinner-btn" onclick="incrementCurrent()"
-                  aria-label="Increase current health" data-ja-label="現在の体力を増やす">+
-          </button>
+        <div class="field">
+          <label for="totalValue" data-ja="最大HP">Max HP</label>
+          <div class="stepper">
+            <button type="button" class="spinner-btn" data-step="-1" data-for="totalValue"
+                    aria-label="Decrease max HP" data-ja-label="最大HPを減らす">−</button>
+            <input type="number" id="totalValue" inputmode="numeric" min="1" value="100"
+                   aria-describedby="totalValueError" required>
+            <button type="button" class="spinner-btn" data-step="1" data-for="totalValue"
+                    aria-label="Increase max HP" data-ja-label="最大HPを増やす">+</button>
+          </div>
+          <div id="totalValueError" class="validation-message" role="alert"></div>
         </div>
-        <div id="currentValueError" class="validation-message" role="alert"></div>
-      </div>
+      </form>
 
-    </form>
-  </div>
-
-  <div class="card results show" id="results" role="region" aria-live="polite">
-    <div id="alreadyAtTarget" class="already-at-target" data-ja="すでに30%以上です" style="display: none;">
-      Already at or above 30%
+      <details>
+        <summary data-ja="計算方法">How is this calculated?</summary>
+        <p data-ja="HPは一定の速さで回復し、0から全回復まで60分、30%までは18分かかります。HP1は0として計算します。">Health refills at a steady rate: 60 minutes from empty to full, 18 minutes from empty to 30%. 1 HP counts as 0.</p>
+      </details>
     </div>
 
-    <div class="result-main">
-      <div class="result-main-label" data-ja="30%までの時間：">Time to reach 30%:</div>
-      <div class="result-time" id="timeFormatResult">0m 00s</div>
-      <div class="result-target" id="targetDisplay">Target: 30</div>
-    </div>
-
-    <div class="result-main" style="background: #fff3e0; border-color: #8b4513;">
-      <div class="result-main-label" style="color: #8b4513;" data-ja="100%までの時間：">Time to reach 100%:</div>
-      <div class="result-time" style="color: #bf360c;" id="timeFormat100Result">0m 00s</div>
-    </div>
-
-    <div class="codes-section">
-      <div class="code-lines">
+    <section class="card">
+      <h2 data-ja="ゲームで私を追加">Add me in the game</h2>
+      <div class="codes">
         <div>
-          <span class="code-label" data-ja="フレンドコード">My Friend Code</span>
-          <div class="code-value" id="friendCodeText">—</div>
+          <div class="code">
+            <span class="code-label" data-ja="フレンドコード">Friend code</span>
+            <div class="code-row">
+              <span class="code-value" id="friendCodeText">4527 3577 6570</span>
+              <button type="button" class="copy-btn" data-copy="friendCodeText"
+                      aria-label="Copy friend code" data-ja-label="フレンドコードをコピー"></button>
+            </div>
+          </div>
+          <div class="code">
+            <span class="code-label" data-ja="紹介コード">Referral code</span>
+            <div class="code-row">
+              <span class="code-value" id="referralCodeText">8YM6CJN8</span>
+              <button type="button" class="copy-btn" data-copy="referralCodeText"
+                      aria-label="Copy referral code" data-ja-label="紹介コードをコピー"></button>
+            </div>
+          </div>
         </div>
-        <div>
-          <span class="code-label" data-ja="紹介コード">My Referral Code</span>
-          <div class="code-value" id="referralCodeText">—</div>
-        </div>
+        <img class="codes-qr" src="assets/friend-referral-qr.png.png" alt="Friend and referral QR code">
       </div>
-      <img
-          class="codes-qr"
-          src="assets/friend-referral-qr.png.png"
-          alt="Friend and referral QR code"
-      >
-    </div>
+    </section>
+  </main>
 
-    <div class="result-row">
-      <span class="result-label" data-ja="目標（Vの30%）：">Target (30% of V):</span>
-      <span class="result-value" id="targetResult">0.00</span>
-    </div>
-
-    <div class="result-row">
-      <span class="result-label" data-ja="1分あたりの回復量（V/60）：">Rate per minute (V/60):</span>
-      <span class="result-value" id="rateResult">0.00</span>
-    </div>
-  </div>
-
-  <div class="card help-notes">
-    <h3 data-ja="計算式と条件">Formula & Constraints</h3>
-    <div class="formula" data-ja="t = 60 × (0.3 − C/V) 分">t = 60 × (0.3 − C/V) minutes</div>
-    <ul>
-      <li><strong data-ja="目標：">Target:</strong> <span data-ja="0.3 × V（最大体力の30%）">0.3 × V (30% of max HP)</span></li>
-      <li><strong data-ja="1分あたりの回復量：">Rate per minute:</strong> <span data-ja="V/60">V/60 HP/min</span></li>
-      <li><strong data-ja="30%までの時間：">Time to 30%:</strong> <span data-ja="18分（体力0から）">18 minutes (from 0 HP)</span></li>
-      <li><strong data-ja="100%までの時間：">Time to 100%:</strong> <span data-ja="60分（体力0から）">60 minutes (from 0 HP)</span></li>
-      <li><strong data-ja="C ≥ 目標の場合：">If C ≥ Target:</strong> t = 0</li>
-    </ul>
-  </div>
+  <footer class="page-foot">
+    <span data-ja="制作：ZedIsDead">Made by ZedIsDead</span>
+    <span class="visitor-count" id="visitorCount" hidden><span data-ja="ユニーク訪問者数：">Unique visitors:</span> <span data-count></span></span>
+  </footer>
 </div>
-
-
 
 <script>
   // The language is chosen at the top of the page; assets/site.js sets <html lang>.
@@ -557,231 +477,122 @@
     return document.documentElement.lang === 'ja' ? japanese : english;
   }
 
-  document.addEventListener('site-settings', () => calculate());
+  const MAX_HP_KEY = 'mhn-helper:max-hp';
+  const READY_SHARE = 0.3;
+  const MINUTES_TO_FULL = 60;
 
-  // Pure functions
-  function isValid(V, C) {
-    const errors = {};
+  const $ = id => document.getElementById(id);
+  const currentInput = $('currentValue');
+  const totalInput = $('totalValue');
+  const slider = $('healthSlider');
 
-    if (V === '' || V === null) {
-      errors.V = say('Total health V is required.', '最大体力Vを入力してください。');
-    } else if (isNaN(V) || V <= 0) {
-      errors.V = say('Total health V must be greater than 0.', '最大体力Vは0より大きい数にしてください。');
-    }
-
-    if (C === '' || C === null) {
-      errors.C = say('Current health C is required.', '現在の体力Cを入力してください。');
-    } else if (isNaN(C)) {
-      errors.C = say('Current health C must be a valid number.', '現在の体力Cは数字で入力してください。');
-    } else if (C < 0) {
-      errors.C = say("Current health C can't be negative.", '現在の体力Cは0以上にしてください。');
-    } else if (!isNaN(V) && V > 0 && C > V) {
-      errors.C = say("Current health C can't exceed total health V.", '現在の体力Cは最大体力Vを超えられません。');
-    }
-
-    return {
-      valid: Object.keys(errors).length === 0,
-      errors
-    };
+  /** Minutes until health reaches a share (0 to 1) of the maximum. */
+  function minutesTo(share, total, current) {
+    return Math.max(0, MINUTES_TO_FULL * (share - current / total));
   }
 
-  function computeTarget(V) {
-    return 0.3 * V;
-  }
-
-  function computeRatePerMinute(V) {
-    return V / 60;
-  }
-
-  function computeMinutes(V, C) {
-    if (V <= 0) {
-      return 0;
-    }
-    const target = 0.3 * V;
-
-    if (C >= target) {
-      return 0;
-    }
-    // if (C === 1) {
-    //     C=0;
-    // }
-
-    return Math.max(0, 60 * (0.3 - C / V));
-  }
-
-  function computeMinutesTo100(V, C) {
-    if (V <= 0) {
-      return 0;
-    }
-
-    if (C >= V) {
-      return 0;
-    }
-
-    return Math.max(0, 60 * (1 - C / V));
-  }
-
-  function toMMSS(minutes) {
+  function formatMinutes(minutes) {
     const totalSeconds = Math.round(minutes * 60);
     const mins = Math.floor(totalSeconds / 60);
-    const secs = totalSeconds % 60;
-
-    const seconds = String(secs).padStart(2, '0');
+    const seconds = String(totalSeconds % 60).padStart(2, '0');
     return say(`${mins}m ${seconds}s`, `${mins}分${seconds}秒`);
   }
 
-  function formatNumber(num, decimals = 2) {
-    return num.toLocaleString(undefined, {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals
-    });
-  }
-
-  // DOM elements
-  const totalValueInput = document.getElementById('totalValue');
-  const currentHealthInput = document.getElementById('currentValue');
-  const totalValueError = document.getElementById('totalValueError');
-  const currentValueError = document.getElementById('currentValueError');
-  const results = document.getElementById('results');
-  const alreadyAtTarget = document.getElementById('alreadyAtTarget');
-  const friendCodeText = document.getElementById('friendCodeText');
-  const referralCodeText = document.getElementById('referralCodeText');
-
-  const friendCode = '4527 3577 6570';
-  const referralCode = '8YM6CJN8';
-
-  friendCodeText.textContent = friendCode;
-  referralCodeText.textContent = referralCode;
-
-  // Spinner button functions
-  function incrementTotal() {
-    const current = parseFloat(totalValueInput.value) || 0;
-    totalValueInput.value = current + 1;
-    validateInputs();
-    calculate();
-  }
-
-  function decrementTotal() {
-    const current = parseFloat(totalValueInput.value) || 0;
-    totalValueInput.value = Math.max(0, current - 1);
-    validateInputs();
-    calculate();
-  }
-
-  function incrementCurrent() {
-    const current = parseFloat(currentHealthInput.value) || 0;
-    currentHealthInput.value = current + 1;
-    validateInputs();
-    calculate();
-  }
-
-  function decrementCurrent() {
-    const current = parseFloat(currentHealthInput.value) || 0;
-    currentHealthInput.value = Math.max(0, current - 1);
-    validateInputs();
-    calculate();
-  }
-
-  // Validation and UI update
-  function validateInputs() {
-    const V = parseFloat(totalValueInput.value);
-    const C = parseFloat(currentHealthInput.value);
-
-    const validation = isValid(V, C);
-
-    // Update V error
-    if (validation.errors.V) {
-      totalValueError.textContent = validation.errors.V;
-      totalValueInput.classList.add('error');
-    } else {
-      totalValueError.textContent = '';
-      totalValueInput.classList.remove('error');
-    }
-
-    // Update C error
-    if (validation.errors.C) {
-      currentValueError.textContent = validation.errors.C;
-      currentHealthInput.classList.add('error');
-    } else {
-      currentValueError.textContent = '';
-      currentHealthInput.classList.remove('error');
-    }
-
-    return validation.valid;
+  function showError(input, box, message) {
+    box.textContent = message;
+    input.classList.toggle('error', Boolean(message));
+    input.setAttribute('aria-invalid', String(Boolean(message)));
   }
 
   function calculate() {
-    if (!validateInputs()) {
-      results.classList.remove('show');
+    const total = totalInput.valueAsNumber;
+    const entered = currentInput.valueAsNumber;
+    const totalOk = total > 0;
+
+    const totalError = Number.isNaN(total) ? say('Enter your max HP.', '最大HPを入力してください。')
+      : totalOk ? '' : say('Max HP must be more than 0.', '最大HPは0より大きい数にしてください。');
+    const currentError = Number.isNaN(entered) ? say('Enter your current HP.', '現在のHPを入力してください。')
+      : entered < 0 ? say("Current HP can't be below 0.", '現在のHPは0以上にしてください。')
+        : totalOk && entered > total ? say(`Current HP can't be higher than max HP (${total}).`, `現在のHPは最大HP（${total}）を超えられません。`)
+          : '';
+    showError(totalInput, $('totalValueError'), totalError);
+    showError(currentInput, $('currentValueError'), currentError);
+
+    if (totalError || currentError) {
+      $('timeFormatResult').textContent = '–';
+      $('timeFormat100Result').textContent = '–';
       return;
     }
 
-    const V = parseFloat(totalValueInput.value);
-    const C = parseFloatFrom1(currentHealthInput.value);
+    const current = entered === 1 ? 0 : entered; // the lowest health the game shows is 1, but recovery starts from 0
+    const ready = current >= READY_SHARE * total;
+    $('timeFormatResult').textContent = ready ? say('Ready', '狩猟可能') : formatMinutes(minutesTo(READY_SHARE, total, current));
+    $('timeFormat100Result').textContent = current >= total ? say('Full', '満タン') : formatMinutes(minutesTo(1, total, current));
 
-    function parseFloatFrom1(value) {
-      return parseFloat(value == 1 ? 0 : value);//starting point is 1hp not 0hp
-    }
-
-    const target = computeTarget(V);
-    const rate = computeRatePerMinute(V);
-    const minutes = computeMinutes(V, C);
-    const mmss = toMMSS(minutes);
-    const minutes100 = computeMinutesTo100(V, C);
-    const mmss100 = toMMSS(minutes100);
-
-    // Check if already at target
-    const atTarget = C >= target;
-
-    // Update health bar
-    const percentage = Math.min(100, Math.max(0, (C / V) * 100));
-    const healthBarFill = document.getElementById('healthBarFill');
-    const healthBarText = document.getElementById('healthBarText');
-    const healthBarTarget = document.getElementById('healthBarTarget');
-
-    healthBarFill.style.width = percentage + '%';
-    healthBarText.textContent = Math.round(C) + ' / ' + Math.round(V);
-    healthBarTarget.textContent = say('Target health: ', '目標の体力：') + formatNumber(target, 0);
-
-    // Change color if below 30%
-    if (percentage < 30) {
-      healthBarFill.classList.add('low');
-    } else {
-      healthBarFill.classList.remove('low');
-    }
-
-    // Update results
-    document.getElementById('timeFormatResult').textContent = mmss;
-    document.getElementById('timeFormat100Result').textContent = mmss100;
-    document.getElementById('targetDisplay').textContent = say('Target: ', '目標：') + formatNumber(target, 1);
-    document.getElementById('targetResult').textContent = formatNumber(target, 1);
-    document.getElementById('rateResult').textContent = formatNumber(rate, 2);
-
-    // Show/hide "already at target" message
-    alreadyAtTarget.style.display = atTarget ? 'block' : 'none';
-
-    results.classList.add('show');
+    slider.max = total;
+    slider.value = entered;
+    slider.style.setProperty('--share', entered / total);
+    slider.classList.toggle('ready', ready);
   }
 
-  // Event listeners
-  totalValueInput.addEventListener('input', function () {
-    validateInputs();
-    calculate();
-  });
-
-  currentHealthInput.addEventListener('input', function () {
-    validateInputs();
-    calculate();
-  });
-
-  currentHealthInput.addEventListener('keypress', function (e) {
-    if (e.key === 'Enter') {
-      calculate();
+  function remember() {
+    if (totalInput.valueAsNumber > 0) {
+      try { localStorage.setItem(MAX_HP_KEY, totalInput.value); } catch (e) { /* only convenience is lost */ }
     }
+  }
+
+  slider.addEventListener('input', () => {
+    currentInput.value = slider.value;
+    calculate();
+  });
+  currentInput.addEventListener('input', calculate);
+  totalInput.addEventListener('input', () => {
+    remember();
+    calculate();
+  });
+  [currentInput, totalInput].forEach(input => input.addEventListener('focus', () => input.select()));
+
+  document.querySelectorAll('.spinner-btn').forEach(button => button.addEventListener('click', () => {
+    const input = $(button.dataset.for);
+    const highest = input === currentInput && totalInput.valueAsNumber > 0 ? totalInput.valueAsNumber : Infinity;
+    const next = (input.valueAsNumber || 0) + Number(button.dataset.step);
+    input.value = Math.min(highest, Math.max(1, next));
+    if (input === totalInput) {
+      remember();
+    }
+    calculate();
+  }));
+
+  $('calculatorForm').addEventListener('submit', event => event.preventDefault());
+
+  // Codes
+  const copyButtons = document.querySelectorAll('.copy-btn');
+  const labelCopyButtons = () => copyButtons.forEach(button => { button.textContent = say('Copy', 'コピー'); });
+
+  copyButtons.forEach(button => button.addEventListener('click', async () => {
+    const code = $(button.dataset.copy);
+    try {
+      await navigator.clipboard.writeText(code.textContent.replace(/\s/g, ''));
+      button.textContent = say('Copied', 'コピー済み');
+      setTimeout(labelCopyButtons, 2000);
+    } catch (e) { // copying is blocked: select the code, so that it can be copied by hand
+      getSelection().selectAllChildren(code);
+    }
+  }));
+
+  document.addEventListener('site-settings', () => {
+    labelCopyButtons();
+    calculate();
   });
 
-  // Initial calculation on page load
-  validateInputs();
+  try {
+    const saved = Number(localStorage.getItem(MAX_HP_KEY));
+    if (saved > 0) {
+      totalInput.value = saved;
+    }
+  } catch (e) { /* no storage: keep the default */ }
+
+  labelCopyButtons();
   calculate();
 </script>
 <script src="assets/visit-counter.js"></script>
