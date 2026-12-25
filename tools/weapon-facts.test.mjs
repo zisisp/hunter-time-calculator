@@ -48,3 +48,9 @@ test('each weapon type has exactly one expert agent that uses its own key', () =
   });
   assert.deepEqual(used.sort(), db.types.map(t => t.key).sort());
 });
+
+test('the orchestrator knows every other agent, and only agents that exist', () => {
+  const agents = readdirSync(at('.claude/agents')).map(f => f.slice(0, -3)).filter(n => n !== 'orchestrator');
+  const text = readFileSync(at('.claude/agents/orchestrator.md'), 'utf8').split('## How you work')[0];
+  assert.deepEqual([...new Set([...text.matchAll(/`([a-z-]+)`/g)].map(m => m[1]))].sort(), agents.sort());
+});
