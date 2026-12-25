@@ -119,15 +119,51 @@
 }
 
 @media (max-width: 600px) {
+  .site-header {
+    flex-wrap: nowrap;
+    min-height: 44px;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .site-name {
+    font-size: 16px;
+    line-height: 1.2;
+  }
+
+  .site-settings {
+    flex: none;
+    gap: 6px;
+  }
+
+  .site-settings select {
+    padding: 4px;
+  }
+
+  /* No room for the captions. Screen readers still read them. */
+  .site-settings label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .community {
-    gap: 0 12px;
-    padding: 6px 10px;
+    justify-content: space-between;
+    gap: 0 6px;
+    margin-bottom: 10px;
+    padding: 4px 8px 0;
     font-size: 13px;
+  }
+
+  .community a {
+    gap: 4px;
   }
 
   .site-nav ul {
     gap: 6px;
-    margin-bottom: 14px;
+    margin-bottom: 8px;
   }
 
   .site-nav li {
