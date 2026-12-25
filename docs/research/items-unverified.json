@@ -1,0 +1,2259 @@
+{
+ "items": [
+  {
+   "id": "gem",
+   "name": "Gem",
+   "qty": 1,
+   "gems": 1,
+   "gemsPerUnit": 1.0,
+   "source": null,
+   "asOf": null,
+   "note": "The currency itself. Included so that offers can reference it. What a gem costs in money is in the gem-* offers."
+  },
+  {
+   "id": "potion",
+   "name": "Potion",
+   "qty": 1,
+   "gems": 60,
+   "gemsPerUnit": 60.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2364-notice-regarding-discount-rates-displayed-in-the-shop-and-item-expiration-dates/",
+   "asOf": null,
+   "note": "Official stand-alone gem value chart. The page is undated; it lists Wander Powder, which launched 2025-05-01, so it is not older than that. Also sold as 5 for 300 (no bulk discount) per https://monsterhunter.fandom.com/wiki/MHNow:_Shop. All sources agree on 60.",
+   "notBefore": "2025-05-01"
+  },
+  {
+   "id": "paintball",
+   "name": "Paintball",
+   "qty": 1,
+   "gems": 90,
+   "gemsPerUnit": 90.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2364-notice-regarding-discount-rates-displayed-in-the-shop-and-item-expiration-dates/",
+   "asOf": null,
+   "note": "Official stand-alone gem value chart. The page is undated; it lists Wander Powder, which launched 2025-05-01, so it is not older than that. SOURCES DISAGREE: the older version of the same notice, Game8 and the Fandom wiki (indexed about 2026-07) say 180 (5 for 900). The date of a cut to 90 was not found. Check in game.",
+   "notBefore": "2025-05-01",
+   "conflicts": [
+    {
+     "gems": 180,
+     "qty": 1,
+     "source": "https://niantic.helpshift.com/hc/en/39-monster-hunter-now/faq/4399-notice-regarding-discount-rates-displayed-at-the-shop-1709797650/",
+     "asOf": "2024-03-07"
+    },
+    {
+     "gems": 180,
+     "qty": 1,
+     "source": "https://monsterhunter.fandom.com/wiki/MHNow:_Item_List",
+     "asOf": "2026-07"
+    }
+   ]
+  },
+  {
+   "id": "wander-orb",
+   "name": "Wander Orb",
+   "qty": 1,
+   "gems": 150,
+   "gemsPerUnit": 150.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2364-notice-regarding-discount-rates-displayed-in-the-shop-and-item-expiration-dates/",
+   "asOf": null,
+   "note": "Official stand-alone gem value chart. The page is undated; it lists Wander Powder, which launched 2025-05-01, so it is not older than that. Was 480 before. Release notes of 2025-04-01 say the gem amount changed, without giving figures. The Fandom wiki still shows 480.",
+   "notBefore": "2025-05-01",
+   "conflicts": [
+    {
+     "gems": 480,
+     "qty": 1,
+     "source": "https://niantic.helpshift.com/hc/en/39-monster-hunter-now/faq/4399-notice-regarding-discount-rates-displayed-at-the-shop-1709797650/",
+     "asOf": "2024-03-07"
+    },
+    {
+     "gems": 480,
+     "qty": 1,
+     "source": "https://monsterhunter.fandom.com/wiki/MHNow:_Shop",
+     "asOf": "2026-06"
+    }
+   ]
+  },
+  {
+   "id": "wander-droplet",
+   "name": "Wander Droplet",
+   "qty": 1,
+   "gems": 100,
+   "gemsPerUnit": 100.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2364-notice-regarding-discount-rates-displayed-in-the-shop-and-item-expiration-dates/",
+   "asOf": null,
+   "note": "Official stand-alone gem value chart. The page is undated; it lists Wander Powder, which launched 2025-05-01, so it is not older than that. Was 280 before the 2025-04-01 change. The Fandom wiki still shows 280.",
+   "notBefore": "2025-05-01",
+   "conflicts": [
+    {
+     "gems": 280,
+     "qty": 1,
+     "source": "https://niantic.helpshift.com/hc/en/39-monster-hunter-now/faq/4399-notice-regarding-discount-rates-displayed-at-the-shop-1709797650/",
+     "asOf": "2024-03-07"
+    },
+    {
+     "gems": 280,
+     "qty": 1,
+     "source": "https://monsterhunter.fandom.com/wiki/MHNow:_Item_List",
+     "asOf": "2026-07"
+    }
+   ]
+  },
+  {
+   "id": "wander-powder",
+   "name": "Wander Powder",
+   "qty": 1,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2364-notice-regarding-discount-rates-displayed-in-the-shop-and-item-expiration-dates/",
+   "asOf": null,
+   "note": "Not sold on its own in the in-game shop at launch (official notice of 2025-04-23: https://community.monsterhunternow.com/t/information-regarding-upcoming-updates-4-23/68217). The official chart gives it a reference value of 60 gems.",
+   "notBefore": "2025-05-01",
+   "soldAlone": false,
+   "officialReferenceGems": 60
+  },
+  {
+   "id": "special-carving-knife",
+   "name": "Special Carving Knife",
+   "qty": 1,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2364-notice-regarding-discount-rates-displayed-in-the-shop-and-item-expiration-dates/",
+   "asOf": null,
+   "note": "Not exchangeable for gems on its own. The official chart uses 300 gems as its reference, which is the cost of tapping Double Rewards after a hunt. It was sold alone for money in 2025-02, see offer knife-pack-l-2025-02.",
+   "notBefore": "2025-05-01",
+   "soldAlone": false,
+   "officialReferenceGems": 300
+  },
+  {
+   "id": "ultra-hunting-ticket",
+   "name": "Ultra Hunting Ticket (formerly Hunt-a-thon Ticket)",
+   "qty": 1,
+   "gems": 150,
+   "gemsPerUnit": 150.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2364-notice-regarding-discount-rates-displayed-in-the-shop-and-item-expiration-dates/",
+   "asOf": null,
+   "note": "Official stand-alone gem value chart. The page is undated; it lists Wander Powder, which launched 2025-05-01, so it is not older than that. Game8 says this is the renamed Hunt-a-thon Ticket; both are listed at 150.",
+   "notBefore": "2025-05-01"
+  },
+  {
+   "id": "insta-smelt",
+   "name": "Insta-Smelt Solution",
+   "qty": 1,
+   "gems": 60,
+   "gemsPerUnit": 60.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2364-notice-regarding-discount-rates-displayed-in-the-shop-and-item-expiration-dates/",
+   "asOf": null,
+   "note": "Official stand-alone gem value chart. The page is undated; it lists Wander Powder, which launched 2025-05-01, so it is not older than that. GameWith also lists it at 60 in the shop.",
+   "notBefore": "2025-05-01"
+  },
+  {
+   "id": "premium-steak",
+   "name": "Premium Steak",
+   "qty": 1,
+   "gems": 100,
+   "gemsPerUnit": 100.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2364-notice-regarding-discount-rates-displayed-in-the-shop-and-item-expiration-dates/",
+   "asOf": null,
+   "note": "Official stand-alone gem value chart. The page is undated; it lists Wander Powder, which launched 2025-05-01, so it is not older than that. Whether it is on sale by itself was not confirmed.",
+   "notBefore": "2025-05-01"
+  },
+  {
+   "id": "tracker-scope",
+   "name": "Tracker Scope",
+   "qty": 1,
+   "gems": 20,
+   "gemsPerUnit": 20.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2364-notice-regarding-discount-rates-displayed-in-the-shop-and-item-expiration-dates/",
+   "asOf": null,
+   "note": "Official stand-alone gem value chart. The page is undated; it lists Wander Powder, which launched 2025-05-01, so it is not older than that. Whether it is on sale by itself was not confirmed.",
+   "notBefore": "2025-05-01"
+  },
+  {
+   "id": "zenny",
+   "name": "Zenny",
+   "qty": 10000,
+   "gems": 1980,
+   "gemsPerUnit": 0.198,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2364-notice-regarding-discount-rates-displayed-in-the-shop-and-item-expiration-dates/",
+   "asOf": null,
+   "note": "Official stand-alone gem value chart. The page is undated; it lists Wander Powder, which launched 2025-05-01, so it is not older than that. Smaller size: 1,000 for 220 gems (0.22 each). All sources agree.",
+   "notBefore": "2025-05-01"
+  },
+  {
+   "id": "item-box-expansion",
+   "name": "Item Box Expansion (per slot)",
+   "qty": 500,
+   "gems": 300,
+   "gemsPerUnit": 0.6,
+   "source": "https://monsterhunter.fandom.com/wiki/MHNow:_Shop",
+   "asOf": "2026-06",
+   "note": "Item Box Expansion 2. Only on sale after the 5,000 slots of Expansion 1, which are bought with money, are used up. Same 300 gems per GameWith. Purchase limit disagrees: 20 (Fandom, one GameWith page), 70 (another GameWith page); the help center gives a maximum of +40,000 slots: https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2422-storage-size-for-materials/"
+  },
+  {
+   "id": "first-aid-med",
+   "name": "First-Aid Med",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://game8.co/games/Monster-Hunter-Now/archives/435437",
+   "asOf": null,
+   "note": "Free daily claim. No source shows it sold for gems.",
+   "soldAlone": false
+  },
+  {
+   "id": "palico-paintball",
+   "name": "Palico Paintball",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://game8.co/games/Monster-Hunter-Now/archives/435437",
+   "asOf": null,
+   "note": "Free daily supply (3 a day, 6 with the Extreme Hunter Pass). No source shows it sold for gems.",
+   "soldAlone": false
+  },
+  {
+   "id": "weapon-refining-parts",
+   "name": "Weapon Refining Parts",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_weapon_refining_premium_pack",
+   "asOf": "2026-09",
+   "note": "No gem price found. Sold alone for money only: 10 for USD 14.99 in the web store, see offers. Not in the official gem value chart as far as the search showed."
+  },
+  {
+   "id": "armor-refining-parts",
+   "name": "Armor Refining Parts",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_armor_refining_premium_pack",
+   "asOf": "2026-09",
+   "note": "No gem price found. Sold alone for money only: 10 for USD 14.99 in the web store, see offers. Not in the official gem value chart as far as the search showed."
+  },
+  {
+   "id": "wyvern-gem-shard",
+   "name": "Wyvern Gem Shard",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://monsterhunter.fandom.com/wiki/MHNow:_Item_List",
+   "asOf": "2026-07",
+   "note": "No source shows it sold on its own, for gems or money. It is a monster drop and a pass/event reward. No value assigned."
+  },
+  {
+   "id": "driftstone",
+   "name": "Driftstone",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": null,
+   "asOf": null,
+   "note": "No source shows a sale price. No value assigned."
+  },
+  {
+   "id": "driftgem",
+   "name": "Driftgem",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://monsterhunternow.com/news/driftsmeltingevent-012026",
+   "asOf": "2026-01",
+   "note": "Seven driftgems were on sale in the shop 2026-01-01 to 2026-01-11, but no source gives the price."
+  },
+  {
+   "id": "riftborne-material",
+   "name": "Riftborne / style customization materials",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": null,
+   "asOf": null,
+   "note": "No source shows a sale price. Seen only as pass and event rewards."
+  },
+  {
+   "id": "layered-equipment",
+   "name": "Layered equipment (piece or ticket)",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": null,
+   "asOf": null,
+   "note": "Sold only in packs in the sources found. No price for a single piece or ticket. No value assigned."
+  },
+  {
+   "id": "monster-material",
+   "name": "Seasonal monster materials",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": null,
+   "asOf": null,
+   "note": "Not sold on their own in the sources found. No value assigned."
+  },
+  {
+   "id": "iron-ore",
+   "name": "Iron Ore",
+   "qty": 1,
+   "gems": 5,
+   "gemsPerUnit": 5.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+   "asOf": "2025-12-04",
+   "note": "Rarity 1. Not a shop item: gems can only cover a shortfall while forging or upgrading.",
+   "soldAlone": false
+  },
+  {
+   "id": "monster-bone-s",
+   "name": "Monster Bone S",
+   "qty": 1,
+   "gems": 5,
+   "gemsPerUnit": 5.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+   "asOf": "2025-12-04",
+   "note": "Rarity 1. Not a shop item: gems can only cover a shortfall while forging or upgrading.",
+   "soldAlone": false
+  },
+  {
+   "id": "fire-herb",
+   "name": "Fire Herb",
+   "qty": 1,
+   "gems": 5,
+   "gemsPerUnit": 5.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+   "asOf": "2025-12-04",
+   "note": "Rarity 1. Not a shop item: gems can only cover a shortfall while forging or upgrading.",
+   "soldAlone": false
+  },
+  {
+   "id": "flowfern",
+   "name": "Flowfern",
+   "qty": 1,
+   "gems": 5,
+   "gemsPerUnit": 5.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+   "asOf": "2025-12-04",
+   "note": "Rarity 1. Not a shop item: gems can only cover a shortfall while forging or upgrading.",
+   "soldAlone": false
+  },
+  {
+   "id": "snow-herb",
+   "name": "Snow Herb",
+   "qty": 1,
+   "gems": 5,
+   "gemsPerUnit": 5.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+   "asOf": "2025-12-04",
+   "note": "Rarity 1. Not a shop item: gems can only cover a shortfall while forging or upgrading.",
+   "soldAlone": false
+  },
+  {
+   "id": "sleep-herb",
+   "name": "Sleep Herb",
+   "qty": 1,
+   "gems": 5,
+   "gemsPerUnit": 5.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+   "asOf": "2025-12-04",
+   "note": "Rarity 1. Not a shop item: gems can only cover a shortfall while forging or upgrading.",
+   "soldAlone": false
+  },
+  {
+   "id": "dragonfell-berry",
+   "name": "Dragonfell Berry",
+   "qty": 1,
+   "gems": 5,
+   "gemsPerUnit": 5.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+   "asOf": "2025-12-04",
+   "note": "Rarity 1. Not a shop item: gems can only cover a shortfall while forging or upgrading.",
+   "soldAlone": false
+  },
+  {
+   "id": "parashroom",
+   "name": "Parashroom",
+   "qty": 1,
+   "gems": 5,
+   "gemsPerUnit": 5.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+   "asOf": "2025-12-04",
+   "note": "Rarity 1. Not a shop item: gems can only cover a shortfall while forging or upgrading.",
+   "soldAlone": false
+  },
+  {
+   "id": "toadstool",
+   "name": "Toadstool",
+   "qty": 1,
+   "gems": 5,
+   "gemsPerUnit": 5.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+   "asOf": "2025-12-04",
+   "note": "Rarity 1. Not a shop item: gems can only cover a shortfall while forging or upgrading.",
+   "soldAlone": false
+  },
+  {
+   "id": "nitroshroom",
+   "name": "Nitroshroom",
+   "qty": 1,
+   "gems": 5,
+   "gemsPerUnit": 5.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+   "asOf": "2025-12-04",
+   "note": "Rarity 1. Not a shop item: gems can only cover a shortfall while forging or upgrading.",
+   "soldAlone": false
+  },
+  {
+   "id": "thunderbug",
+   "name": "Thunderbug",
+   "qty": 1,
+   "gems": 5,
+   "gemsPerUnit": 5.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+   "asOf": "2025-12-04",
+   "note": "Rarity 1. Not a shop item: gems can only cover a shortfall while forging or upgrading.",
+   "soldAlone": false
+  },
+  {
+   "id": "godbug",
+   "name": "Godbug",
+   "qty": 1,
+   "gems": 5,
+   "gemsPerUnit": 5.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+   "asOf": "2025-12-04",
+   "note": "Rarity 1. Not a shop item: gems can only cover a shortfall while forging or upgrading.",
+   "soldAlone": false
+  },
+  {
+   "id": "sharp-claw",
+   "name": "Sharp Claw",
+   "qty": 1,
+   "gems": 5,
+   "gemsPerUnit": 5.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+   "asOf": "2025-12-04",
+   "note": "Rarity 1. Not a shop item: gems can only cover a shortfall while forging or upgrading.",
+   "soldAlone": false
+  },
+  {
+   "id": "wingdrake-hide",
+   "name": "Wingdrake Hide",
+   "qty": 1,
+   "gems": 5,
+   "gemsPerUnit": 5.0,
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+   "asOf": "2025-12-04",
+   "note": "Rarity 1. Not a shop item: gems can only cover a shortfall while forging or upgrading.",
+   "soldAlone": false
+  },
+  {
+   "id": "machalite-ore",
+   "name": "Machalite Ore",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://monsterhunternow.com/news/season12release",
+   "asOf": "2026-12-17",
+   "note": "Gems can cover a shortfall at any time since Season 12, but the gem cost per unit was not found.",
+   "soldAlone": false
+  },
+  {
+   "id": "dragonite-ore",
+   "name": "Dragonite Ore",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://monsterhunternow.com/news/season12release",
+   "asOf": "2026-12-17",
+   "note": "Gems can cover a shortfall at any time since Season 12, but the gem cost per unit was not found.",
+   "soldAlone": false
+  },
+  {
+   "id": "earth-crystal",
+   "name": "Earth Crystal",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://monsterhunternow.com/news/season12release",
+   "asOf": "2026-12-17",
+   "note": "Gems can cover a shortfall at any time since Season 12, but the gem cost per unit was not found.",
+   "soldAlone": false
+  },
+  {
+   "id": "monster-bone-m",
+   "name": "Monster Bone M",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://monsterhunternow.com/news/season12release",
+   "asOf": "2026-12-17",
+   "note": "Gems can cover a shortfall at any time since Season 12, but the gem cost per unit was not found.",
+   "soldAlone": false
+  },
+  {
+   "id": "monster-bone-l",
+   "name": "Monster Bone L",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://monsterhunternow.com/news/season12release",
+   "asOf": "2026-12-17",
+   "note": "Gems can cover a shortfall at any time since Season 12, but the gem cost per unit was not found.",
+   "soldAlone": false
+  },
+  {
+   "id": "monster-bone-plus",
+   "name": "Monster Bone+",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://monsterhunternow.com/news/season12release",
+   "asOf": "2026-12-17",
+   "note": "Gems can cover a shortfall at any time since Season 12, but the gem cost per unit was not found.",
+   "soldAlone": false
+  },
+  {
+   "id": "carpenterbug",
+   "name": "Carpenterbug",
+   "qty": null,
+   "gems": null,
+   "gemsPerUnit": null,
+   "source": "https://monsterhunternow.com/news/season12release",
+   "asOf": "2026-12-17",
+   "note": "Gems can cover a shortfall at any time since Season 12, but the gem cost per unit was not found.",
+   "soldAlone": false
+  }
+ ],
+ "offers": [
+  {
+   "id": "season-pass-12",
+   "name": "Season Pass Premium Plan",
+   "season": "Season 12: Waltz of Whitefire",
+   "price": null,
+   "contents": [
+    {
+     "item": "item-box-expansion",
+     "name": "Item Box Expansion (per slot)",
+     "qty": null
+    },
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": null
+    },
+    {
+     "item": "weapon-refining-parts",
+     "name": "Weapon Refining Parts",
+     "qty": null
+    },
+    {
+     "item": "armor-refining-parts",
+     "name": "Armor Refining Parts",
+     "qty": null
+    },
+    {
+     "item": "monster-material",
+     "name": "Seasonal monster materials",
+     "qty": null
+    }
+   ],
+   "source": "https://monsterhunternow.com/news/season12release",
+   "asOf": "2026-12-17",
+   "kind": "season-pass",
+   "note": "Current season. Official post names the contents only. Price and quantities not found."
+  },
+  {
+   "id": "season-pass-11",
+   "name": "Season Pass Premium Plan",
+   "season": "Season 11: Ashes of Ignition",
+   "price": null,
+   "contents": [
+    {
+     "item": "item-box-expansion",
+     "name": "Item Box Expansion (per slot)",
+     "qty": null
+    },
+    {
+     "item": "monster-material",
+     "name": "Seasonal monster materials",
+     "qty": null
+    }
+   ],
+   "source": "https://monsterhunternow.com/news/season11release",
+   "asOf": "2026-09",
+   "kind": "season-pass",
+   "note": "Price and quantities not found."
+  },
+  {
+   "id": "season-pass-8",
+   "name": "Season Pass Premium Plan",
+   "season": "Season 8: Interdimensional Defenders",
+   "price": null,
+   "contents": [
+    {
+     "item": "item-box-expansion",
+     "name": "Item Box Expansion (per slot)",
+     "qty": 1000
+    },
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 4,
+     "note": "tiers 1-2 only; later tiers not documented"
+    },
+    {
+     "item": "riftborne-material",
+     "name": "Riftborne / style customization materials",
+     "qty": null
+    }
+   ],
+   "source": "https://monsterhunternow.com/news/season8release",
+   "asOf": "2025-12",
+   "kind": "season-pass",
+   "note": "Only the early tiers have quantities. Price not found. Month inferred from the three-month season cycle."
+  },
+  {
+   "id": "season-pass-7",
+   "name": "Season Pass Premium Plan",
+   "season": "Season 7: Advent of the Exploration Base",
+   "price": null,
+   "contents": [
+    {
+     "item": "item-box-expansion",
+     "name": "Item Box Expansion (per slot)",
+     "qty": 1000
+    },
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 4,
+     "note": "tiers 1-2 only; later tiers not documented"
+    },
+    {
+     "item": "monster-material",
+     "name": "Seasonal monster materials",
+     "qty": null
+    }
+   ],
+   "source": "https://monsterhunternow.com/en/news/season7release",
+   "asOf": "2025-09",
+   "kind": "season-pass",
+   "note": "Only the early tiers have quantities. Price not found. Month inferred from the three-month season cycle."
+  },
+  {
+   "id": "season-pass-6",
+   "name": "Season Pass Premium Plan",
+   "season": "Season 6: Scarlet Gaze in the Gloam",
+   "price": null,
+   "contents": [
+    {
+     "item": "item-box-expansion",
+     "name": "Item Box Expansion (per slot)",
+     "qty": 1000
+    },
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 10,
+     "note": "tiers 1-2 only; later tiers not documented"
+    }
+   ],
+   "source": "https://monsterhunternow.com/en/news/season6release",
+   "asOf": "2025-06",
+   "kind": "season-pass",
+   "note": "Only the early tiers have quantities. Price not found."
+  },
+  {
+   "id": "season-pass-4",
+   "name": "Season Pass Premium Plan",
+   "season": "Season 4",
+   "price": {
+    "gems": 2000
+   },
+   "contents": [
+    {
+     "item": "zenny",
+     "name": "Zenny",
+     "qty": 105000,
+     "note": "total stated by the page"
+    },
+    {
+     "item": "wyvern-gem-shard",
+     "name": "Wyvern Gem Shard",
+     "qty": 8,
+     "tiers": [
+      35,
+      70,
+      100,
+      120
+     ],
+     "note": "total stated by the page"
+    },
+    {
+     "item": "weapon-refining-parts",
+     "name": "Weapon Refining Parts",
+     "qty": 20,
+     "tiers": [
+      27,
+      53,
+      83
+     ],
+     "note": "total stated by the page; the fourth tier was not read"
+    },
+    {
+     "item": "armor-refining-parts",
+     "name": "Armor Refining Parts",
+     "qty": 20,
+     "tiers": [
+      26,
+      52,
+      82,
+      118
+     ],
+     "note": "total stated by the page"
+    },
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 8,
+     "tiers": [
+      14,
+      48,
+      78,
+      108
+     ]
+    },
+    {
+     "item": "paintball",
+     "name": "Paintball",
+     "qty": 8,
+     "tiers": [
+      7,
+      34,
+      67,
+      96
+     ]
+    },
+    {
+     "item": "wander-droplet",
+     "name": "Wander Droplet",
+     "qty": 8,
+     "tiers": [
+      9,
+      38,
+      72,
+      103
+     ]
+    },
+    {
+     "item": "insta-smelt",
+     "name": "Insta-Smelt Solution",
+     "qty": 8,
+     "tiers": [
+      18,
+      57,
+      85,
+      112
+     ]
+    },
+    {
+     "item": "ultra-hunting-ticket",
+     "name": "Hunt-a-thon Ticket",
+     "qty": 6,
+     "tiers": [
+      22,
+      61,
+      92
+     ]
+    },
+    {
+     "item": "premium-steak",
+     "name": "Premium Steak",
+     "qty": 2,
+     "tiers": [
+      29
+     ]
+    },
+    {
+     "item": "layered-equipment",
+     "name": "Layered equipment pieces",
+     "qty": null
+    },
+    {
+     "item": "monster-material",
+     "name": "Gathering materials (40 to 60 per tier on many tiers)",
+     "qty": null
+    }
+   ],
+   "source": "https://altema.jp/mhnow/seasonpass",
+   "asOf": "2024-12",
+   "kind": "season-pass",
+   "maxTier": 120,
+   "note": "Most complete pass found. Totals need tier 120. Tiers 39, 40, 41, 44 and some of 116-119 were not read, so counts without a page-stated total are minimums. Price also given as 2,000 gems (once per season) for Season 5 by GameWith."
+  },
+  {
+   "id": "season-pass-2",
+   "name": "Season Pass Premium Plan",
+   "season": "Season 2",
+   "price": {
+    "gems": 2000
+   },
+   "contents": [
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 8
+    },
+    {
+     "item": "wyvern-gem-shard",
+     "name": "Wyvern Gem Shard",
+     "qty": 7
+    }
+   ],
+   "source": "https://www.xn--5ck5a4gob8373a8dro2i7qrdg2b.com/?p=4489",
+   "asOf": "2024-06",
+   "kind": "season-pass",
+   "note": "Fan blog. Totals up to tier 100; the rest of the contents is described only as 'many others'."
+  },
+  {
+   "id": "season-pass-1",
+   "name": "Season Pass Premium Plan",
+   "season": "Season 1: The Vernal Invader",
+   "price": {
+    "gems": 1000
+   },
+   "contents": [
+    {
+     "item": "wyvern-gem-shard",
+     "name": "Wyvern Gem Shard",
+     "qty": 5,
+     "note": "getnews.jp says 2 at tier 50 and 3 at tier 100. Dexerto shows 1 at tier 50."
+    }
+   ],
+   "source": "https://getnews.jp/archives/3512920",
+   "asOf": "2024-03",
+   "kind": "season-pass",
+   "note": "Dexerto has a full table (https://www.dexerto.com/monster-hunter-now/monster-hunter-now-season-pass-all-rewards-tiers-for-season-1-2589653/) but the page was not opened (see notes), so contents here are incomplete."
+  },
+  {
+   "id": "prime-hunter-pass-web",
+   "name": "Prime Hunter Pass (web store, 30 days)",
+   "season": null,
+   "price": {
+    "money": 9.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 2150,
+     "note": "500 + 150 web bonus at purchase, then 50 a day for 30 days; daily gems must be claimed"
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.prime_hunter_pass",
+   "asOf": null,
+   "kind": "pass",
+   "note": "In-game shop version has no 150 bonus (2,000 gems). JPY 1,400 in Japan."
+  },
+  {
+   "id": "extreme-hunter-pass-web",
+   "name": "Extreme Hunter Pass (web store, 30 days)",
+   "season": null,
+   "price": {
+    "money": 2800,
+    "currency": "JPY"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 3300,
+     "note": "600 + 300 web bonus at purchase, then 80 a day for 30 days; daily gems must be claimed"
+    },
+    {
+     "item": "item-box-expansion",
+     "name": "Item Box Expansion (per slot)",
+     "qty": 500
+    },
+    {
+     "item": "weapon-refining-parts",
+     "name": "Weapon Refining Parts",
+     "qty": null,
+     "note": "1 per daily quest per GameWith"
+    },
+    {
+     "item": "armor-refining-parts",
+     "name": "Armor Refining Parts",
+     "qty": null,
+     "note": "1 per daily quest per GameWith"
+    }
+   ],
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2375-extreme-hunter-pass/",
+   "asOf": null,
+   "kind": "pass",
+   "note": "Yen price from https://gamewith.jp/monsterhunternow/article/show/413978. USD and EUR price not found. In-game shop version has no 300 bonus (3,000 gems)."
+  },
+  {
+   "id": "gems-ingame-150",
+   "name": "150 Gems (in-game shop)",
+   "season": null,
+   "price": {
+    "money": 1.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 150
+    }
+   ],
+   "source": "https://monsterhunter.fandom.com/wiki/MHNow:_Shop",
+   "asOf": "2026-06",
+   "kind": "gem-pack",
+   "firstPurchaseGems": 300
+  },
+  {
+   "id": "gems-ingame-400",
+   "name": "400 Gems (in-game shop)",
+   "season": null,
+   "price": {
+    "money": 4.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 400
+    }
+   ],
+   "source": "https://monsterhunter.fandom.com/wiki/MHNow:_Shop",
+   "asOf": "2026-06",
+   "kind": "gem-pack",
+   "firstPurchaseGems": 750
+  },
+  {
+   "id": "gems-ingame-1400",
+   "name": "1,400 Gems (in-game shop)",
+   "season": null,
+   "price": {
+    "money": 14.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 1400
+    }
+   ],
+   "source": "https://monsterhunter.fandom.com/wiki/MHNow:_Shop",
+   "asOf": "2026-06",
+   "kind": "gem-pack",
+   "firstPurchaseGems": 2250
+  },
+  {
+   "id": "gems-ingame-3000",
+   "name": "3,000 Gems (in-game shop)",
+   "season": null,
+   "price": {
+    "money": 29.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 3000
+    }
+   ],
+   "source": "https://monsterhunter.fandom.com/wiki/MHNow:_Shop",
+   "asOf": "2026-06",
+   "kind": "gem-pack",
+   "firstPurchaseGems": 4500
+  },
+  {
+   "id": "gems-ingame-5000",
+   "name": "5,000 Gems (in-game shop)",
+   "season": null,
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 5000
+    }
+   ],
+   "source": "https://monsterhunter.fandom.com/wiki/MHNow:_Shop",
+   "asOf": "2026-06",
+   "kind": "gem-pack",
+   "firstPurchaseGems": 7500
+  },
+  {
+   "id": "gems-ingame-10000",
+   "name": "10,000 Gems (in-game shop)",
+   "season": null,
+   "price": {
+    "money": 99.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 10000
+    }
+   ],
+   "source": "https://monsterhunter.fandom.com/wiki/MHNow:_Shop",
+   "asOf": "2026-06",
+   "kind": "gem-pack",
+   "firstPurchaseGems": 15000
+  },
+  {
+   "id": "gems-web-1540",
+   "name": "1,540 Gems (web store, Japan)",
+   "season": null,
+   "price": {
+    "money": 2100,
+    "currency": "JPY"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 1540
+    }
+   ],
+   "source": "https://gamewith.jp/monsterhunternow/article/show/424562",
+   "asOf": "2025-07",
+   "kind": "gem-pack",
+   "firstPurchaseGems": 2470
+  },
+  {
+   "id": "gems-web-3300",
+   "name": "3,300 Gems (web store, Japan)",
+   "season": null,
+   "price": {
+    "money": 4200,
+    "currency": "JPY"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 3300
+    }
+   ],
+   "source": "https://gamewith.jp/monsterhunternow/article/show/424562",
+   "asOf": "2025-07",
+   "kind": "gem-pack",
+   "firstPurchaseGems": 4950
+  },
+  {
+   "id": "gems-web-5500",
+   "name": "5,500 Gems (web store, Japan)",
+   "season": null,
+   "price": {
+    "money": 7000,
+    "currency": "JPY"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 5500
+    }
+   ],
+   "source": "https://gamewith.jp/monsterhunternow/article/show/424562",
+   "asOf": "2025-07",
+   "kind": "gem-pack",
+   "firstPurchaseGems": 8250
+  },
+  {
+   "id": "gems-web-11000",
+   "name": "11,000 Gems (web store, Japan)",
+   "season": null,
+   "price": {
+    "money": 14000,
+    "currency": "JPY"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 11000
+    }
+   ],
+   "source": "https://gamewith.jp/monsterhunternow/article/show/424562",
+   "asOf": "2025-07",
+   "kind": "gem-pack",
+   "firstPurchaseGems": 16500
+  },
+  {
+   "id": "gems-web-22000",
+   "name": "22,000 Gems (web store, Japan)",
+   "season": null,
+   "price": {
+    "money": 28000,
+    "currency": "JPY"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 22000
+    }
+   ],
+   "source": "https://gamewith.jp/monsterhunternow/article/show/424562",
+   "asOf": "2025-07",
+   "kind": "gem-pack",
+   "firstPurchaseGems": 33000
+  },
+  {
+   "id": "gems-web-first-2470-eur",
+   "name": "2,470 Gems (web store, first purchase only)",
+   "season": null,
+   "price": {
+    "money": 17.99,
+    "currency": "EUR"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 2470
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.gem.2470",
+   "asOf": null,
+   "kind": "gem-pack",
+   "note": "The only euro price found. Page undated. The first-purchase bonus is one time only."
+  },
+  {
+   "id": "gems-web-first-4950-usd",
+   "name": "4,950 Gems (web store, first purchase only)",
+   "season": null,
+   "price": {
+    "money": 29.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 4950
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.gem.4950",
+   "asOf": null,
+   "kind": "gem-pack",
+   "note": "Page undated. Includes 1,500 one-time first-purchase bonus."
+  },
+  {
+   "id": "ny2027-expansion",
+   "name": "Expansion Pack (NY)",
+   "season": null,
+   "price": null,
+   "contents": [
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 15
+    },
+    {
+     "item": "tracker-scope",
+     "name": "Tracker Scope",
+     "qty": 15
+    },
+    {
+     "item": "ultra-hunting-ticket",
+     "name": "Ultra Hunting Ticket (formerly Hunt-a-thon Ticket)",
+     "qty": 20
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 20
+    },
+    {
+     "item": "item-box-expansion",
+     "name": "Item Box Expansion (per slot)",
+     "qty": 1500
+    }
+   ],
+   "source": "https://monsterhunternow.com/news/holidays2026-2027",
+   "asOf": "2026-12",
+   "kind": "event-pack",
+   "note": "Current event pack. Price not found."
+  },
+  {
+   "id": "ny2027-mini-expansion",
+   "name": "Mini Expansion Pack (NY)",
+   "season": null,
+   "price": null,
+   "contents": [
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 10
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 10
+    },
+    {
+     "item": "item-box-expansion",
+     "name": "Item Box Expansion (per slot)",
+     "qty": 1000
+    }
+   ],
+   "source": "https://monsterhunternow.com/news/holidays2026-2027",
+   "asOf": "2026-12",
+   "kind": "event-pack",
+   "note": "Current event pack. Price not found."
+  },
+  {
+   "id": "ny2027-greetings-a",
+   "name": "NY Greetings A pack (exact name not found)",
+   "season": null,
+   "price": null,
+   "contents": [
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 10
+    },
+    {
+     "item": "layered-equipment",
+     "name": "NY Greetings A layered equipment",
+     "qty": null
+    },
+    {
+     "item": "wander-droplet",
+     "name": "Wander Droplet",
+     "qty": 1
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 3
+    }
+   ],
+   "source": "https://monsterhunternow.com/news/holidays2026-2027",
+   "asOf": "2026-12",
+   "kind": "event-pack",
+   "note": "Current event pack. Price not found."
+  },
+  {
+   "id": "ny2027-gem-outfit",
+   "name": "NY 2027 Gem/Outfit Pack (web store)",
+   "season": null,
+   "price": null,
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 3300
+    },
+    {
+     "item": "layered-equipment",
+     "name": "NY Greetings B layered equipment (4 parts)",
+     "qty": 4
+    }
+   ],
+   "source": "https://monsterhunternow.com/news/holidays2026-2027",
+   "asOf": "2026-12",
+   "kind": "event-pack",
+   "note": "Current event pack. Price not found."
+  },
+  {
+   "id": "ny2027-bargain-gems",
+   "name": "NY 2027 Bargain Gems (in-game)",
+   "season": null,
+   "price": null,
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 2300
+    }
+   ],
+   "source": "https://monsterhunternow.com/news/holidays2026-2027",
+   "asOf": "2026-12",
+   "kind": "gem-pack",
+   "note": "Current event pack. Price not found. Only one of this and Big Bargain Gems can be bought."
+  },
+  {
+   "id": "ny2027-big-bargain-gems",
+   "name": "NY 2027 Big Bargain Gems (web store)",
+   "season": null,
+   "price": null,
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 2470
+    }
+   ],
+   "source": "https://monsterhunternow.com/news/holidays2026-2027",
+   "asOf": "2026-12",
+   "kind": "gem-pack",
+   "note": "Current event pack. Price not found."
+  },
+  {
+   "id": "ny2027-big-bargain-gems-xl",
+   "name": "NY 2027 Big Bargain Gems XL (web store)",
+   "season": null,
+   "price": null,
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 35000
+    }
+   ],
+   "source": "https://monsterhunternow.com/news/holidays2026-2027",
+   "asOf": "2026-12",
+   "kind": "gem-pack",
+   "note": "Current event pack. Price not found."
+  },
+  {
+   "id": "hunt-support-2026-09",
+   "name": "Premium Hunt Support Pack (Sep)",
+   "season": null,
+   "price": {
+    "money": 14.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 1400
+    },
+    {
+     "item": "wander-powder",
+     "name": "Wander Powder",
+     "qty": 4
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 3
+    },
+    {
+     "item": "ultra-hunting-ticket",
+     "name": "Ultra Hunting Ticket (formerly Hunt-a-thon Ticket)",
+     "qty": 2
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_hunt_support_premium_pack",
+   "asOf": "2026-09",
+   "kind": "web-pack"
+  },
+  {
+   "id": "hunt-support-xl-2026-09",
+   "name": "Premium Hunt Support Pack XL (Sep)",
+   "season": null,
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 5500
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 20
+    },
+    {
+     "item": "wander-powder",
+     "name": "Wander Powder",
+     "qty": 10
+    },
+    {
+     "item": "ultra-hunting-ticket",
+     "name": "Ultra Hunting Ticket (formerly Hunt-a-thon Ticket)",
+     "qty": 8
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_hunt_support_large_premium_pack",
+   "asOf": "2026-09",
+   "kind": "web-pack"
+  },
+  {
+   "id": "bargain-gems-2026-09",
+   "name": "4,050 Gems: Bargain Gem Pack (Sep)",
+   "season": null,
+   "price": {
+    "money": 29.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 4050
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_gem_bargain_pack",
+   "asOf": "2026-09",
+   "kind": "web-pack"
+  },
+  {
+   "id": "zenny-2026-09",
+   "name": "Zenny Premium Pack",
+   "season": null,
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 5500
+    },
+    {
+     "item": "zenny",
+     "name": "Zenny",
+     "qty": 150000
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_zenny_premium_pack",
+   "asOf": "2026-09",
+   "kind": "web-pack"
+  },
+  {
+   "id": "potion-2026-09",
+   "name": "Potion x20 Premium Pack",
+   "season": null,
+   "price": {
+    "money": 14.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 1400
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 20
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_potion_premium_pack",
+   "asOf": "2026-09",
+   "kind": "web-pack"
+  },
+  {
+   "id": "insta-smelt-2026-09",
+   "name": "Insta-Smelt Solution x50 Premium Pack",
+   "season": null,
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 5500
+    },
+    {
+     "item": "insta-smelt",
+     "name": "Insta-Smelt Solution",
+     "qty": 50
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_driftsmelting_premium_pack",
+   "asOf": "2026-09",
+   "kind": "web-pack"
+  },
+  {
+   "id": "weapon-refining-2026-09",
+   "name": "Weapon Refining Parts x10 Pack",
+   "season": null,
+   "price": {
+    "money": 14.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "weapon-refining-parts",
+     "name": "Weapon Refining Parts",
+     "qty": 10
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_weapon_refining_premium_pack",
+   "asOf": "2026-09",
+   "kind": "web-pack"
+  },
+  {
+   "id": "armor-refining-2026-09",
+   "name": "Armor Refining Parts x10 Pack",
+   "season": null,
+   "price": {
+    "money": 14.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "armor-refining-parts",
+     "name": "Armor Refining Parts",
+     "qty": 10
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_armor_refining_premium_pack",
+   "asOf": "2026-09",
+   "kind": "web-pack"
+  },
+  {
+   "id": "summer-hunters-2-2026-08",
+   "name": "Premium Summer of Hunters II Pack",
+   "season": null,
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 5500
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 40
+    },
+    {
+     "item": "paintball",
+     "name": "Paintball",
+     "qty": 6
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_aug2026_summer_of_hunters_2half_support_premium_pack",
+   "asOf": "2026-08",
+   "kind": "web-pack"
+  },
+  {
+   "id": "hunt-support-xl-2026-02",
+   "name": "Premium Hunt Support Pack XL (February)",
+   "season": null,
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 5500
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 20
+    },
+    {
+     "item": "wander-powder",
+     "name": "Wander Powder",
+     "qty": 10
+    },
+    {
+     "item": "ultra-hunting-ticket",
+     "name": "Ultra Hunting Ticket (formerly Hunt-a-thon Ticket)",
+     "qty": 8
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_feb2026_funt_support_large_premium_pack",
+   "asOf": "2026-02",
+   "kind": "web-pack"
+  },
+  {
+   "id": "armor-refining-2025-10",
+   "name": "Premium Armor Refining Pack",
+   "season": null,
+   "price": {
+    "money": 14.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "armor-refining-parts",
+     "name": "Armor Refining Parts",
+     "qty": 10
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_oct2025_armor_refining_pack",
+   "asOf": "2025-10",
+   "kind": "web-pack"
+  },
+  {
+   "id": "bones-2025-07",
+   "name": "Premium Bones Pack",
+   "season": null,
+   "price": {
+    "money": 14.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 1540
+    },
+    {
+     "item": "monster-bone-s",
+     "name": "Monster Bone S",
+     "qty": 100
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_july2025_bones_material_premium_pack",
+   "asOf": "2025-07",
+   "kind": "web-pack"
+  },
+  {
+   "id": "season-6-2025-06",
+   "name": "Premium Season 6 Pack",
+   "season": null,
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 5500
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 5
+    },
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 2
+    },
+    {
+     "item": "wander-droplet",
+     "name": "Wander Droplet",
+     "qty": 2
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_jun2025_season_6_premium_pack",
+   "asOf": "2025-06",
+   "kind": "web-pack"
+  },
+  {
+   "id": "hunt-support-2025-05",
+   "name": "Premium Hunt Support Pack (May)",
+   "season": null,
+   "price": {
+    "money": 29.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 3300
+    },
+    {
+     "item": "wander-powder",
+     "name": "Wander Powder",
+     "qty": 10
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_may2025_hunt_support_premium_pack",
+   "asOf": "2025-05",
+   "kind": "web-pack"
+  },
+  {
+   "id": "recovery-2025-05",
+   "name": "Premium Recovery Pack",
+   "season": null,
+   "price": {
+    "money": 29.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 3300
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 50
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_may2025_potion_premium_pack",
+   "asOf": "2025-05",
+   "kind": "web-pack"
+  },
+  {
+   "id": "season-5-2025-03",
+   "name": "Season 5 Premium Pack",
+   "season": null,
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 5500
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 5
+    },
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 2
+    },
+    {
+     "item": "wander-droplet",
+     "name": "Wander Droplet",
+     "qty": 2
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_mar2025_season_5_premium_pack",
+   "asOf": "2025-03",
+   "kind": "web-pack"
+  },
+  {
+   "id": "zenny-anniversary-2025-03",
+   "name": "Premium 1.5 Zenny Pack",
+   "season": null,
+   "price": {
+    "money": 29.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "zenny",
+     "name": "Zenny",
+     "qty": 150000
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_mar2025_1_5_anniversary_zenny_premium_pack",
+   "asOf": "2025-03",
+   "kind": "web-pack"
+  },
+  {
+   "id": "item-box-5000-2025-03",
+   "name": "Item Box Expansion x5000",
+   "season": null,
+   "price": {
+    "money": 19.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "item-box-expansion",
+     "name": "Item Box Expansion (per slot)",
+     "qty": 5000
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_mar2025_material_box_capacity_pack",
+   "asOf": "2025-03",
+   "kind": "web-pack"
+  },
+  {
+   "id": "hunt-support-2025-02",
+   "name": "Premium Hunt Support Pack (February)",
+   "season": null,
+   "price": {
+    "money": 29.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 3300
+    },
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 2
+    },
+    {
+     "item": "ultra-hunting-ticket",
+     "name": "Ultra Hunting Ticket (formerly Hunt-a-thon Ticket)",
+     "qty": 2
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_feb2025_hunt_support_premium_pack",
+   "asOf": "2025-02",
+   "kind": "web-pack"
+  },
+  {
+   "id": "knife-pack-l-2025-02",
+   "name": "Carving Knife Bargain Pack (L)",
+   "season": null,
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 20
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_feb2025_special_carving_knife_pack",
+   "asOf": "2025-02",
+   "kind": "web-pack"
+  },
+  {
+   "id": "ny2025-gem-outfit",
+   "name": "NY 2025 Gem/Outfit Pack",
+   "season": null,
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 6640
+    },
+    {
+     "item": "layered-equipment",
+     "name": "NY Greetings B layered equipment (4 parts)",
+     "qty": 4
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_jan2025_bargain2025_pack",
+   "asOf": "2025-01",
+   "kind": "web-pack"
+  },
+  {
+   "id": "winter-upgrade-2024-12",
+   "name": "Premium Winter Upgrade Pack",
+   "season": null,
+   "price": {
+    "money": 29.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 3300
+    },
+    {
+     "item": "dragonite-ore",
+     "name": "Dragonite Ore",
+     "qty": 60
+    },
+    {
+     "item": "monster-bone-l",
+     "name": "Monster Bone L",
+     "qty": 60
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_dec2024_winter_upgrade_premium_pack",
+   "asOf": "2024-12",
+   "kind": "web-pack"
+  },
+  {
+   "id": "hunt-support-2024-12",
+   "name": "Premium Hunt Support Pack (December)",
+   "season": null,
+   "price": {
+    "money": 29.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 3300
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 5
+    },
+    {
+     "item": "ultra-hunting-ticket",
+     "name": "Ultra Hunting Ticket (formerly Hunt-a-thon Ticket)",
+     "qty": 2
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_dec2024_hunt_support_premium_pack",
+   "asOf": "2024-12",
+   "kind": "web-pack"
+  },
+  {
+   "id": "halloween-2024-10",
+   "name": "Premium Halloween 2024 Pack",
+   "season": null,
+   "price": {
+    "money": 14.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 1540
+    },
+    {
+     "item": "paintball",
+     "name": "Paintball",
+     "qty": 1
+    },
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 1
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_oct2024_premium_halloween_2024_pack",
+   "asOf": "2024-10",
+   "kind": "web-pack"
+  },
+  {
+   "id": "flaming-king-2024-08",
+   "name": "Howls of the Flaming King Premium Pack",
+   "season": null,
+   "price": {
+    "money": 99.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 11000
+    },
+    {
+     "item": "ultra-hunting-ticket",
+     "name": "Ultra Hunting Ticket (formerly Hunt-a-thon Ticket)",
+     "qty": 10
+    },
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 5
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 20
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_aug2024_howls_of_flaming_king_premium_pack",
+   "asOf": "2024-08",
+   "kind": "web-pack"
+  },
+  {
+   "id": "summer-hunt-2024-07",
+   "name": "Summer Hunt Premium Pack",
+   "season": null,
+   "price": {
+    "money": 29.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 3300
+    },
+    {
+     "item": "ultra-hunting-ticket",
+     "name": "Ultra Hunting Ticket (formerly Hunt-a-thon Ticket)",
+     "qty": 2
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 5
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_july2024_summer_hunt_premium_pack",
+   "asOf": "2024-07",
+   "kind": "web-pack"
+  },
+  {
+   "id": "zenny-bargain-2024-07",
+   "name": "Zenny Bargain Pack",
+   "season": null,
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 5500
+    },
+    {
+     "item": "zenny",
+     "name": "Zenny",
+     "qty": 100000
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_july2024_zenny_value_premium_pack",
+   "asOf": "2024-07",
+   "kind": "web-pack"
+  },
+  {
+   "id": "ingame-hunt-support-2025-07",
+   "name": "Hunt Support Pack (July)",
+   "season": null,
+   "price": {
+    "gems": 3600
+   },
+   "contents": [
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 10
+    },
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 10
+    },
+    {
+     "item": "wander-droplet",
+     "name": "Wander Droplet",
+     "qty": 5
+    },
+    {
+     "item": "premium-steak",
+     "name": "Premium Steak",
+     "qty": 5
+    },
+    {
+     "item": "ultra-hunting-ticket",
+     "name": "Ultra Hunting Ticket (formerly Hunt-a-thon Ticket)",
+     "qty": 5
+    }
+   ],
+   "source": "https://gamewith.jp/monsterhunternow/article/show/505110",
+   "asOf": "2025-07",
+   "kind": "gem-priced-pack"
+  },
+  {
+   "id": "ingame-hunt-support-2025-04",
+   "name": "Hunt Support Pack (April)",
+   "season": null,
+   "price": {
+    "gems": 500
+   },
+   "contents": [
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 5
+    },
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 1
+    }
+   ],
+   "source": "https://gamewith.jp/monsterhunternow/article/show/491084",
+   "asOf": "2025-04",
+   "kind": "gem-priced-pack",
+   "note": "Limit 5."
+  },
+  {
+   "id": "ingame-hunt-support-2025-02",
+   "name": "Hunt Support Pack (February)",
+   "season": null,
+   "price": {
+    "gems": 1500
+   },
+   "contents": [
+    {
+     "item": "ultra-hunting-ticket",
+     "name": "Ultra Hunting Ticket (formerly Hunt-a-thon Ticket)",
+     "qty": 4
+    },
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 4
+    }
+   ],
+   "source": "https://gamewith.jp/monsterhunternow/article/show/483014",
+   "asOf": "2025-02",
+   "kind": "gem-priced-pack",
+   "note": "Limit 3. Year inferred from other dated packs on the page."
+  },
+  {
+   "id": "ingame-wilds-1-2025-02",
+   "name": "Monster Hunter Wilds Collaboration Pack Vol.1",
+   "season": null,
+   "price": {
+    "gems": 3600
+   },
+   "contents": [
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 10
+    },
+    {
+     "item": "ultra-hunting-ticket",
+     "name": "Ultra Hunting Ticket (formerly Hunt-a-thon Ticket)",
+     "qty": 10
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 10
+    },
+    {
+     "item": "paintball",
+     "name": "Paintball",
+     "qty": 5
+    }
+   ],
+   "source": "https://gamewith.jp/monsterhunternow/article/show/483014",
+   "asOf": "2025-02",
+   "kind": "gem-priced-pack",
+   "note": "Limit 1."
+  },
+  {
+   "id": "web-hunt-support-2025-07-jp",
+   "name": "Premium Hunt Support Pack (July, Japan web store)",
+   "season": null,
+   "price": {
+    "money": 4200,
+    "currency": "JPY"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 3300
+    },
+    {
+     "item": "wander-powder",
+     "name": "Wander Powder",
+     "qty": 10
+    },
+    {
+     "item": "special-carving-knife",
+     "name": "Special Carving Knife",
+     "qty": 3
+    }
+   ],
+   "source": "https://gamewith.jp/monsterhunternow/article/show/505110",
+   "asOf": "2025-07",
+   "kind": "web-pack"
+  },
+  {
+   "id": "starter-pack",
+   "name": "Starter Pack",
+   "season": null,
+   "price": {
+    "money": 980,
+    "currency": "JPY"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 1000
+    },
+    {
+     "item": "paintball",
+     "name": "Paintball",
+     "qty": 3
+    },
+    {
+     "item": "wander-droplet",
+     "name": "Wander Droplet",
+     "qty": 2
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 3
+    }
+   ],
+   "source": "https://altema.jp/mhnow/starterpack",
+   "asOf": "2025-01",
+   "kind": "one-time-pack",
+   "note": "Once per account."
+  },
+  {
+   "id": "booster-pack",
+   "name": "Booster Pack (web store)",
+   "season": null,
+   "price": {
+    "money": 2100,
+    "currency": "JPY"
+   },
+   "contents": [
+    {
+     "item": "gem",
+     "name": "Gem",
+     "qty": 1500
+    },
+    {
+     "item": "potion",
+     "name": "Potion",
+     "qty": 20
+    },
+    {
+     "item": "wander-droplet",
+     "name": "Wander Droplet",
+     "qty": 5
+    },
+    {
+     "item": "paintball",
+     "name": "Paintball",
+     "qty": 5
+    }
+   ],
+   "source": "https://game8.co/games/Monster-Hunter-Now/archives/435437",
+   "asOf": null,
+   "kind": "one-time-pack",
+   "note": "Once per account. Contents from Game8; the yen price came from a search over kamigame, gamerch and sorakirei that did not say which page. Around 2023."
+  }
+ ],
+ "notes": [
+  "HOW THIS WAS READ: no source page was opened. This session's network settings blocked altema.jp, gamerch.com, niantic.helpshift.com and monsterhunternow.com for both WebFetch and direct download, and game8.co for direct download; the other sites were then not tried. All figures come from web search results that summarise the linked pages. Open the linked page and check a number before publishing it.",
+  "MOST USEFUL SOURCE: the official help center notice on discount rates lists stand-alone gem values, meant for judging packs: https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2364-notice-regarding-discount-rates-displayed-in-the-shop-and-item-expiration-dates/",
+  "The older version of that notice has 1709797650 in its address, a timestamp for 2024-03-07. That is the basis for treating the 180/480/280 prices as the old ones. One search summary had the two versions the other way round.",
+  "Season pass price is unknown for Seasons 6 to 12. Seen: 1,000 gems (Season 1), 2,000 gems (Seasons 2, 4 and 5). Sportskeeda gives a range of 1,000 to 1,500 without a season. Do not assume 2,000 for Season 12.",
+  "No tier-by-tier list was found for Seasons 5 to 12. The Season 12 release notes say its rewards differ from Season 11. One search summary credited Season 9 with +1,000 slots and 4 knives; a second search could not find it, so Season 9 is left out.",
+  "monsterhunterwiki.org has long season pass tables, but the search results did not show which season they belong to, so they were not used.",
+  "In-game packs for materials at 300 gems per 50 (February 2025) appeared in one search and could not be found again, so they were left out.",
+  "The Fandom wiki pages carry no date here; 2026-06 and 2026-07 are when the search index last saw them (181 and 148 days before 2026-12-25). The prices on them can be older.",
+  "Web store packs are dated by the month in their address. Prices are the ones shown to a US visitor unless marked JPY or EUR. Whether a pack is still on sale was not checked.",
+  "Bonus gems inside packs are counted as ordinary gems.",
+  "Not found at all: gourmet items other than Premium Steak, master rank materials, layered tickets, and gem prices for refining parts, driftstones, driftgems, Wyvern Gem Shards and style materials."
+ ]
+}
