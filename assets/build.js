@@ -113,7 +113,7 @@ let turn = 0;
 const top = (results) => results.reduce((a, b) => (b.damage > (a?.damage ?? 0) ? b : a), null);
 
 async function find() {
-  const mine = ++turn, current = () => mine === turn;
+  const mine = ++turn, hp = choice.health, current = () => mine === turn;
   save();
   ranks = [];
   drawRanking();
@@ -130,15 +130,15 @@ async function find() {
     }
     if (index === undefined) return finish(T().nothing);
     if (!(db.weapons[index].atk[(choice.grade - 1) * 5 + choice.level - 1] > 0)) return finish(T().notForged);
-    const byHealth = { [choice.health]: await ask(0, index, options(), 1) };
+    const byHealth = { [hp]: await ask(0, index, options(hp), 1) };
     if (!current()) return;
-    if (!byHealth[choice.health].length) return finish(T().nothing);
-    shown = { index, byHealth, style: top(byHealth[choice.health]).style };
+    if (!byHealth[hp].length) return finish(T().nothing);
+    shown = { index, byHealth, style: top(byHealth[hp]).style };
     drawAnswer();
     finish('');
     if ($('rankBox').open && !ranks.length) drawRankingFor(rankScope);
     // what the other way to play would bring, once the answer is there
-    const other = choice.health === 'full' ? 'low' : 'full', results = await ask(0, index, options(other), 1);
+    const other = hp === 'full' ? 'low' : 'full', results = await ask(0, index, options(other), 1);
     if (current() && results.length) { byHealth[other] = results; drawAnswer(); }
   } catch (error) {
     if (!current()) return;
@@ -176,7 +176,8 @@ function drawAnswer() {
   const t = T(), { index, byHealth } = shown, w = db.weapons[index], results = byHealth[choice.health];
   const r = results.find((x) => x.style === shown.style) ?? top(results);
   const at = (hp) => byHealth[hp] && (byHealth[hp].find((x) => x.style === r.style) ?? top(byHealth[hp])).damage;
-  const switchHealth = (hp) => { if (hp === choice.health) return; choice.health = hp; save(); if (byHealth[hp]) { ranks = []; drawAnswer(); if ($('rankBox').open) drawRankingFor(rankScope); else drawRanking(); } else find(); };
+  // another weapon can be the best one at low health, and a search under way makes the kept results stale
+  const switchHealth = (hp) => { if (hp === choice.health) return; choice.health = hp; save(); if (byHealth[hp] && choice.weapon !== 'best' && $('result').getAttribute('aria-busy') === 'false') { ranks = []; drawAnswer(); if ($('rankBox').open) drawRankingFor(rankScope); else drawRanking(); } else find(); };
 
   const out = [el('div', { className: 'headline' },
     el('p', { className: 'name', textContent: `${setName(w.set)} ${typeName(w.type)}${w.ele ? ` · ${t.elements[w.ele] ?? w.ele}` : ''}` }),
