@@ -26,7 +26,7 @@ function summary(r) {
     weapon: r.weapon, style: r.style, damage: r.damage, stance: r.stance, bonuses: r.values.choices,
     pieces: r.pieces.map((p) => ({ part: p.part, set: p.piece.set, stones: p.stones })),
     levels: [...r.levels].filter(([s]) => r.context.local.has(s)),
-    combo: r.rotation.main.name, counter: r.rotation.counter && { name: r.rotation.counter.name, count: r.rotation.counter.count }, special: r.rotation.special.name,
+    combo: r.rotation.main.name, counter: r.rotation.counter && { name: r.rotation.counter.name, count: r.rotation.counter.count, limited: r.rotation.counter.limited }, special: r.rotation.special.name,
     specials: e.specials, noFill: e.noFill, attack: e.attack, element: e.element, affinity: e.affinity,
   };
 }

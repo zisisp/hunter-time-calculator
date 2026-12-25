@@ -89,6 +89,7 @@ pub struct Ctx {
     seconds: f64,
     gauge: f64,
     sp_seconds: f64,
+    after_special: f64, // share of Elemental Release's uptime that one special brings
     pub reckless: i32,
     resuscitate: [f64; 16],
     coalescence: [f64; 16],
@@ -133,6 +134,7 @@ pub struct Weapon {
 #[derive(Clone, Copy, Default)]
 pub struct Fight {
     no_fill: bool,
+    after_special: f64,
     late: f64,
     mv: f64,
     sp_mv: f64,
@@ -178,6 +180,7 @@ impl Ctx {
             gauge: r.f(),
             sp_seconds: r.f(),
             reckless: r.i(),
+            after_special: r.f(),
             resuscitate: r.arr(),
             coalescence: r.arr(),
             effects: vec![Effect { sum: [SPARE as u8; ROWS], add: [[0.0; ROWS]; 6], fight: false }; n * t],
@@ -341,7 +344,7 @@ impl Weapon {
         let sp_mv = specials * (r.sp_mv + s[SP_MV]);
         let mv = r.count * r.count_mv + time * r.rate + sp_mv;
         let cat: [f64; 6] = std::array::from_fn(|i| r.count * r.count_cat[i] + time * r.cat[i] + specials * r.sp_cat[i]);
-        Fight { no_fill, late, sp_mv, mv, cat, charged: cat[1] / mv }
+        Fight { no_fill, after_special: (specials * c.after_special).min(1.0), late, sp_mv, mv, cat, charged: cat[1] / mv }
     }
 
     #[inline]
@@ -350,7 +353,7 @@ impl Weapon {
         let attack = (atk * (1.0 + s[ATK_BASE]) + s[ATK] + s[ATK_PER_AFF] * crit.max(0.0)) * (1.0 + s[ATK_ALL]);
         let (mut own, mut element) = (0.0, 0.0); // the weapon's own element, and all of it
         if ele > 0.0 {
-            let pct = 1.0 + s[ELE_PCT] + if f.no_fill { 0.0 } else { s[ELE_PCT_SP] } + s[ELE_PCT_CHG] * f.charged;
+            let pct = 1.0 + s[ELE_PCT] + s[ELE_PCT_SP] * f.after_special + s[ELE_PCT_CHG] * f.charged;
             own = ele * pct * c.weakness;
             element = own + (s[ELE] + s[ELE_HP] * (100.0 + s[HP]) + s[ELE_ATK] * atk) * c.weakness;
         }

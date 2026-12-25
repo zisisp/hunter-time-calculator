@@ -29,6 +29,7 @@ Everything goes into this repo (static GitHub Pages site, no build step for visi
 | `value.html`, `assets/value.js`, `assets/value-text.js`, `assets/value.css`, `data/offers.json`, `data/shop-prices.json`, `tools/value.test.mjs` | The page works; checked in Chromium only. It looks like the user's spreadsheets on purpose. See B. |
 | `assets/site.css`, `assets/site.js` | The header every page repeats: site name (Monster Hunter Now Helper), currency and language, menu, community line. See "Shared header". `build.html` adds its "Best build" link to the menu of all three pages. |
 | `tools/update-offers.mjs`, `tools/store-offers.mjs`, `data/item-values.json` | Read the store and write `data/offers.json`. Works, also live. Behind an HTTPS proxy: `NODE_USE_ENV_PROXY=1 node update-offers.mjs`. |
+| `build.html`, `assets/build*.js`, `engine/`, `tools/build.test.mjs` | Best build page. Works; see "As built" in A. |
 | `docs/research/` | Numbers collected for B; see B for how far each can be trusted. |
 
 Run the updater from `tools/`: `npm install`, then `node update-db.mjs`. Behind an HTTPS proxy: `NODE_USE_ENV_PROXY=1 node update-db.mjs`.
@@ -43,9 +44,8 @@ A new page copies the header from `value.html` and loads `assets/site.css` and `
 
 ## Not started
 
-- The optimizer engine, `build.html`, its worker, and tests.
 - The instructions for the daily agent, and the daily schedule.
-- Navigation links on `index.html`, README changes, a scheduled refresh of `data/mhn.json`.
+- README changes, a scheduled refresh of `data/mhn.json`.
 
 Cloud sessions need these hosts allowed: `mhn.quest`, `store.monsterhunternow.com`, `monsterhunternow.com`, `scopelyexplore.helpshift.com`. The user has a cloud environment named `hunter-time-calculator` with exactly these.
 
@@ -79,20 +79,28 @@ mhn.quest has **no animation times for melee weapons**, only recoil and reload f
 - Stances to try: health full (Peak Performance and Vital skills on), after a hit (Resentment on, Peak off), low health (Heroics and Resentment on). Evading or standing: Headstrong only when standing; Dauntless and Offensive Dodger only when evading; Reckless rules out perfect evades.
 - Candidates for `effects.json`: Aggressive Dodger, Steadfast Offense, Evasive and Guard Concentration, Shared Sword (with a "group hunt" switch), Amatsu Stormblade (200 MV per special). Whatever is left out must be listed on the page.
 
-### Algorithm
+### As built
 
-Rust compiled to WebAssembly, run in Web Workers, with the built `.wasm` committed. No crates are needed. For each weapon:
+- `assets/build-model.js` turns the database into skill tables, rotations and weapon values, and holds the readable formula (`evaluate`). `engine/` (Rust, no crates) scores and searches; rebuild `assets/engine.wasm` with `engine/build.sh`. `tools/build.test.mjs` compares the two, and the search with brute force on small cases. `packContext`/`packWeapon` and the readers in `engine/src/model.rs` must change together.
+- The search is simulated annealing with many independent runs, not a proof: branch and bound was judged too loose for the time allowed. Single weapon: about 0.3 s. All 828 weapons: about 10 s on the page. When it was measured, ranking results were 0.013% below the best known on average and 2% at worst. A ranking must keep one type and element on one worker, because each search starts from the ones before it.
+- Numbers are not rounded inside the formula, unlike the site, so they can differ by a few points.
+- Stances: full health, after a hit, or low health; dodging with perfect evades, dodging without, or standing. The page offers full and low health.
+- Not counted, and listed on the page: the skills in `skillsLeftOut`. Hit zones are not applied.
 
-1. Keep relevant skills only and drop armor pieces that another piece of the same part beats (its slots may stand in for missing smeltable levels).
-2. Find a strong set with a multi-start local search that swaps one or two parts and refills the slots.
-3. Prove it with branch and bound. Bound the logarithm of the score with a function that is additive per skill (tangent at the best set found), then relax "level = sum over pieces" with one multiplier per skill. After that a node costs a few table lookups. Watch the bound for Raw Power, Ferocity, Attack Efficacy and Critical Element, where simple estimates are loose.
-4. Try the choices at Style Customization 10/15/20, the stances and the best few combos, sharing the best score so far.
+Judgement calls, all worth checking against real hunts. The weapon experts asked for most of them:
 
-Tests to write: the engine against a separate plain JavaScript version of the formula, and the search against brute force on small random subsets. Measure the speed for all weapons before promising it.
+- Bowguns fire for 85% of the hunt (`PACE.gunFiring`). A piercing shot counts 78 MV, the first line of its table; mhn.quest's own comparison uses 97.5. Cluster ammo assumes that every blast hits.
+- Long sword style 2 needs the red gauge first: 9.5 s of plain combo.
+- Focus: 25% uptime for switch axe and none for insect glaive (the site lists no value), because it fills a gauge rather than speeding up attacks.
+- Offensive Guard and Steadfast Offense do not count together with perfect evades.
+- Feral Demon Mode takes the place of the dual blades special, because the source starts it with the special button. The Awakened Kinsect attack is limited to the number of counters.
+- Axe Boost is renewed once every three axe loops. Hammer charge levels take one more beat each. Hunting horn melodies are not modelled.
+- Poison and Paralysis Exploit count only on a weapon with that status, or when the option for a teammate is on.
+- Known and left: Offensive Guard counts on the charge blade's axe-only combo, and Timed Charger on rotations without charged moves (under 0.5%).
 
 ### Page
 
-Match `index.html`: gradient `#1a472a → #2d5a3d → #8b4513`, parchment cards `#f5f3e8` with a 3px `#8b6914` border, radius 12px, green headings. Navigation on every page: "Health timer" `index.html`, "Best build" `build.html`, "Offer value" `value.html`. Choices: weapon type, weapon, grade and level, Style Customization level, style, target monster, armor grade, whether to include mysterious driftstones, items to leave out. Also a ranking of all weapons and a catalogue. Credit mhn.quest.
+`build.html`, `assets/build.js`, `build-text.js`, `build.css`, `build-worker.js`. Choices are remembered in the browser under `mhn-helper:build`. Japanese names come from `data/names-ja.json`, which the updater writes.
 
 ### Oddities in the source
 

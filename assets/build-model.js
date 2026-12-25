@@ -13,7 +13,10 @@ const DAMAGE_ELEMENTS = ['fire', 'water', 'thunder', 'ice', 'dragon'];
 
 /* mhn.quest has no animation times for melee weapons, so these are estimates.
  * About 3600 motion values in 75 s with two specials fits the site's own uptimes. */
-export const PACE = { mvPerSecond: 44.3, specialSeconds: 5, counters: 5 };
+export const PACE = { mvPerSecond: 44.3, specialSeconds: 5, counters: 5, gunFiring: 0.85, redBladeSeconds: 9.5, redBladeRate: 36 };
+/* gunFiring: share of the hunt a bowgun fires or reloads; the rest goes on moving and aiming.
+ * redBlade*: Spirit Reckoning needs the red spirit gauge first, built up with the plain combo. */
+const LASTS = 20; // seconds Elemental Release lasts after each special
 
 /* Sums the engine keeps for a set. The order is shared with engine/src/lib.rs. */
 export const SUMS = ['atkBase', 'atk', 'atkAll', 'ele', 'elePct', 'dmg', 'dmgAir', 'dmgChg', 'dmgArt', 'dmgSp', 'elePctChg',
@@ -52,7 +55,7 @@ function skillEntries(db, effects, key, ctx, stance) {
     if (e.play === 'evade' && stance.play === 'stand') continue;
     if (e.perfectEvade && stance.play !== 'evade') continue;
     if (e.noPerfectEvade && stance.play === 'evade') continue;
-    const up = uptimeOf(db, e.uptimeOf ?? key, ctx.type);
+    const up = e.uptime?.[ctx.type] ?? uptimeOf(db, e.uptimeOf ?? key, ctx.type);
     const elemental = DAMAGE_ELEMENTS.includes(ctx.ele);
     const add = (sum, f = 1) => rows.push([SUM[sum], e.v.map((v) => v * f)]);
     switch (e.k) {
@@ -154,12 +157,10 @@ export function gunStep(step, level, what, type, ammo) {
     || (ammo.cat === 'wyvern' && ammo.n >= 2) || (ammo.cat === 'spread' && ammo.n >= 7) || (ammo.cat === 'slicing' && what === 'reload'))) return 1;
   return RECOIL_STEPS[STEP_START[step] + level];
 }
-/* Damage per shot as mhn.quest's own bowgun comparison counts it: 7.5 of the hits of a piercing shot land, for example. */
-const SHOT_MV = { pierce: 97.5, slicing: 73, wyvern: 204 };
 
 /* The hammer's Water Strike lists every spin as a beat of its own; about four fit in one. */
 const beatsOf = (c) => { const spins = Number(/^spin ×(\d+)$/.exec(c.steps.find((s) => /^spin ×/.test(s)) ?? '')?.[1] ?? 0); return c.n - spins + spins / 4; };
-const EVADES = /^(evade|backstep|quickstep|perfect-evade)/;
+const EVADES = /^(evade|back-?step|quickstep|perfect-evade)/;
 const shares = (c, ammo) => [c.air, c.chg, c.art, ammo === 'normal' ? c.mv : 0, ammo === 'slicing' ? c.mv : 0, ['normal', 'pierce', 'spread'].includes(ammo) ? c.mv : 0];
 
 /**
@@ -169,22 +170,27 @@ const shares = (c, ammo) => [c.air, c.chg, c.art, ammo === 'normal' ? c.mv : 0, 
 export function rotations(db, weapon, style, options = {}) {
   const pace = { ...PACE, ...options }, m = db.combos[weapon.type];
   const fits = (c) => c.v == null || c.v === weapon.v;
-  const special = m.sp.filter(fits).reduce((a, b) => (b.mv > a.mv ? b : a));
+  const own = m.sp.filter((c) => style && c.style === style), special = (own.length ? own : m.sp.filter((c) => !c.style && fits(c))).reduce((a, b) => (b.mv > a.mv ? b : a));
   const sp = { mv: special.mv, cat: shares(special), name: special.names.join(', ') };
   if (weapon.ammo) {
     return weapon.ammo.map((a) => {
-      const shot = m.ammo[m.ammo[a.cat] ? a.cat : 'status'], scale = (SHOT_MV[a.cat] ?? shot.mv) / shot.mv;
+      const shot = m.ammo[m.ammo[a.cat] ? a.cat : 'status'];
       const cat = ['sleep', 'poison', 'paralysis'].includes(a.cat) ? 'status' : a.cat;
-      const mag = { mv: shot.mv * scale * a.n, sp: shot.sp * a.n, air: 0, chg: 0, art: shot.art * scale * a.n };
-      const seconds = (rec, rel) => (db.frames.reload[gunStep(a.rel, rel, 'reload', weapon.type, a)] + a.n * db.frames.recoil[gunStep(a.rec, rec, 'recoil', weapon.type, a)]) / 60;
+      const mag = { mv: shot.mv * a.n, sp: shot.sp * a.n, air: 0, chg: 0, art: shot.art * a.n };
+      const seconds = (rec, rel) => (db.frames.reload[gunStep(a.rel, rel, 'reload', weapon.type, a)] + a.n * db.frames.recoil[gunStep(a.rec, rec, 'recoil', weapon.type, a)]) / 60 / pace.gunFiring;
       const t = seconds(0, 0), gun = [];
       for (let rec = 0; rec < 4; rec++) for (let rel = 0; rel < 4; rel++) gun.push(t / seconds(rec, rel));
       return { main: { rate: mag.mv / t, gauge: mag.sp / t, cat: shares(mag, cat).map((x) => x / t), name: a.name }, counter: null, special: sp, gun, evades: false, perfect: false };
     });
   }
   const best = Math.max(...m.combos.filter((c) => !c.style && !c.counter).map((c) => c.mv / beatsOf(c)));
-  const timed = m.combos.filter((c) => (weapon.arrow ? weapon.arrow.includes(c.v) : c.style === style && fits(c))).map((c) => {
-    const rate = pace.mvPerSecond * Math.sqrt(c.mv / beatsOf(c) / best), t = c.mv / rate;
+  const inStyle = (n) => m.combos.filter((c) => (weapon.arrow ? weapon.arrow.includes(c.v) : c.style === n && fits(c)));
+  const list = inStyle(style);
+  if (!list.some((c) => !c.counter)) list.push(...inStyle(0).filter((c) => !c.counter)); // the style only adds a counter
+  const timed = list.map((c) => {
+    let rate = pace.mvPerSecond * Math.sqrt(c.mv / beatsOf(c) / best);
+    if (weapon.type === 'long-sword' && style === 2 && !c.counter) rate += (pace.redBladeRate - rate) * pace.redBladeSeconds / FIGHT_SECONDS;
+    const t = c.mv / rate;
     return { c, rate, t, gauge: c.sp / t, cat: shares(c, weapon.type === 'bow' ? 'bow' : null).map((x) => x / t), name: c.names.join(' → '), evades: c.steps.some((s) => EVADES.test(s)), perfect: c.steps.some((s) => /^(perfect-evade|quickstep-evade)/.test(s)) };
   });
   // a move that is slower in every respect than another is never worth using
@@ -197,7 +203,7 @@ export function rotations(db, weapon, style, options = {}) {
     if (b && b.rate <= a.rate && b.cat.every((x, k) => x <= a.cat[k])) continue;
     out.push({
       main: { rate: a.rate, gauge: a.gauge, cat: a.cat, name: a.name },
-      counter: b && { count: Math.min(pace.counters, Math.floor(FIGHT_SECONDS / 2 / b.t)), seconds: b.t, mv: b.c.mv, sp: b.c.sp, cat: b.cat.map((x) => x * b.t), name: b.name },
+      counter: b && { limited: !!b.c.limited, count: Math.min(pace.counters, Math.floor(FIGHT_SECONDS / 2 / b.t)), seconds: b.t, mv: b.c.mv, sp: b.c.sp, cat: b.cat.map((x) => x * b.t), name: b.name },
       special: sp, gun: Array(16).fill(1), evades: a.evades || !!b?.evades, perfect: a.perfect || !!b?.perfect,
     });
   }
@@ -236,6 +242,9 @@ export const stylesOf = (db, weapon, sc) => [0, ...(weapon.sc && sc >= 5 && db.s
 /* The damage of one set, written out                                  */
 /* ------------------------------------------------------------------ */
 
+/** Elemental Release's uptime assumes about two specials; with fewer it is active for less of the hunt. */
+const perSpecial = (db, type) => LASTS / FIGHT_SECONDS / uptimeOf(db, '屬性攻擊強化【SP】', type);
+
 const blightCache = new WeakMap();
 const blights = (db) => { if (!blightCache.has(db)) blightCache.set(db, [blightUptimes(db, '死裡逃生'), blightUptimes(db, '轉禍為福')]); return blightCache.get(db); };
 
@@ -268,7 +277,7 @@ export function evaluate(db, context, values, rot, stance, levels) {
 
   // attack and element
   const attack = (values.atk * (1 + S.atkBase) + S.atk + S.atkPerAff * Math.max(0, values.crit)) * (1 + S.atkAll);
-  const pct = 1 + S.elePct + (noFill ? 0 : S.elePctSp) + S.elePctChg * chg / mv;
+  const pct = 1 + S.elePct + S.elePctSp * Math.min(1, specials * perSpecial(db, context.ctx.type)) + S.elePctChg * chg / mv;
   const base = context.elemental ? values.ele : 0;
   const element = base ? (base * pct + S.ele + S.eleHp * (100 + S.hp) + S.eleAtk * values.atk) * weak : 0;
 
@@ -299,7 +308,7 @@ export function packContext(db, context) {
   const { used, stances, tables, need, parts, stones, ctx } = context, out = [];
   const [re, co] = blights(db);
   out.push(used.length, stances.length, SUMS.length, uptimeOf(db, '弱點特效', ctx.type), uptimeOf(db, '力量解放', ctx.type),
-    !context.elemental ? 0 : ctx.monster ? (ctx.monster.weak[ctx.ele] ?? 0) / 100 : 1, FIGHT_SECONDS, GAUGE, ctx.specialSeconds ?? PACE.specialSeconds, context.local.get(context.reckless) ?? -1, ...re, ...co);
+    !context.elemental ? 0 : ctx.monster ? (ctx.monster.weak[ctx.ele] ?? 0) / 100 : 1, FIGHT_SECONDS, GAUGE, ctx.specialSeconds ?? PACE.specialSeconds, context.local.get(context.reckless) ?? -1, perSpecial(db, ctx.type), ...re, ...co);
   stances.forEach((s) => out.push(PLAY.indexOf(s.play)));
   used.forEach((id, i) => out.push(db.skills[id].max, stones.has(id) ? 1 : 0, need[i]));
   used.forEach((id) => stances.forEach((_, t) => {

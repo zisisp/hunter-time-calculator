@@ -124,10 +124,21 @@ test('leaving out beaten pieces does not lower the best set', () => {
   }
 });
 
+test('every weapon has a way to fight in every style it can use', () => {
+  for (const w of db.weapons) for (const style of stylesOf(db, w, 20)) {
+    const list = rotations(db, w, style);
+    assert.ok(list.length, `${w.set} ${w.type} ${style}`);
+    for (const r of list) {
+      assert.ok(r.main.rate > 0 && r.main.rate < 150 && r.special.mv > 0, `${w.set} ${w.type}: ${r.main.name}`);
+      if (/Backstep|Evade/.test(r.main.name)) assert.ok(!playable(r, { play: 'stand' }), `${r.main.name} dodges`);
+    }
+  }
+});
+
 test('one more blight never lowers the uptime of Resuscitate or Coalescence', () => {
   // the reduction and the choice of stones rely on it
   const data = packContext(db, contextOf(db.weapons[0]));
-  for (const table of [data.slice(10, 26), data.slice(26, 42)]) for (let m = 0; m < 16; m++) for (let b = 0; b < 4; b++) assert.ok(table[m | 1 << b] >= table[m]);
+  for (const table of [data.slice(11, 27), data.slice(27, 43)]) for (let m = 0; m < 16; m++) for (let b = 0; b < 4; b++) assert.ok(table[m | 1 << b] >= table[m]);
 });
 
 test('the same question gets the same answer', async () => {

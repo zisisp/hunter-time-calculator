@@ -31,6 +31,7 @@ h2 { color: #2d5a3d; font-size: 16px; margin: 22px 0 6px; }
 #choices .field { grid-column: span 2; min-width: 0; }
 #choices .field:nth-child(-n + 2) { grid-column: span 3; }
 #choices .field:nth-child(3), #choices .field:nth-child(4) { grid-column: span 1; }
+#choices .field:nth-child(5) { grid-column: span 4; }
 
 label { display: block; color: #2d5a3d; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 
@@ -64,15 +65,22 @@ button { font: inherit; cursor: pointer; }
 
 /* Answer */
 
-#result { min-height: 420px; margin-top: 20px; }
+#result { position: relative; margin-top: 20px; }
+#result[aria-busy='true'] { min-height: 420px; }
 #answer { transition: opacity 0.15s; }
 [aria-busy='true'] #answer { opacity: 0.45; }
 .status { color: #5a4a20; font-weight: 600; font-size: 14px; min-height: 22px; }
+
+/* While a new set is found, the message covers the old number, so nothing moves. */
+#result[aria-busy='true'] .status { text-align: center; }
+#result:has(#answer:not([hidden])) .status { position: absolute; z-index: 1; inset: 0 0 auto; background: #f5f3e8; border: 2px solid #8b6914; border-radius: 10px; padding: 8px; }
 
 .headline { text-align: center; background: #1a472a; color: #f5f3e8; border-radius: 10px; padding: 14px; }
 .headline .name { font-size: 16px; font-weight: 600; }
 .headline .number { font-size: 38px; line-height: 1.15; font-weight: 700; color: #ffd54f; font-variant-numeric: tabular-nums; }
 .headline .unit { font-size: 13px; }
+.assumes { min-height: 44px; margin-bottom: -12px; padding: 4px 10px; border: 0; background: none; color: #f5f3e8; font-size: 13px; text-decoration: underline; }
+.assumes:focus-visible { outline-color: #ffd54f; }
 
 .switch { display: flex; gap: 8px; margin-top: 10px; }
 .switch button {
@@ -92,7 +100,8 @@ button { font: inherit; cursor: pointer; }
 .switch button:hover { background: #fff7e0; }
 .switch button[aria-pressed='true'] { background: #2d5a3d; border-color: #2d5a3d; color: #fff; }
 
-.gear { list-style: none; margin-top: 14px; }
+.key { text-align: right; font-size: 13px; color: #6b4e1e; margin-top: 10px; }
+.gear { list-style: none; }
 .gear li {
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr) auto;
@@ -124,7 +133,6 @@ button { font: inherit; cursor: pointer; }
 /* Folded parts */
 
 details { border-top: 1px solid #cbbd8c; margin-top: 12px; }
-main > details:first-of-type { margin-top: 22px; }
 details + details { margin-top: 0; }
 summary { min-height: 48px; padding: 12px 0; color: #2d5a3d; font-weight: 700; cursor: pointer; }
 details > :last-child { margin-bottom: 14px; }
@@ -162,8 +170,9 @@ details a { color: #1a472a; }
   .card { padding: 16px 14px; }
   h1 { font-size: 21px; margin-bottom: 10px; }
   #choices { gap: 8px; }
-  #choices .field, #choices .field:nth-child(n) { grid-column: span 3; }
-  #choices .field:nth-child(3), #choices .field:nth-child(4) { grid-column: span 3; }
+  #choices { grid-template-columns: repeat(8, 1fr); }
+  #choices .field:nth-child(n) { grid-column: span 4; }
+  #choices .field:nth-child(3), #choices .field:nth-child(4) { grid-column: span 2; }
   #result { margin-top: 12px; }
   .headline { padding: 10px; }
   .headline .number { font-size: 32px; }

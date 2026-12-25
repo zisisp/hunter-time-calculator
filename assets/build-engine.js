@@ -17,9 +17,8 @@ export async function loadEngine(bytes) {
 export function createFinder(db, effects, engine) {
   let current = null, key = '';
   const contextFor = (weapon, o) => {
-    const ailments = ['poison', 'paralysis', 'sleep'].filter((a) => weapon.ammo?.some((x) => x.cat === a));
     const ctx = {
-      type: weapon.type, ele: weapon.ele, ailment: weapon.ele, ailments: [...ailments, ...(o.teamAilments ?? [])], group: !!o.group,
+      type: weapon.type, ele: weapon.ele, ailment: weapon.ele, ailments: o.teamAilments ?? [], group: !!o.group,
       monster: o.monster ? db.monsters.find((m) => m.key === o.monster) : null, armorGrade: o.armorGrade, events: !!o.events, hp: o.hp ?? 'any',
       exclude: new Set(o.exclude ?? []), excludeStones: new Set(o.excludeStones ?? []), specialSeconds: o.pace?.specialSeconds,
     };

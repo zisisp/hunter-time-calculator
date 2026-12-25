@@ -5,7 +5,8 @@
 const COUNTER = /^(perfect-evade.*|monster-attack|guard|insta-block|elemental-burst-counter|quickstep-evade)$/;
 const SKIP = new Set(['etc', 'lance-boost', 'sword-boost', 'axe-boost', 'ready-stance', 'wyvern-blade-mode', 'spiral-power']);
 const isSp = m => String(m.name ?? '').startsWith('sp-') || m.name === 'dragon-piercer';
-const beats = cmd => cmd && [].concat(cmd).includes('.') ? 2 : 1; // holding a button counts as a second beat
+// Holding a button counts as a second beat, and every further charge level as one more.
+const beats = (cmd, name) => (cmd && [].concat(cmd).includes('.') ? 2 : 1) + ({ 'charge-2': 1, 'charge-3': 2 }[name] ?? 0);
 
 function sum(hits, acc) {
   for (const [mv, , sp = 0, , n, air, , , art, chg] of hits) {
@@ -64,7 +65,7 @@ export function buildCombos(motions) {
           if (isSp(m) || [].concat(m.cmd ?? []).includes('sp')) sp = true;
           const h = m.hits ?? (m.name === 'no-name' ? null : hits[m.name]);
           if (h) sum(h, a);
-          if (m.name !== 'monster-attack' && !/^(phial-|explosion|implant)/.test(m.name)) n += beats(m.cmd);
+          if (m.name !== 'monster-attack' && !/^(phial-|explosion|implant)/.test(m.name)) n += beats(m.cmd, m.name);
           if (m.name !== 'no-name') steps.push(m.name);
         };
         r.forEach(add);
@@ -72,7 +73,7 @@ export function buildCombos(motions) {
         const c = { style, v, steps, n: Math.max(1, n), counter, ...a };
         if (sp) { if (!style) sps.push(c); } else {
           // shells and the Wyrmstake Cannon have to be reloaded before the chain can repeat
-          if (type === 'gunlance' && a.art) { c.n += beats(['h', 'sd']); steps.push('reload'); }
+          if (type === 'gunlance' && (a.art || steps.includes('wyrmstake-blast'))) { c.n += beats(['h', 'sd']); steps.push('reload'); }
           list.push(c);
         }
       }
@@ -116,6 +117,20 @@ export function buildCombos(motions) {
   chain('dual-blades', 1, null, ['demon-flurry-1', 'demon-flurry-2', 'demon-flurry-3'], 3);
   chain('dual-blades', 2, null, ['demon-flight', 'aerial-demon-flurry', 'spiral-slash'], 4);
   chain('lance', 1, null, ['shield-tackle', 'shield-charge', 'shield-charge-attack', 'charged-wide-sweep'], 6);
+  for (const c of out.lance.combos) if (c.style === 1 && c.steps.length === 5) c.n = 7; // the same chain with one more thrust
+
+  // axe boost has to be renewed: one renewal is counted for every three swings of the combo above. How long it lasts is not in the tables.
+  { const c = out['charge-blade'].combos.at(-1), renew = ['sword-charged-double-slash', 'sword-charged-double-slash', 'sword-condensed-spinning-slash'];
+    if (c.style === 2 && c.steps.at(-1) === 'axe-boost-additional-hit' && renew.every(s => M['charge-blade'][s])) { const a = zero(); renew.forEach(s => sum(M['charge-blade'][s], a)); for (const k in a) c[k] += a[k] / 3; c.n += 6 / 3; } }
+  // feral demon mode is started with the Special Gauge, so it takes the place of the usual special
+  if (M['dual-blades']['feral-demon-mode-start']) { const a = zero(); sum(M['dual-blades']['feral-demon-mode-start'], a); out['dual-blades'].sp.push({ style: 1, v: null, steps: ['feral-demon-mode-start'], n: 1, counter: false, ...a, sp: 0 }); }
+  // hunting horn: four echoes follow the special; the weakest one is counted
+  { const i = motions['hunting-horn'].findIndex(r => r.type === 'echo-sp'), l = i < 0 ? [] : motions['hunting-horn'][i + 1];
+    const mv = Math.min(...(Array.isArray(l) ? l : []).filter(m => m.hits).map(mvOf)); if (Number.isFinite(mv)) for (const c of out['hunting-horn'].sp) c.mv += 4 * mv; }
+  // insect glaive: the awakened kinsect spends its gauge, so it cannot be repeated all fight long
+  for (const c of out['insect-glaive'].combos) if (c.steps.includes('awakened-kinsect-attack-approach')) { c.counter = true; c.limited = true; }
+  // the big bangs only follow an upswing; the combos that lead into them are listed separately
+  drop('hammer', c => c.steps[0] === 'big-bang');
 
   // hammer: the spin table of the Water Strike style
   const spin = motions.hammer?.find(r => r.table)?.data;
@@ -123,7 +138,7 @@ export function buildCombos(motions) {
     const a = zero(); sum([[12, 2, 2, 1, 0, 0, 0, 0, 0, 1]], a);
     for (let i = 0; i < n; i++) sum([spin[i][0]], a);
     sum([spin[n - 1][1]], a); a.chg = a.mv;
-    out.hammer.combos.push({ style: 1, v: null, steps: ['startup', `spin ×${n}`, 'spinning-finisher'], n: n + 3, counter: false, ...a });
+    out.hammer.combos.push({ style: 1, v: null, steps: ['startup', `spin ×${n}`, 'spinning-finisher'], n: n + 5, counter: false, ...a }); // starts from the third charge level
   }
 
   // bow: which arrow is fired at each charge level belongs to the weapon, so combos are kept per arrow

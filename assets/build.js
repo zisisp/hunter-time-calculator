@@ -147,16 +147,22 @@ async function find() {
   }
 }
 
+const leftOut = () => choice.exclude.length + choice.stones.length;
+const putBack = () => el('button', { type: 'button', className: 'secondary', textContent: T().putBack, onclick: () => { choice.exclude = []; choice.stones = []; find(); } });
+
 function message(text, retry = false) {
   $('status').replaceChildren(text);
   $('status').hidden = !text;
+  if (text === T().nothing && leftOut()) $('status').append(' ', putBack());
   if (retry) $('status').append(' ', el('button', { type: 'button', className: 'secondary', textContent: T().retry, onclick: () => location.reload() }));
 }
 function finish(text, retry) {
   $('result').setAttribute('aria-busy', 'false');
   message(text, retry);
   $('answer').hidden = !!text;
-  if (text) shown = null;
+  if (!text) return;
+  shown = null;
+  if ($('rankBox').open) { drawRanking(); if (!retry) { $('rankStatus').textContent = text; $('rankStatus').hidden = false; } }
 }
 
 /* ------------------------------------------------------------------ */
@@ -175,19 +181,22 @@ function drawAnswer() {
   const out = [el('div', { className: 'headline' },
     el('p', { className: 'name', textContent: `${setName(w.set)} ${typeName(w.type)}${w.ele ? ` · ${t.elements[w.ele] ?? w.ele}` : ''}` }),
     el('p', { className: 'number', textContent: number(r.damage) }),
-    el('p', { className: 'unit', textContent: t.damage }))];
+    el('p', { className: 'unit', textContent: t.damage }),
+    el('button', { type: 'button', className: 'assumes', textContent: t.assumes(choice.armorGrade, w.sc && Object.keys(db.sc[w.sc] ?? {}).length ? choice.sc : null), onclick: () => { $('moreBox').open = true; const first = $('scField').hidden ? 'armorGrade' : 'sc'; $(first).focus({ preventScroll: true }); $('moreBox').scrollIntoView({ block: 'center' }); } }))];
 
   if (results.length > 1) out.push(el('div', { className: 'switch', role: 'group' }, ...results.map((x) => pressed(styleName(w.type, x.style), number(x.damage), x === r, () => { shown.style = x.style; drawAnswer(); }))));
-  out.push(el('div', { className: 'switch', role: 'group' }, ...['full', 'low'].map((hp) => pressed(t.health[hp], at(hp) ? number(at(hp)) : '…', hp === choice.health, () => switchHealth(hp)))));
+  // the choice of health is only worth showing if it changes the set
+  const twin = byHealth[choice.health === 'full' ? 'low' : 'full']?.find((x) => x.style === r.style);
+  if (!twin || Math.abs(twin.damage - r.damage) > 1) out.push(el('div', { className: 'switch', role: 'group' }, ...['full', 'low'].map((hp) => pressed(t.health[hp], at(hp) ? number(at(hp)) : '…', hp === choice.health, () => switchHealth(hp)))));
 
   const skill = (id) => say(db.skills[id].name);
   const skip = (name, list, value) => el('button', { type: 'button', className: 'skip', textContent: '✕', title: t.leaveOut(name), 'aria-label': t.leaveOut(name), onclick: () => { choice[list].push(value); find(); } });
+  out.push(el('p', { className: 'key', textContent: t.skipKey }));
   out.push(el('ul', { className: 'gear' }, ...r.pieces.map((p) => el('li', {},
     el('span', { className: 'part', textContent: t.parts[p.part] }),
     el('span', {}, el('span', { className: 'set', textContent: setName(p.set) }), ...p.stones.map((s) => el('div', { className: 'stone', textContent: skill(s) }))),
     skip(`${setName(p.set)} ${t.parts[p.part]}`, 'exclude', `${p.part}:${p.set}`)))));
-  const left = choice.exclude.length + choice.stones.length;
-  if (left) out.push(el('p', { className: 'left-out' }, t.left(left), el('button', { type: 'button', className: 'secondary', textContent: t.putBack, onclick: () => { choice.exclude = []; choice.stones = []; find(); } })));
+  if (leftOut()) out.push(el('p', { className: 'left-out' }, t.left(leftOut()), putBack()));
 
   const notes = [];
   if (w.partial) notes.push(t.partial);
@@ -200,18 +209,21 @@ function drawAnswer() {
 
   const line = (title, text) => el('li', {}, el('b', { textContent: title }), text);
   const kept = $('answer').querySelector('details')?.open;
-  const more = el('details', { open: !!kept }, el('summary', { textContent: settings.lang === 'ja' ? '戦い方とスキル' : 'How to play it, and skills' }),
+  const more = el('details', { open: !!kept }, el('summary', { textContent: t.how }),
     el('ul', { className: 'play' },
       el('li', {}, `${t.health[r.stance.hp]}${settings.lang === 'ja' ? '。' : ', '}${t.play[r.stance.play]}${settings.lang === 'ja' ? '。' : '.'}`),
       line(t.repeat, sayAll(r.combo, ' → ')),
-      r.counter && line(t.counterMove(r.counter.count), sayAll(r.counter.name, ' → ')),
+      r.counter && line((r.counter.limited ? t.limitedMove : t.counterMove)(r.counter.count), sayAll(r.counter.name, ' → ')),
       r.noFill ? el('li', { textContent: t.noSpecial }) : line(t.special(r.specials.toFixed(1)), sayAll(r.special, ', ')),
       ...r.bonuses.map((b, i) => line(t.bonuses(10 + i * 5), t.bonus[b])),
       el('li', { textContent: `${t.stats} ${Math.round(r.attack).toLocaleString()} · ${r.element ? `${t.element} ${Math.round(r.element).toLocaleString()} · ` : ''}${t.affinity} ${Math.round(r.affinity * 100)}%` })),
     el('ul', { className: 'skills' }, ...r.levels.slice().sort((a, b) => b[1] - a[1]).map(([s, l]) => el('li', {}, `${skill(s)} `, el('b', { textContent: Math.min(l, db.skills[s].max) })))));
   out.push(more);
+  // the controls are new ones after every change: keep the keyboard where it was
+  const controls = () => [...$('answer').querySelectorAll('button, summary')], place = controls().indexOf(document.activeElement), from = document.activeElement?.className;
   $('answer').replaceChildren(...out);
   $('answer').hidden = false;
+  if (place >= 0) (controls()[place]?.className === from ? controls()[place] : controls().find((x) => x.className === from))?.focus({ preventScroll: true });
 }
 
 /* ------------------------------------------------------------------ */
@@ -229,6 +241,7 @@ async function drawRankingFor(scope) {
   try {
     let list = await rank(weaponsOf(scope === 'type' ? choice.type : null), current, (a, b) => { $('rankStatus').textContent = T().ranking(a, b); });
     if (!current()) return;
+    if (!list.length) { $('rankStatus').textContent = T().nothing; return; }
     if (scope === 'all') list = list.filter((x, i) => list.findIndex((y) => db.weapons[y.index].type === db.weapons[x.index].type) === i);
     ranks = list;
     drawRanking();
@@ -272,11 +285,11 @@ function fillChoices() {
   const groups = new Map();
   for (const { w, index } of list) groups.set(w.ele, [...(groups.get(w.ele) ?? []), new Option(setName(w.set), index)]);
   fill('weapon', [new Option(t.best(weaponsOf(choice.type).length), 'best'), ...[...groups].map(([e, l]) => el('optgroup', { label: e ? t.elements[e] ?? e : t.none }, ...l.sort(byName)))]);
-  fill('grade', range(10, 1).map((g) => new Option(t.grade(g), g)));
-  fill('level', range(5, 1).map((l) => new Option(t.level(l), l)));
+  fill('grade', range(10, 1).map((g) => new Option(g, g)));
+  fill('level', range(5, 1).map((l) => new Option(l, l)));
   fill('sc', range(20, 0).map((l) => new Option(t.styleLevel(l), l)));
   fill('monster', [new Option(t.anyMonster, ''), ...db.monsters.map((m) => new Option(say(m.name), m.key)).sort(byName)]);
-  fill('armorGrade', range(10, 1).map((g) => new Option(t.grade(g), g)));
+  fill('armorGrade', range(10, 1).map((g) => new Option(g, g)));
   fill('counters', [0, 3, 5, 8, 12].map((n) => new Option(n, n)));
   CHECKS.forEach((id) => { $(id).checked = choice[id]; });
   const w = db.weapons[choice.weapon];
