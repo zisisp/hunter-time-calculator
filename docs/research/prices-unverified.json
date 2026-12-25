@@ -1,0 +1,1030 @@
+{
+ "gemPacks": [
+  {
+   "id": "app-eur-150",
+   "name": "150 Gems",
+   "gems": 150,
+   "bonus": 0,
+   "price": 2.49,
+   "currency": "EUR",
+   "where": "app",
+   "source": "https://apps.apple.com/ee/app/monster-hunter-now/id6445906110",
+   "asOf": null
+  },
+  {
+   "id": "app-eur-150-first",
+   "name": "300 Gems (first purchase)",
+   "gems": 150,
+   "bonus": 150,
+   "price": 2.49,
+   "currency": "EUR",
+   "where": "app",
+   "source": "https://apps.apple.com/ee/app/monster-hunter-now/id6445906110",
+   "asOf": null,
+   "note": "First purchase only (once per platform). Regular/first-purchase pairing from the Fandom shop table."
+  },
+  {
+   "id": "app-eur-400",
+   "name": "400 Gems",
+   "gems": 400,
+   "bonus": 0,
+   "price": 5.99,
+   "currency": "EUR",
+   "where": "app",
+   "source": "https://apps.apple.com/ee/app/monster-hunter-now/id6445906110",
+   "asOf": null
+  },
+  {
+   "id": "app-eur-400-first",
+   "name": "750 Gems (first purchase)",
+   "gems": 400,
+   "bonus": 350,
+   "price": 5.99,
+   "currency": "EUR",
+   "where": "app",
+   "source": "https://apps.apple.com/ee/app/monster-hunter-now/id6445906110",
+   "asOf": null,
+   "note": "First purchase only (once per platform). Regular/first-purchase pairing from the Fandom shop table."
+  },
+  {
+   "id": "app-eur-1400",
+   "name": "1,400 Gems",
+   "gems": 1400,
+   "bonus": 0,
+   "price": 17.99,
+   "currency": "EUR",
+   "where": "app",
+   "source": "https://apps.apple.com/ee/app/monster-hunter-now/id6445906110",
+   "asOf": null
+  },
+  {
+   "id": "app-eur-1400-first",
+   "name": "2,250 Gems (first purchase)",
+   "gems": 1400,
+   "bonus": 850,
+   "price": 17.99,
+   "currency": "EUR",
+   "where": "app",
+   "source": "https://apps.apple.com/ee/app/monster-hunter-now/id6445906110",
+   "asOf": null,
+   "note": "First purchase only (once per platform). Regular/first-purchase pairing from the Fandom shop table."
+  },
+  {
+   "id": "app-usd-150",
+   "name": "150 Gems",
+   "gems": 150,
+   "bonus": 0,
+   "price": 1.99,
+   "currency": "USD",
+   "where": "app",
+   "source": "https://apps.apple.com/us/app/monster-hunter-now/id6445906110",
+   "asOf": null
+  },
+  {
+   "id": "app-usd-150-first",
+   "name": "300 Gems (first purchase)",
+   "gems": 150,
+   "bonus": 150,
+   "price": 1.99,
+   "currency": "USD",
+   "where": "app",
+   "source": "https://apps.apple.com/us/app/monster-hunter-now/id6445906110",
+   "asOf": null,
+   "note": "First purchase only (once per platform). Regular/first-purchase pairing from the Fandom shop table."
+  },
+  {
+   "id": "app-usd-400",
+   "name": "400 Gems",
+   "gems": 400,
+   "bonus": 0,
+   "price": 4.99,
+   "currency": "USD",
+   "where": "app",
+   "source": "https://apps.apple.com/us/app/monster-hunter-now/id6445906110",
+   "asOf": null
+  },
+  {
+   "id": "app-usd-400-first",
+   "name": "750 Gems (first purchase)",
+   "gems": 400,
+   "bonus": 350,
+   "price": 4.99,
+   "currency": "USD",
+   "where": "app",
+   "source": "https://apps.apple.com/us/app/monster-hunter-now/id6445906110",
+   "asOf": null,
+   "note": "First purchase only (once per platform). Regular/first-purchase pairing from the Fandom shop table."
+  },
+  {
+   "id": "app-usd-1400",
+   "name": "1,400 Gems",
+   "gems": 1400,
+   "bonus": 0,
+   "price": 14.99,
+   "currency": "USD",
+   "where": "app",
+   "source": "https://apps.apple.com/us/app/monster-hunter-now/id6445906110",
+   "asOf": null
+  },
+  {
+   "id": "app-usd-1400-first",
+   "name": "2,250 Gems (first purchase)",
+   "gems": 1400,
+   "bonus": 850,
+   "price": 14.99,
+   "currency": "USD",
+   "where": "app",
+   "source": "https://apps.apple.com/us/app/monster-hunter-now/id6445906110",
+   "asOf": null,
+   "note": "First purchase only (once per platform). Regular/first-purchase pairing from the Fandom shop table."
+  },
+  {
+   "id": "app-eur-3000",
+   "name": "3,000 Gems",
+   "gems": 3000,
+   "bonus": 0,
+   "price": 35.99,
+   "currency": "EUR",
+   "where": "app",
+   "source": "https://apps.apple.com/at/app/monster-hunter-now/id6445906110",
+   "asOf": null,
+   "note": "Seen on the Austrian and Luxembourg listings."
+  },
+  {
+   "id": "app-eur-5000",
+   "name": "5,000 Gems",
+   "gems": 5000,
+   "bonus": 0,
+   "price": null,
+   "currency": "EUR",
+   "where": "app",
+   "source": null,
+   "asOf": null,
+   "note": "EUR price not found."
+  },
+  {
+   "id": "app-eur-10000",
+   "name": "10,000 Gems",
+   "gems": 10000,
+   "bonus": 0,
+   "price": null,
+   "currency": "EUR",
+   "where": "app",
+   "source": null,
+   "asOf": null,
+   "note": "EUR price not found."
+  },
+  {
+   "id": "app-usd-3000",
+   "name": "3,000 Gems",
+   "gems": 3000,
+   "bonus": 0,
+   "price": 29.99,
+   "currency": "USD",
+   "where": "app",
+   "source": "https://apps.apple.com/us/app/monster-hunter-now/id6445906110",
+   "asOf": null
+  },
+  {
+   "id": "app-usd-3000-first",
+   "name": "4,500 Gems (first purchase)",
+   "gems": 3000,
+   "bonus": 1500,
+   "price": 29.99,
+   "currency": "USD",
+   "where": "app",
+   "source": "https://monsterhunter.fandom.com/wiki/MHNow:_Shop",
+   "asOf": "2026-06",
+   "note": "First purchase only. Date is the wiki page's approximate last update."
+  },
+  {
+   "id": "app-usd-5000",
+   "name": "5,000 Gems",
+   "gems": 5000,
+   "bonus": 0,
+   "price": 49.99,
+   "currency": "USD",
+   "where": "app",
+   "source": "https://apps.apple.com/us/app/monster-hunter-now/id6445906110",
+   "asOf": null
+  },
+  {
+   "id": "app-usd-5000-first",
+   "name": "7,500 Gems (first purchase)",
+   "gems": 5000,
+   "bonus": 2500,
+   "price": 49.99,
+   "currency": "USD",
+   "where": "app",
+   "source": "https://monsterhunter.fandom.com/wiki/MHNow:_Shop",
+   "asOf": "2026-06",
+   "note": "First purchase only. Date is the wiki page's approximate last update."
+  },
+  {
+   "id": "app-usd-10000",
+   "name": "10,000 Gems",
+   "gems": 10000,
+   "bonus": 0,
+   "price": 99.99,
+   "currency": "USD",
+   "where": "app",
+   "source": "https://apps.apple.com/us/app/monster-hunter-now/id6445906110",
+   "asOf": null
+  },
+  {
+   "id": "app-usd-10000-first",
+   "name": "15,000 Gems (first purchase)",
+   "gems": 10000,
+   "bonus": 5000,
+   "price": 99.99,
+   "currency": "USD",
+   "where": "app",
+   "source": "https://monsterhunter.fandom.com/wiki/MHNow:_Shop",
+   "asOf": "2026-06",
+   "note": "First purchase only. Date is the wiki page's approximate last update."
+  },
+  {
+   "id": "web-eur-2470",
+   "name": "2,470 Gems",
+   "gems": 2470,
+   "bonus": null,
+   "price": 17.99,
+   "currency": "EUR",
+   "where": "web",
+   "source": "https://store.monsterhunternow.com/purchase/item/web.gem.2470",
+   "asOf": null,
+   "note": "Only EUR web store price found. 2,470 is the total; the split is not shown. Help center says this amount is first purchase only."
+  },
+  {
+   "id": "web-usd-4950",
+   "name": "4,950 Gems",
+   "gems": 2260,
+   "bonus": 2690,
+   "price": 29.99,
+   "currency": "USD",
+   "where": "web",
+   "source": "https://store.monsterhunternow.com/purchase/item/web.gem.4950",
+   "asOf": null,
+   "note": "Page breakdown: 2,260 base + 740 bonus + 450 web bonus + 1,500 web first-purchase bonus. First purchase only."
+  },
+  {
+   "id": "web-eur-4950",
+   "name": "4,950 Gems",
+   "gems": 4950,
+   "bonus": null,
+   "price": null,
+   "currency": "EUR",
+   "where": "web",
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2381-how-to-get-gems/",
+   "asOf": null,
+   "note": "Amount from the help center (first purchase only). EUR price not found."
+  },
+  {
+   "id": "web-eur-8250",
+   "name": "8,250 Gems",
+   "gems": 8250,
+   "bonus": null,
+   "price": null,
+   "currency": "EUR",
+   "where": "web",
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2381-how-to-get-gems/",
+   "asOf": null,
+   "note": "Amount from the help center (first purchase only). EUR price not found."
+  },
+  {
+   "id": "web-eur-16500",
+   "name": "16,500 Gems",
+   "gems": 16500,
+   "bonus": null,
+   "price": null,
+   "currency": "EUR",
+   "where": "web",
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2381-how-to-get-gems/",
+   "asOf": null,
+   "note": "Amount from the help center (first purchase only). EUR price not found."
+  },
+  {
+   "id": "web-usd-33000",
+   "name": "33,000 Gems",
+   "gems": 33000,
+   "bonus": null,
+   "price": null,
+   "currency": "USD",
+   "where": "web",
+   "source": "https://game8.co/games/Monster-Hunter-Now/archives/435437",
+   "asOf": null,
+   "note": "Amount from Game8 (old guide). No price found in any currency."
+  },
+  {
+   "id": "web-usd-4050-sep2026",
+   "name": "4,050 Gems: Bargain Gem Pack (Sep)",
+   "gems": 2260,
+   "bonus": 1790,
+   "price": 29.99,
+   "currency": "USD",
+   "where": "web",
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_gem_bargain_pack",
+   "asOf": "2026-09",
+   "note": "Page breakdown: 2,260 base + 1,040 bonus + 750 web bonus. Limited-time; probably ended."
+  },
+  {
+   "id": "web-usd-2470-ny2026",
+   "name": "NY 2026 Big Bargain Gems",
+   "gems": 2470,
+   "bonus": null,
+   "price": 14.99,
+   "currency": "USD",
+   "where": "web",
+   "source": "https://store.monsterhunternow.com/ja/purchase/item/web.bundle_jan2026_ny_gem_pack",
+   "asOf": "2026-01",
+   "note": "Total; split not shown. Ended."
+  },
+  {
+   "id": "web-usd-8250-ny2026",
+   "name": "NY 2026 Big Bargain Gems L",
+   "gems": 8250,
+   "bonus": null,
+   "price": 49.99,
+   "currency": "USD",
+   "where": "web",
+   "source": "https://store.monsterhunternow.com/ja/purchase/item/web.bundle_jan2026_ny_gem_large_pack",
+   "asOf": "2026-01",
+   "note": "Total; split not shown. Ended."
+  },
+  {
+   "id": "web-usd-16500-mar2026",
+   "name": "2.5th Anniversary Gem Premium Pack",
+   "gems": 16500,
+   "bonus": null,
+   "price": 99.99,
+   "currency": "USD",
+   "where": "web",
+   "source": "https://store.monsterhunternow.com/ja/purchase/item/web.bundle_mar2026_2_5_anniversary_gem_premium_pack",
+   "asOf": "2026-03",
+   "note": "Total; split not shown. Ended."
+  },
+  {
+   "id": "app-ny2027-2300",
+   "name": "NY 2027 Bargain Gems",
+   "gems": 2300,
+   "bonus": null,
+   "price": null,
+   "currency": null,
+   "where": "app",
+   "source": "https://monsterhunternow.com/news/holidays2026-2027",
+   "asOf": "2027-01",
+   "note": "Official amount incl. bonus. On sale 2027-01-01 to 2027-01-31 (UTC). Price not published in the announcement."
+  },
+  {
+   "id": "app-ny2027-7500",
+   "name": "NY 2027 Bargain Gems L",
+   "gems": 7500,
+   "bonus": null,
+   "price": null,
+   "currency": null,
+   "where": "app",
+   "source": "https://monsterhunternow.com/news/holidays2026-2027",
+   "asOf": "2027-01",
+   "note": "Official amount incl. bonus. On sale 2027-01-01 to 2027-01-31 (UTC). Price not published in the announcement."
+  },
+  {
+   "id": "web-ny2027-2470",
+   "name": "NY 2027 Big Bargain Gems",
+   "gems": 2470,
+   "bonus": null,
+   "price": null,
+   "currency": null,
+   "where": "web",
+   "source": "https://monsterhunternow.com/news/holidays2026-2027",
+   "asOf": "2027-01",
+   "note": "Official amount incl. bonus. On sale 2027-01-01 to 2027-01-31 (UTC). Price not published in the announcement."
+  },
+  {
+   "id": "web-ny2027-8250",
+   "name": "NY 2027 Big Bargain Gems L",
+   "gems": 8250,
+   "bonus": null,
+   "price": null,
+   "currency": null,
+   "where": "web",
+   "source": "https://monsterhunternow.com/news/holidays2026-2027",
+   "asOf": "2027-01",
+   "note": "Official amount incl. bonus. On sale 2027-01-01 to 2027-01-31 (UTC). Price not published in the announcement."
+  },
+  {
+   "id": "web-ny2027-35000",
+   "name": "NY 2027 Big Bargain Gems XL",
+   "gems": 35000,
+   "bonus": null,
+   "price": null,
+   "currency": null,
+   "where": "web",
+   "source": "https://monsterhunternow.com/news/holidays2026-2027",
+   "asOf": "2027-01",
+   "note": "Official amount incl. bonus. On sale 2027-01-01 to 2027-01-31 (UTC). Price not published in the announcement."
+  }
+ ],
+ "passes": [
+  {
+   "id": "prime-app-eur",
+   "name": "Prime Hunter Pass",
+   "price": {
+    "money": 11.99,
+    "currency": "EUR"
+   },
+   "where": "app",
+   "contents": [
+    {
+     "name": "Gems",
+     "qty": 500
+    },
+    {
+     "name": "Bonus Gems per day (30 days, claimed daily)",
+     "qty": 50
+    }
+   ],
+   "source": "https://apps.apple.com/ee/app/monster-hunter-now/id6445906110",
+   "asOf": null,
+   "note": "Price from the source; contents from the help center. Same price on the French and Austrian listings."
+  },
+  {
+   "id": "prime-app-usd",
+   "name": "Prime Hunter Pass",
+   "price": {
+    "money": 9.99,
+    "currency": "USD"
+   },
+   "where": "app",
+   "contents": [
+    {
+     "name": "Gems",
+     "qty": 500
+    },
+    {
+     "name": "Bonus Gems per day (30 days, claimed daily)",
+     "qty": 50
+    }
+   ],
+   "source": "https://apps.apple.com/us/app/monster-hunter-now/id6445906110",
+   "asOf": null,
+   "note": "Price from the source; contents from the help center."
+  },
+  {
+   "id": "prime-web-usd",
+   "name": "Prime Hunter Pass",
+   "price": {
+    "money": 9.99,
+    "currency": "USD"
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Gems",
+     "qty": 500
+    },
+    {
+     "name": "Bonus Gems per day (30 days, claimed daily)",
+     "qty": 50
+    },
+    {
+     "name": "Bonus Gems (web store)",
+     "qty": 150
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.prime_hunter_pass",
+   "asOf": null,
+   "note": "EUR web price not found."
+  },
+  {
+   "id": "extreme-app-eur",
+   "name": "Extreme Hunter Pass",
+   "price": {
+    "money": 23.99,
+    "currency": "EUR"
+   },
+   "where": "app",
+   "contents": [
+    {
+     "name": "Gems",
+     "qty": 600
+    },
+    {
+     "name": "Bonus Gems per day (30 days, claimed daily)",
+     "qty": 80
+    },
+    {
+     "name": "Storage Expansion",
+     "qty": 500
+    },
+    {
+     "name": "Loadout slots",
+     "qty": 30
+    }
+   ],
+   "source": "https://apps.apple.com/ee/app/monster-hunter-now/id6445906110",
+   "asOf": null,
+   "note": "Price from the source; contents from the help center. Belgium also 23.99; Bulgaria 20.99."
+  },
+  {
+   "id": "extreme-app-eur-bg",
+   "name": "Extreme Hunter Pass (Bulgarian storefront)",
+   "price": {
+    "money": 20.99,
+    "currency": "EUR"
+   },
+   "where": "app",
+   "contents": [
+    {
+     "name": "Gems",
+     "qty": 600
+    },
+    {
+     "name": "Bonus Gems per day (30 days, claimed daily)",
+     "qty": 80
+    },
+    {
+     "name": "Storage Expansion",
+     "qty": 500
+    },
+    {
+     "name": "Loadout slots",
+     "qty": 30
+    }
+   ],
+   "source": "https://apps.apple.com/bg/app/monster-hunter-now/id6445906110",
+   "asOf": null,
+   "note": "Seen in one search only; a repeat search did not return the page."
+  },
+  {
+   "id": "extreme-app-usd",
+   "name": "Extreme Hunter Pass",
+   "price": {
+    "money": 19.99,
+    "currency": "USD"
+   },
+   "where": "app",
+   "contents": [
+    {
+     "name": "Gems",
+     "qty": 600
+    },
+    {
+     "name": "Bonus Gems per day (30 days, claimed daily)",
+     "qty": 80
+    },
+    {
+     "name": "Storage Expansion",
+     "qty": 500
+    },
+    {
+     "name": "Loadout slots",
+     "qty": 30
+    }
+   ],
+   "source": "https://apps.apple.com/kw/app/monster-hunter-now/id6445906110",
+   "asOf": null,
+   "note": "USD price from the Kuwait listing (also Maldives, North Macedonia); not seen on the US listing."
+  },
+  {
+   "id": "extreme-web",
+   "name": "Extreme Hunter Pass",
+   "price": {
+    "money": null,
+    "currency": "EUR"
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Gems",
+     "qty": 600
+    },
+    {
+     "name": "Bonus Gems per day (30 days, claimed daily)",
+     "qty": 80
+    },
+    {
+     "name": "Storage Expansion",
+     "qty": 500
+    },
+    {
+     "name": "Loadout slots",
+     "qty": 30
+    },
+    {
+     "name": "Bonus Gems (web store)",
+     "qty": 300
+    }
+   ],
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2375-extreme-hunter-pass/",
+   "asOf": null,
+   "note": "Web store price not found in any currency."
+  },
+  {
+   "id": "prime-sub-web",
+   "name": "Prime Hunter Pass subscription (monthly extras)",
+   "price": {
+    "money": null,
+    "currency": "EUR"
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Wander Orb",
+     "qty": 1
+    },
+    {
+     "name": "Bonus Gems",
+     "qty": 100
+    }
+   ],
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2387-automatic-hunter-pass-renewal-subscription/",
+   "asOf": null,
+   "note": "Extras on top of the pass, per month. Web store only. Price not found."
+  },
+  {
+   "id": "extreme-sub-web",
+   "name": "Extreme Hunter Pass subscription (monthly extras)",
+   "price": {
+    "money": null,
+    "currency": "EUR"
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Wander Orb",
+     "qty": 2
+    },
+    {
+     "name": "Bonus Gems",
+     "qty": 200
+    }
+   ],
+   "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2387-automatic-hunter-pass-renewal-subscription/",
+   "asOf": null,
+   "note": "Extras on top of the pass, per month. Web store only. Price not found."
+  },
+  {
+   "id": "season-pass-premium-s5",
+   "name": "Season Pass Premium Plan (Season 5)",
+   "price": {
+    "gems": 2000
+   },
+   "where": "app",
+   "contents": [],
+   "source": "https://gamewith.jp/monsterhunternow/article/show/413978",
+   "asOf": "2025-03",
+   "note": "Latest season with a stated price. Season 1 was 1,000; Seasons 2 and 3 were 2,000."
+  },
+  {
+   "id": "season-pass-premium-s12",
+   "name": "Season Pass Premium Plan (Season 12, current)",
+   "price": {
+    "gems": null
+   },
+   "where": "app",
+   "contents": [
+    {
+     "name": "Item Box Expansion",
+     "qty": null
+    },
+    {
+     "name": "Special Carving Knife",
+     "qty": null
+    },
+    {
+     "name": "Weapon Refining Parts",
+     "qty": null
+    },
+    {
+     "name": "Armor Refining Parts",
+     "qty": null
+    }
+   ],
+   "source": "https://monsterhunternow.com/en/news/season12release",
+   "asOf": "2026-12-17",
+   "note": "On sale since 2026-12-17. Gem price and quantities not stated in the official posts."
+  },
+  {
+   "id": "winter-pass-2026-2027-premium",
+   "name": "Winter 2026-2027 Pass Premium Plan",
+   "price": {
+    "gems": null
+   },
+   "where": "app",
+   "contents": [],
+   "source": "https://monsterhunternow.com/news/holidays2026-2027",
+   "asOf": "2026-12-23",
+   "note": "Price not stated in the announcement."
+  },
+  {
+   "id": "starter-app-eur",
+   "name": "Starter bundle pack",
+   "price": {
+    "money": 7.99,
+    "currency": "EUR"
+   },
+   "where": "app",
+   "contents": [
+    {
+     "name": "Gems",
+     "qty": 1000
+    },
+    {
+     "name": "Paintball",
+     "qty": 3
+    },
+    {
+     "name": "Wander Droplet",
+     "qty": 2
+    },
+    {
+     "name": "Potion",
+     "qty": 3
+    }
+   ],
+   "source": "https://apps.apple.com/ee/app/monster-hunter-now/id6445906110",
+   "asOf": null,
+   "note": "One-time. Contents from Gameranx (launch period, listed there at USD 6.99): https://gameranx.com/features/id/477751/article/monster-hunter-now-gems-zenny-guide/"
+  },
+  {
+   "id": "item-box-app-eur",
+   "name": "Item Box Expansion",
+   "price": {
+    "money": 2.49,
+    "currency": "EUR"
+   },
+   "where": "app",
+   "contents": [
+    {
+     "name": "Item Box slots",
+     "qty": 500
+    }
+   ],
+   "source": "https://apps.apple.com/ee/app/monster-hunter-now/id6445906110",
+   "asOf": null,
+   "note": "Slot count from the Fandom shop page (500 for USD 1.99)."
+  },
+  {
+   "id": "item-box-5000-web-usd",
+   "name": "Item Box Expansion x5000",
+   "price": {
+    "money": 19.99,
+    "currency": "USD"
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Item Box slots",
+     "qty": 5000
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_mar2025_material_box_capacity_pack",
+   "asOf": "2025-03"
+  },
+  {
+   "id": "booster-web-usd",
+   "name": "Booster Pack",
+   "price": {
+    "money": 14.99,
+    "currency": "USD"
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Bonus Gems",
+     "qty": 1500
+    },
+    {
+     "name": "Potion",
+     "qty": 20
+    },
+    {
+     "name": "Wander Droplet",
+     "qty": 5
+    },
+    {
+     "name": "Paintball",
+     "qty": 5
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_starter_2",
+   "asOf": null,
+   "note": "One-time, web store exclusive."
+  },
+  {
+   "id": "hunt-support-sep2026",
+   "name": "Premium Hunt Support Pack (Sep)",
+   "price": {
+    "money": 14.99,
+    "currency": "USD"
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Bonus Gems",
+     "qty": 1400
+    },
+    {
+     "name": "Wander Powder",
+     "qty": 4
+    },
+    {
+     "name": "Potion",
+     "qty": 3
+    },
+    {
+     "name": "Ultra Hunting Ticket",
+     "qty": 2
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_hunt_support_premium_pack",
+   "asOf": "2026-09"
+  },
+  {
+   "id": "hunt-support-xl-sep2026",
+   "name": "Premium Hunt Support Pack XL (Sep)",
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Bonus Gems",
+     "qty": 5500
+    },
+    {
+     "name": "Potion",
+     "qty": 20
+    },
+    {
+     "name": "Wander Powder",
+     "qty": 10
+    },
+    {
+     "name": "Ultra Hunting Ticket",
+     "qty": 8
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_hunt_support_large_premium_pack",
+   "asOf": "2026-09"
+  },
+  {
+   "id": "zenny-sep2026",
+   "name": "Zenny Premium Pack",
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Bonus Gems",
+     "qty": 5500
+    },
+    {
+     "name": "Zenny",
+     "qty": 150000
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_zenny_premium_pack",
+   "asOf": "2026-09"
+  },
+  {
+   "id": "potion-sep2026",
+   "name": "Potion x20 Premium Pack",
+   "price": {
+    "money": 14.99,
+    "currency": "USD"
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Bonus Gems",
+     "qty": 1400
+    },
+    {
+     "name": "Potion",
+     "qty": 20
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_potion_premium_pack",
+   "asOf": "2026-09"
+  },
+  {
+   "id": "weapon-refining-sep2026",
+   "name": "Weapon Refining Parts x10 Pack",
+   "price": {
+    "money": 14.99,
+    "currency": "USD"
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Weapon Refining Parts",
+     "qty": 10
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_weapon_refining_premium_pack",
+   "asOf": "2026-09"
+  },
+  {
+   "id": "armor-refining-sep2026",
+   "name": "Armor Refining Parts x10 Pack",
+   "price": {
+    "money": 14.99,
+    "currency": "USD"
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Armor Refining Parts",
+     "qty": 10
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_armor_refining_premium_pack",
+   "asOf": "2026-09"
+  },
+  {
+   "id": "insta-smelt-sep2026",
+   "name": "Insta-Smelt Solution x50 Premium Pack",
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Bonus Gems",
+     "qty": 5500
+    },
+    {
+     "name": "Insta-Smelt Solution",
+     "qty": 50
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_sep2026_driftsmelting_premium_pack",
+   "asOf": "2026-09"
+  },
+  {
+   "id": "summer-hunters-2-aug2026",
+   "name": "Premium Summer of Hunters II Pack",
+   "price": {
+    "money": 49.99,
+    "currency": "USD"
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Bonus Gems",
+     "qty": 5500
+    },
+    {
+     "name": "Potion",
+     "qty": 40
+    },
+    {
+     "name": "Paintball",
+     "qty": 6
+    }
+   ],
+   "source": "https://store.monsterhunternow.com/purchase/item/web.bundle_aug2026_summer_of_hunters_2half_support_premium_pack",
+   "asOf": "2026-08"
+  },
+  {
+   "id": "ny2027-gem-outfit",
+   "name": "NY 2027 Gem/Outfit Pack",
+   "price": {
+    "money": null,
+    "currency": null
+   },
+   "where": "web",
+   "contents": [
+    {
+     "name": "Gems (incl. bonus)",
+     "qty": 3300
+    },
+    {
+     "name": "NY Greetings B layered equipment part",
+     "qty": 4
+    }
+   ],
+   "source": "https://monsterhunternow.com/news/holidays2026-2027",
+   "asOf": "2027-01",
+   "note": "On sale 2027-01-01 to 2027-01-31 (UTC). Price not in the announcement. Cannot be bought if the outfit is already owned."
+  }
+ ],
+ "notes": [
+  "HOW THIS WAS READ: no page was opened directly. niantic.helpshift.com and apps.apple.com are outside this session's allowed network hosts, so every number comes from a web search tool's summary or excerpt of the source page. Check against the live page before publishing.",
+  "total gems in a pack = gems + bonus. bonus null means the split is unknown and gems already holds the full total.",
+  "asOf null means the source showed no usable date. App Store listings only expose the game's 2023 launch date, not when the prices were captured. For web store bundles asOf is the month in the item's URL, not a capture date; 2026-08/09 bundles have probably ended.",
+  "No Greek App Store or Greek web store listing was found. EUR app prices are from the Estonian, French, Austrian, Belgian and Luxembourg storefronts and may differ in Greece (the Extreme Hunter Pass is 23.99 in Estonia and Belgium, 20.99 in Bulgaria).",
+  "Google Play: the search returned no in-app price list, so 'app' means Apple App Store here.",
+  "Official help center table, prices in Japan, first purchase only (web / in-game gems): JPY 2100 = 2470 / 2250; JPY 4200 = 4950 / 4500; JPY 7000 = 8250 / 7500; JPY 14000 = 16500 / 15000. Source: https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2381-how-to-get-gems/",
+  "DISAGREEMENT: the help center says regular web store gems are about 10% more than in-game, but also says amounts after the first purchase are the same on both platforms. The store page for 4,950 Gems shows a separate 450 web bonus on top of the first-purchase bonus, which supports the 10%.",
+  "DISAGREEMENT: Season Pass Premium Plan is 1,000 gems (Season 1) then 2,000 (Seasons 2, 3 and 5) per GameWith, mhw-blog and NamuWiki; Sportskeeda says 1,000 to 1,500. No source gives a price for Seasons 6 to 12.",
+  "DISAGREEMENT: one US App Store snapshot lists 2,200 Gems at USD 14.99 where others list 2,250.",
+  "Also sold, price not found: web store premium quests, Express Pass, Comeback Pass, Special Field Hunt Ticket, event pass premium plans, Season 12 Superhero Pack. The 3rd anniversary event (2026-09) discounted a premium quest to 980 gems from 2,500: https://monsterhunternow.com/en/news/3rd-anniversary",
+  "In-game gem prices of common items, useful for valuing bundles: Potion 60, Paintball 180 (5 for 900), Wander Orb 480, Wander Droplet 280, Hunt-a-thon Ticket 150. Sources: https://monsterhunter.fandom.com/wiki/MHNow:_Shop and https://game8.co/games/Monster-Hunter-Now/archives/435437 (the Game8 guides are 2.5 to 3 years old)."
+ ]
+}

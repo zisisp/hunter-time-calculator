@@ -1,0 +1,7 @@
+{
+  "name": "mhn-db-tools",
+  "private": true,
+  "type": "module",
+  "scripts": { "update": "node update-db.mjs", "test": "node --test" },
+  "dependencies": { "acorn": "8.14.0" }
+}

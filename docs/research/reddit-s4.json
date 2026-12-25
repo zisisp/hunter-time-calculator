@@ -1,0 +1,10 @@
+{"source":"https://www.reddit.com/r/MHNowGame/comments/1hi2dh2/s4_season_pass_value_breakdown/","asOf":"2024-12","givenBy":"pasted by the user",
+"gemPacks":[
+{"id":"s4-hunters-pass","name":"Prime Hunter's Pass (500 now + 50 a day for 30 days)","gems":2000,"bonus":0,"price":10,"currency":"USD","where":"app"},
+{"id":"s4-hunters-pass-web","name":"Prime Hunter's Pass, web store","gems":2000,"bonus":150,"price":10,"currency":"USD","where":"web"},
+{"id":"s4-once-web","name":"1-time gem deal","gems":2470,"bonus":0,"price":15,"currency":"USD","where":"web"},
+{"id":"s4-once-app","name":"1-time gem deal","gems":2250,"bonus":0,"price":15,"currency":"USD","where":"app"},
+{"id":"s4-reg-web","name":"Regular gem pack","gems":3300,"bonus":0,"price":30,"currency":"USD","where":"web"},
+{"id":"s4-reg-app","name":"Regular gem pack","gems":3000,"bonus":0,"price":30,"currency":"USD","where":"app"}],
+"items":{"carving-knife":300,"hat-ticket":150,"driftsmelt-solution":60,"wander-droplet":280,"paintball":180,"premium-steak":150,"weapon-refining-part":150,"armor-refining-part":150,"zenny":0.198},
+"s4pass":{"gems":2000,"contents":{"carving-knife":8,"hat-ticket":8,"driftsmelt-solution":8,"wander-droplet":8,"paintball":8,"premium-steak":8,"weapon-refining-part":20,"armor-refining-part":20,"zenny":105000,"wyvern-gem-shard":8,"layered-gear":13,"monster-bone-plus":280,"earth-crystal":240,"carpenter-bug":240,"monster-bone-m":280,"monster-bone-l":160,"machalite-ore":280,"dragonite-ore":120,"wingdrake-hide":420,"sharp-claw":420}}}
