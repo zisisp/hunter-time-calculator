@@ -1,0 +1,57 @@
+# Reads the web store every day and publishes the offers. No AI is involved.
+# Anything the script is not sure about (exit code 1 or 2) or a failing test ends the run before the commit,
+# so the site keeps its last good prices. Later in the morning an agent sees that today's update is missing
+# and repairs the script: .claude/skills/update-offers/SKILL.md
+name: Update offers
+
+on:
+  schedule:
+    - cron: '17 2 * * *' # UTC. Offers start and end at 00:00 UTC; the agent looks at 07:38 Athens time.
+  workflow_dispatch:
+  pull_request: # Reads the live store without publishing, to show that a change to the script works.
+    paths: ['.github/workflows/update-offers.yml', 'tools/*offers*', 'data/item-values.json']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-offers-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+
+jobs:
+  try:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: node tools/update-offers.mjs --dry-run
+      - run: node --test tools/*.test.mjs
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: node tools/update-offers.mjs
+      - run: node --test tools/*.test.mjs
+      - name: Publish
+        id: publish
+        run: |
+          git add data/offers.json
+          if [ -f data/offers.previous.json ]; then git add data/offers.previous.json; fi
+          if git diff --cached --quiet; then echo 'Already up to date.'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Update store offers, $(date -u +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo 'pushed=true' >> "$GITHUB_OUTPUT"
+      - name: Rebuild GitHub Pages # A push made with the workflow's own token does not start one.
+        if: steps.publish.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

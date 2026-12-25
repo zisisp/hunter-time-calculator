@@ -124,5 +124,6 @@ The larger gem amounts of the regular packs (2,470, 4,950, 8,250, 16,500) are fo
 Suggested shape:
 
 - `tools/update-offers.mjs` (written; `--dry-run` shows the changes, `--accept-large-changes` overrides the checks for mass changes, exit code 2 means "written, but read the Check: lines"): reads the store, writes `data/offers.json`, and first moves the old content to `data/offers.previous.json`, but only when something changed. It must stop with a clear message and leave the files alone when the structure is not recognised, a price is missing or zero, there are fewer than about 10 offers for sale, or most prices changed at once.
-- `.claude/skills/update-offers/SKILL.md` (written): the daily agent's instructions, from running the script to the pull request, with what to do for each way it can fail. `store-text.cjs` beside it prints what a visitor sees on the store page, for comparing prices.
-- A daily scheduled task starts a fresh session with those instructions. It lives in the user's Claude project, not in this repository, and must stay off until the script is on `main`.
+- `.github/workflows/update-offers.yml` runs the script every night without AI and pushes new prices straight to `main`. The user chose this over a daily pull request. Any exit code but 0, or a failing test, publishes nothing.
+- `.claude/skills/update-offers/SKILL.md`: the agent's instructions. Every morning it only looks whether `checked` is today. If not, it runs the script, repairs it with the smallest change, compares prices with the visible page (`store-text.cjs` beside it) and publishes.
+- The daily scheduled task that starts the agent lives in the user's Claude project, not in this repository.
