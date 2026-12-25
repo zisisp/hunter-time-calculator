@@ -30,6 +30,6 @@ Read first: `docs/HANDOFF.md` (goals, page notes, and what must be labelled as a
 
 ## Working with the others
 
-`backend-architect` owns the data files and their shape: agree on a change there before relying on it. `algorithm-engineer` owns the engine: agree on the messages to and from the worker (input, progress, result, error, cancel) before either side is written. The weapon experts can tell you which choices a player really makes for a weapon.
+`backend-architect` owns the data files and their shape: agree on a change there before relying on it. `algorithm-engineer` owns the engine: agree on the messages to and from the worker (input, progress, result, error, cancel) before either side is written. `ux-marketing-reviewer` reviews every page before it is called finished: make its must-fixes, or say why not. The weapon experts can tell you which choices a player really makes for a weapon.
 
 Page copy, code and comments are in English. When you review, lead with what breaks for the player, with file and line. When a request would make the page worse, say so and offer the better design.
