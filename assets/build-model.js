@@ -96,7 +96,7 @@ export function levelsAt(skills, grade, sc = 0) {
 /* ------------------------------------------------------------------ */
 
 /**
- * @param ctx {type, ele, ailment, monster, group, ailments[], armorGrade, events, exclude:Set("part:set"), excludeStones:Set(skill id), hp}
+ * @param ctx {type, ele, ailment, monster, group, ailments[], armorGrade, events, exclude:Set("part:set"), excludeStones:Set(skill id), hp, keepAll: keep pieces that others beat, for the tests}
  */
 export function buildContext(db, effects, ctx) {
   const guards = uptimeOf(db, '屹立不倒', ctx.type) > 0;
@@ -106,8 +106,10 @@ export function buildContext(db, effects, ctx) {
   const used = db.skills.map((s, i) => i).filter((i) => tables[i].some(Boolean));
   const local = new Map(used.map((id, i) => [id, i]));
   const need = used.map((id) => { const n = effects.skills[db.skills[id].key].find((e) => e.need)?.need; return n ? local.get(db.skills.findIndex((s) => s.key === n)) ?? -2 : -1; });
-  // more of these is not always better, so they never count towards one piece beating another
-  const mixed = new Set(used.filter((id) => ['蠻力', '凶會心', '滅盡龍的渴望', '果敢'].includes(db.skills[id].key)));
+  // More of these is not always better, so they never count towards one piece beating another: affinity
+  // works against Critical Ferocity, and a special can be slower than the combo it replaces.
+  const twoSided = new Set(['aff', 'affWeak', 'affLate', 'lateUp', 'fill', 'fillLate', 'noSpFill'].map((k) => SUM[k]));
+  const mixed = new Set(used.filter((id) => id === reckless || tables[id].some((rows) => rows?.some(([sum, v]) => twoSided.has(sum) || v.some((x, l) => x < (v[l - 1] ?? 0))))));
 
   const stones = new Map();
   for (const d of db.driftstones) if (ctx.events || !d.event) for (const s of d.skills) if (local.has(s) && !ctx.excludeStones?.has(s)) stones.set(s, [...(stones.get(s) ?? []), d.name]);
@@ -126,7 +128,7 @@ export function buildContext(db, effects, ctx) {
       for (const [id, lv] of lb) { const miss = lv - (la.get(id) ?? 0); if (miss > 0) { if (!stones.has(id)) return false; spare -= miss; } }
       return spare >= 0;
     };
-    return all.filter((b, i) => !all.some((a, j) => i !== j && beats(a, b) && (!beats(b, a) || j < i)));
+    return ctx.keepAll ? all : all.filter((b, i) => !all.some((a, j) => i !== j && beats(a, b) && (!beats(b, a) || j < i)));
   });
   return { ctx, stances, used, local, need, tables, parts, stones, reckless, elemental: DAMAGE_ELEMENTS.includes(ctx.ele) };
 }

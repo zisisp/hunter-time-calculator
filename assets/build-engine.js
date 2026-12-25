@@ -3,10 +3,12 @@ import { buildContext, packContext, packWeapon, unpack, weaponValues, rotations,
 
 export async function loadEngine(bytes) {
   const { instance } = await WebAssembly.instantiate(bytes, {});
-  const { memory, input, context, best } = instance.exports;
+  const { memory, input, context, best, score } = instance.exports;
   const write = (data) => { const at = input(data.length); new Float64Array(memory.buffer, at, data.length).set(data); return at; };
   return {
     context(data) { write(data); context(); },
+    /** Damage of one set: a weapon from packWeapon, then stance, values, rotation, number of skills, and skill and level of each. For the tests. */
+    score(data) { write(data); return score(); },
     best(data, effort) { const at = write(data), n = best(effort); return n ? new Float64Array(memory.buffer, at, n).slice() : null; },
   };
 }
@@ -27,7 +29,14 @@ export function createFinder(db, effects, engine) {
   };
   return {
     contextFor,
-    /** The best set for each requested style: [{style, damage, stance, values, rotation, pieces, levels}] */
+    /**
+     * The best set found for each requested style: [{style, damage, stance, values, rotation, pieces, levels, ...}].
+     * effort 0 is for ranking: fast, and quicker still when weapons of one type and element follow each other,
+     * because each starts from the sets of those before it. effort 1 is for one weapon; its answer does not
+     * depend on what was asked before.
+     * gap: 0 = proven best, a fraction = proven to be within that, null = not proven. The search proves nothing,
+     * so it is always null; `hits` of `runs` independent runs ended at this damage, which is evidence only.
+     */
     find(index, o, effort) {
       const weapon = db.weapons[index], sc = weapon.sc ? o.sc : 0;
       if (!(weapon.atk[(o.grade - 1) * 5 + o.level - 1] > 0)) return [];
@@ -38,7 +47,7 @@ export function createFinder(db, effects, engine) {
         const rots = rotations(db, weapon, style, o.pace).filter((r) => context.stances.some((s) => playable(r, s)));
         if (!rots.length) return null;
         const r = engine.best(packWeapon(context, own, values, rots), effort);
-        return r && { weapon: index, style, context, weaponLevels: own, ...unpack(db, context, values, rots, r, own) };
+        return r && { weapon: index, style, context, weaponLevels: own, gap: null, hits: r[10 + r[9]], runs: r[11 + r[9]], ...unpack(db, context, values, rots, r, own) };
       }).filter(Boolean);
     },
   };
