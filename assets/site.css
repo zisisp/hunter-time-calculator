@@ -157,6 +157,10 @@
     font-size: 13px;
   }
 
+  .community p {
+    flex-basis: 100%;
+  }
+
   .community a {
     gap: 4px;
   }
