@@ -231,6 +231,7 @@ function initPage() {
   const money = (amount) => new Intl.NumberFormat('en', { style: 'currency', currency: settings.currency }).format(amount);
   const localPrice = (usd) => priceIn(settings.currency, usd, prices.tiers);
   const priceText = (price) => (price ? `${price.estimated ? '≈' : ''}${money(price.amount)}` : t('notValued'));
+  const currencyName = () => (settings.lang === 'ja' ? { EUR: 'ユーロ', JPY: '円' }[settings.currency] : settings.currency);
   const unitText = () => (settings.currency === 'JPY' ? '¥100' : money(1).replace(/[\d.,]/g, ''));
 
   /** Only web addresses become links. */
@@ -259,8 +260,8 @@ function initPage() {
     }));
   }
 
-  const worth = (gems, rate, isMinimum = false) => (gems === null ? '–' : `${isMinimum ? t('atLeast') : ''}${money(gems * rate.perGem)}`);
-  const gemText = (gems, isMinimum = false) => (gems === null ? '–' : `${isMinimum ? t('atLeast') : ''}${number(gems, 1)}`);
+  const worth = (gems, rate, isMinimum = false) => (gems === null ? '–' : `${money(gems * rate.perGem)}${isMinimum ? '+' : ''}`);
+  const gemText = (gems, isMinimum = false) => (gems === null ? '–' : `${number(gems, 1)}${isMinimum ? '+' : ''}`);
 
   function contentsTable(sum) {
     const quantity = (qty) => (qty === null ? '–' : number(qty));
@@ -277,10 +278,11 @@ function initPage() {
     const isOpen = open.has(offer.id);
     const detailsId = `contents-${offer.id}`;
     const button = el('button', { type: 'button', className: 'open', id: `open-${offer.id}`, 'aria-expanded': String(isOpen), 'aria-controls': detailsId },
-      el('span', {}, nameOf(offer), offer.to ? el('span', { className: 'small' }, t('until', { date: endOf(offer.to) })) : null));
+      el('span', {}, nameOf(offer), offer.to ? el('span', { className: 'small' }, t('until', { date: endOf(offer.to) })) : null,
+        offer.limit > 1 ? el('span', { className: 'small' }, limitText(offer)) : null));
     const details = el('tr', { className: 'details', id: detailsId, hidden: !isOpen },
       el('td', { colSpan: 6 }, contentsTable(sum),
-        el('p', {}, [limitText(offer), offer.dailyGems ? t('dailyOffer', { gems: number(offer.dailyGems) }) : ''].filter(Boolean).join(' '))));
+        el('p', {}, [limitText(offer), offer.dailyGems ? t('dailyOffer', { gems: number(offer.dailyGems) }) : ''].filter(Boolean).join(settings.lang === 'ja' ? '' : ' '))));
     button.addEventListener('click', () => {
       const show = details.hidden;
       details.hidden = !show;
@@ -288,7 +290,7 @@ function initPage() {
       if (show) open.add(offer.id); else open.delete(offer.id);
     });
     return [
-      row([button, priceText(price), [gemText(sum.gems, sum.isMinimum), 'wide'], worth(sum.gems, rates.low), worth(sum.gems, rates.high), verdictCell(verdict)]),
+      row([button, priceText(price), [gemText(sum.gems, sum.isMinimum), 'wide'], worth(sum.gems, rates.low, sum.isMinimum), worth(sum.gems, rates.high, sum.isMinimum), verdictCell(verdict)]),
       details,
     ];
   }
@@ -311,11 +313,12 @@ function initPage() {
     const nodes = [table(isStale ? t('offersOn', { date: data.checked }) : t('offers'),
       [t('offer'), t('price'), [t('gems'), 'wide'], t('low'), t('high'), t('worth')],
       valued.flatMap(offerRows),
-      [rateNote(), shop === 'app' ? t('appOffers') : '']),
+      [rateNote(),
+        settings.currency === 'USD' ? '' : t('localPrices', { currency: currencyName() }), shop === 'app' ? t('appOffers') : '']),
     details('explain', t('explain'), el('p', {}, t('verdicts')), el('p', {}, t('minimum')))];
     if (rest.length) {
       nodes.push(details('rest', t('withoutValue', { count: rest.length }), table(null, [t('offer'), t('price'), t('contents')], rest.map((e) => {
-        const contents = e.offer.contents.map((c) => `${itemName(c.item)} × ${number(c.qty ?? 0)}`).join(', ');
+        const contents = e.offer.contents.map((c) => `${itemName(c.item)} × ${number(c.qty ?? 0)}`).join(settings.lang === 'ja' ? '、' : ', ');
         return row([nameOf(e.offer), priceText(e.price), contents]);
       }))));
     }
@@ -326,15 +329,18 @@ function initPage() {
     const unit = moneyUnit(settings.currency);
     const packs = gemPacksIn(shop, data, prices).map((p) => ({ ...p, price: localPrice(p.usd) }))
       .map((p) => ({ ...p, per: (p.gems / p.price.amount) * unit })).sort((a, b) => b.per - a.per);
-    return table(t('packs'), [t('pack'), t('gems'), t('price'), t('perMoney', { unit: unitText() })],
+    return details('packs', t('packs'), table(null, [t('pack'), t('gems'), t('price'), t('perMoney', { unit: unitText() })],
       packs.map((p) => row([`${nameOf(p)}${p.first ? '*' : ''}${p.daily ? '**' : ''}`, number(p.gems), priceText(p.price), number(p.per, unit === 1 ? 0 : 1)])),
-      [t('first'), t('daily')]);
+      [t('first'), t('daily')]));
   }
 
   function extrasTable() {
-    const rows = webExtras(data, prices).map((p) => row([nameOf(p), priceText(localPrice(p.usd)), number(p.appGems), number(p.gems),
+    const extras = webExtras(data, prices);
+    if (!extras.length) return '';
+    const percent = Math.max(...extras.map((p) => Math.floor((p.extra / p.appGems) * 100)));
+    const rows = extras.map((p) => row([nameOf(p), priceText(localPrice(p.usd)), number(p.appGems), number(p.gems),
       [`+${number(p.extra)} (+${number((p.extra / p.appGems) * 100, 1)}%)`, 'yes']]));
-    return table(t('extra'), [t('item'), t('price'), t('appGems'), t('webGems'), t('extraGems')], rows, [t('extraNote'), t('extraOnly')]);
+    return details('extra', t('extra', { percent }), table(null, [t('item'), t('price'), t('appGems'), t('webGems'), t('extraGems')], rows, [t('extraNote'), t('extraOnly')]));
   }
 
   /** A folded section that stays open or closed when the tables are drawn again. */
@@ -383,7 +389,7 @@ function initPage() {
 
   function ownOffer() {
     const body = el('tbody');
-    const options = () => [new Option(t('chooseItem'), ''), ...data.items.map((i) => new Option(nameOf(i), i.id))];
+    const options = () => [new Option(t('chooseItem'), ''), ...data.items.filter((i) => valueOf(i.id) !== null).map((i) => new Option(nameOf(i), i.id))];
 
     const addRow = (entry) => {
       const select = el('select', { 'aria-label': t('item') }, ...options());
@@ -452,11 +458,11 @@ function initPage() {
     const isStale = age > STALE_DAYS;
     $('tables').replaceChildren(
       ...(isStale ? [el('p', { className: 'notice' }, t('stale', { days: age }))] : []),
-      ...offersTable(isStale), packsTable(), extrasTable());
+      ...offersTable(isStale), extrasTable(), packsTable());
   }
 
   function drawFooter() {
-    const converted = settings.currency === 'USD' ? t('usd') : t('converted', { currency: settings.currency });
+    const converted = settings.currency === 'USD' ? t('usd') : t('converted', { currency: currencyName() });
     const helpPages = [...new Set(data.items.filter((i) => i.gemsPerUnit !== null).map((i) => i.source))].filter((s) => /^https/.test(s));
     const sources = [
       link(data.offers[0]?.source ?? '', t('webStore')),
@@ -464,11 +470,14 @@ function initPage() {
       ...prices.sources.map((s) => link(s.url, nameOf(s))),
     ];
     $('footer').replaceChildren(
-      el('p', {}, `${t('checked', { date: data.checked })} ${converted}`),
+      el('p', {}, [t('checked', { date: data.checked }), converted].join(settings.lang === 'ja' ? '' : ' ')),
       details('sources', t('sources'), el('ul', {}, ...sources.map((s) => el('li', {}, s)))));
   }
 
+  let drawnCurrency = settings.currency;
   function draw() {
+    if (drawnCurrency !== settings.currency && own.unit === 'money') own.price = '';   // it was typed in the old currency
+    drawnCurrency = settings.currency;
     drawTables();
     $('tools').replaceChildren(ownOffer(), itemValues());
     drawOwnResult();
@@ -484,6 +493,7 @@ function initPage() {
   function showFailure() {
     $('loading').className = 'notice';
     $('loading').textContent = t('failed');
+    $('footer').hidden = true;
   }
 
   Promise.all([read('data/offers.json'), read('data/shop-prices.json')]).then(([offers, shopPrices]) => {

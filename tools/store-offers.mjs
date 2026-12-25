@@ -137,7 +137,7 @@ export function readJapaneseNames(nextData) {
   if (!texts || !Array.isArray(categories)) stop('the Japanese page has no Japanese texts');
   const names = {};
   const add = (id, key) => {
-    const name = lookUpText(texts, key)?.trim();
+    const name = lookUpText(texts, key)?.replace(/\s+/g, ' ').replace(/ (?=[:：])/g, '').trim();   // the store has stray spaces
     if (name) names[id] = name;
   };
   for (const item of categories.flatMap((c) => c.items ?? [])) {

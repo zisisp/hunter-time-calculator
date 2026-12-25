@@ -51,6 +51,20 @@ table {
   margin-bottom: 20px;
 }
 
+tr.details td + td {
+  white-space: nowrap;
+}
+
+tr.details table td:first-child,
+tr.details table th:first-child {
+  overflow-wrap: normal;
+}
+
+:lang(ja) thead th,
+:lang(ja) td:is(.yes, .depends, .no) {
+  word-break: keep-all;
+}
+
 tr.details .block {
   margin-bottom: 8px;
 }
@@ -157,6 +171,7 @@ button.open:hover {
 }
 
 tr.details > td {
+  overflow-wrap: normal;
   background: #f3f3f3;
   padding: 10px;
   text-align: left;
