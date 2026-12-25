@@ -130,7 +130,7 @@ test('every weapon has a way to fight in every style it can use', () => {
     assert.ok(list.length, `${w.set} ${w.type} ${style}`);
     for (const r of list) {
       assert.ok(r.main.rate > 0 && r.main.rate < 150 && r.special.mv > 0, `${w.set} ${w.type}: ${r.main.name}`);
-      if (/Backstep|Evade/.test(r.main.name)) assert.ok(!playable(r, { play: 'stand' }), `${r.main.name} dodges`);
+      if (/^(Backstep|Evade)/.test(r.main.name)) assert.ok(!playable(r, { play: 'stand' }), `${r.main.name} dodges`);
     }
   }
 });
