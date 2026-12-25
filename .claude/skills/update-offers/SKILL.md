@@ -21,7 +21,7 @@ Background: `docs/HANDOFF.md`, sections B and C. If `.claude/agents/backend-arch
 1. `git fetch origin main`. If `origin/main` has no `tools/update-offers.mjs`, stop: the offers page is not merged yet.
 2. Look for an open pull request from the branch `claude/daily-offers`.
    - None: `git checkout -B claude/daily-offers origin/main`.
-   - One: check out `origin/claude/daily-offers`, merge `origin/main` into it (for a conflict in the two offer files take main's), then put main's version of both files back: `git checkout origin/main -- data/offers.json`, and the same for `data/offers.previous.json` if main has it; otherwise delete it. The comparison is then always with what the site shows now, and script repairs waiting in the pull request are kept.
+   - One: `git fetch origin claude/daily-offers`, then `git checkout -B claude/daily-offers origin/claude/daily-offers`. Merge `origin/main` into it (for a conflict in the two offer files take main's), then put main's version of both files back: `git checkout origin/main -- data/offers.json`, and the same for `data/offers.previous.json` if main has it; otherwise delete it. The comparison is then always with what the site shows now, and script repairs waiting in the pull request are kept.
 
 ## 2. Run
 
@@ -31,7 +31,7 @@ cd tools && NODE_USE_ENV_PROXY=1 node update-offers.mjs
 
 | Result | What to do |
 |---|---|
-| Exit 0, "No changes." | Only the `checked` date moved. Go to step 5. |
+| Exit 0, "No changes." | Only the `checked` date moved. Go to step 5, or to step 4 if you repaired the script in this run. |
 | Exit 0, "Updated" | Go to step 4. |
 | Exit 2 | Written, but look into every `Check:` line on the store page before you go on. If you cannot settle one, do not deliver the data. |
 | Exit 1, network error or 403/5xx | Try once more after a minute. Then stop and report. This is not a reason to change the script, and never work around a block. |
@@ -44,7 +44,7 @@ cd tools && NODE_USE_ENV_PROXY=1 node update-offers.mjs
 1. Save the page outside the repository: `curl -sS https://store.monsterhunternow.com/ -o /tmp/store.html`. Work on it with `node update-offers.mjs --from /tmp/store.html --dry-run`.
 2. Find what moved and make the smallest change in `tools/store-offers.mjs` that reads it. Do not loosen a check, a limit or a test to get past an error, and do not restructure.
 3. Add a small test for the new form to `tools/store-offers.test.mjs`.
-4. Run step 2 again on the live page.
+4. Run step 2 again on the live page. A repaired script always goes through step 4, also when no price changed.
 
 If it is unclear which number is the price, or a small change is not enough, undo everything and report what changed in the store.
 
@@ -57,7 +57,7 @@ If it is unclear which number is the price, or a small change is not enough, und
 ## 5. Deliver
 
 - Nothing but `checked` differs from main: deliver only if main's `checked` is two or more days old, because the page warns visitors about prices not checked for three days. Otherwise do not commit. If a pull request is open only for data that has since gone back to what main shows, say so in your report.
-- To deliver, commit (`Update store offers, YYYY-MM-DD`; a repair is its own commit), push `claude/daily-offers`, and open a pull request to `main`, or update the text of the open one. There is never more than one. List new offers, ended offers and price changes, the offers you compared, and any repair with its cause.
+- To deliver, commit (`Update store offers, YYYY-MM-DD`; a repair is its own commit), push `claude/daily-offers`, and open a pull request to `main`, or update the text of the open one. There is never more than one. If the push is refused because the branch still holds an earlier pull request that is merged or closed, push with `--force-with-lease`; never do that while a pull request is open. List new offers, ended offers and price changes, the offers you compared, and any repair with its cause.
 
 ## 6. Report
 
