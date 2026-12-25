@@ -1,0 +1,142 @@
+/* Site name, currency and language, page menu and community line, shared by every page. */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+
+.site-name {
+  color: #f5f3e8;
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.site-settings {
+  display: flex;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.site-settings > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.site-settings label {
+  color: #f5f3e8;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.site-settings select {
+  min-height: 44px;
+  width: auto;
+  padding: 6px 8px;
+  border: 2px solid #8b6914;
+  border-radius: 8px;
+  background: #fff;
+  color: #1a1a1a;
+  font: inherit;
+  font-size: 16px;
+}
+
+.site-settings select:focus-visible {
+  outline: 3px solid #ffd54f;
+  outline-offset: 2px;
+}
+
+.site-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+}
+
+.site-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid #8b6914;
+  border-radius: 8px;
+  color: #f5f3e8;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.site-nav a[aria-current="page"] {
+  background: #f5f3e8;
+  color: #1a472a;
+}
+
+.site-nav a:focus-visible {
+  outline: 3px solid #ffd54f;
+  outline-offset: 2px;
+}
+
+.community {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  background: #fff7eb;
+  border: 2px solid #8b6914;
+  border-radius: 8px;
+  color: #5a3310;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 20px;
+  padding: 6px 14px;
+}
+
+.community a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: #1a472a;
+  font-weight: 700;
+}
+
+.community a:focus-visible {
+  outline: 3px solid #1a472a;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .community {
+    gap: 0 12px;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
+  .site-nav ul {
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .site-nav li {
+    flex: 1 1 auto;
+  }
+
+  .site-nav a {
+    justify-content: center;
+    padding: 6px 8px;
+    font-size: 14px;
+  }
+}

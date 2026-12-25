@@ -2,7 +2,8 @@
 // The only thing kept in the browser is a flag saying it was already counted as a visitor.
 //
 // Add <script src="assets/visit-counter.js"></script> to a page to count it.
-// An element with id="visitorCount" and the hidden attribute shows the number of unique visitors.
+// An element with id="visitorCount" and the hidden attribute shows the number of unique visitors,
+// in the element inside it that has the data-count attribute.
 // countEventOnce(name, title) counts an event at most once per page load.
 (function () {
   // The first part of the dashboard address: https://CODE.goatcounter.com
@@ -52,7 +53,7 @@
       .then(response => response.ok ? response.json() : null)
       .then(data => {
         if (data && data.count) {
-          element.textContent = `Unique visitors: ${data.count}`;
+          element.querySelector('[data-count]').textContent = data.count;
           element.hidden = false;
         }
       })
