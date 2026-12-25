@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   parseAmount, toInputText, gemsToMoney, costPer100, rankPacks, defaultPack,
-  evaluateOffer, normaliseData, restoreValues,
+  evaluateOffer, normaliseData, restoreValues, termsText, hasEnded,
 } from '../assets/value.js';
 
 const pack = (id, gems, price, currency = 'EUR', bonus = 0) => ({ id, name: id, gems, bonus, price, currency });
@@ -151,7 +151,7 @@ test('bad file entries never become numbers', () => {
   assert.deepEqual(data.items.map((i) => [i.id, i.name, i.gemsPerUnit]), [['a', 'A', null], ['b', 'b', 0]]);
   assert.equal(data.offers[0].price, null);
   assert.equal(data.offers[0].contents[0].qty, null);
-  assert.deepEqual(normaliseData('nonsense'), { updated: '', gemPacks: [], items: [], offers: [] });
+  assert.deepEqual(normaliseData('nonsense'), { updated: '', country: '', gemPacks: [], items: [], offers: [] });
 });
 
 test('saved values survive, and move to the file item of the same name', () => {
@@ -175,4 +175,14 @@ test('every offer in data/offers.json refers to a known item and every number ha
     assert.ok(entry.source && entry.asOf, `${entry.id} needs source and asOf`);
   }
   assert.equal(normaliseData(file).gemPacks.length, file.gemPacks.length, 'a gem pack has no usable gems, price or currency');
+});
+
+test('limits and dates are put in words, and ended offers are recognised', () => {
+  const now = new Date('2026-12-25T12:00Z');
+  assert.equal(termsText({ limit: 1, from: '2026-12-01T00:00Z', to: '2026-12-31T23:59Z' }, now), 'Can be bought once. Until 2026-12-31 (UTC).');
+  assert.equal(termsText({ limit: 3, from: '2027-01-01T00:00Z', to: '' }, now), 'Can be bought 3 times. From 2027-01-01 (UTC).');
+  assert.equal(termsText({ limit: null, from: '', to: '' }, now), '');
+  assert.equal(hasEnded({ to: '2026-12-25T11:59Z' }, now), true);
+  assert.equal(hasEnded({ to: '2026-12-31T23:59Z' }, now), false);
+  assert.equal(hasEnded({ to: '' }, now), false);
 });

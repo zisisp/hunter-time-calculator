@@ -1,0 +1,216 @@
+/* Turns the web store's page into data/offers.json content. No network or disk access here,
+ * so every step can be tested on saved text; update-offers.mjs does the fetching and writing.
+ *
+ * Every function throws a StoreError rather than guess at a price.
+ */
+
+export class StoreError extends Error {}
+const stop = (message) => { throw new StoreError(message); };
+
+export const STORE_URL = 'https://store.monsterhunternow.com/';
+const GEM_ITEM = 'SKU_BUNDLE_GEM';
+/** Prize wheel rewards. They carry a price but nobody can buy them. */
+const NOT_FOR_SALE = new Set(['HIDDEN']);
+export const MIN_OFFERS = 10;
+
+/* ----- 1. page -> entries ----- */
+
+/** The JSON that the store embeds in its page. */
+export function readNextData(html) {
+  const match = /<script\b[^>]*\bid="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html);
+  if (!match) stop('the page has no __NEXT_DATA__ block; the store layout has changed');
+  try {
+    return JSON.parse(match[1]);
+  } catch (error) {
+    return stop(`the __NEXT_DATA__ block is not valid JSON (${error.message})`);
+  }
+}
+
+/** Looks up a text whose key and whose parent keys may contain dots themselves. Longest match first. */
+export function lookUpText(texts, key) {
+  if (typeof texts === 'string') return key === '' ? texts : null;
+  if (!texts || typeof texts !== 'object' || !key) return null;
+  const parts = key.split('.');
+  for (let n = parts.length; n > 0; n--) {
+    const head = parts.slice(0, n).join('.');
+    if (!Object.hasOwn(texts, head)) continue;
+    const found = lookUpText(texts[head], parts.slice(n).join('.'));
+    if (found !== null) return found;
+  }
+  return null;
+}
+
+/** 0 and a missing time both mean "no date". */
+function readTime(ms, where) {
+  if (ms === undefined || ms === null || Number(ms) === 0) return null;
+  const date = new Date(Number(ms));
+  if (Number.isNaN(date.getTime())) stop(`${where} has an unreadable date: ${ms}`);
+  return date.toISOString().slice(0, 16) + 'Z';
+}
+
+/** metadata is either an object or a list of {key, value}. */
+function readMetadata(metadata, key) {
+  if (Array.isArray(metadata)) return metadata.find((m) => m?.key === key)?.value ?? null;
+  return metadata?.[key] ?? null;
+}
+
+function readPrice(item) {
+  const prices = item.price;
+  if (!Array.isArray(prices) || prices.length === 0) stop(`${item.skuId} has no price`);
+  if (prices.length > 1) stop(`${item.skuId} has ${prices.length} prices and it is unclear which one applies`);
+  const amount = Number(prices[0].priceE6) / 1e6;
+  const { currency } = prices[0];
+  if (!(amount > 0) || !Number.isFinite(amount)) stop(`${item.skuId} has a missing or zero price`);
+  if (!/^[A-Z]{3}$/.test(currency)) stop(`${item.skuId} has no readable currency`);
+  const discountPercent = Number(prices[0].priceMetaData?.discountPercentage) || 0;
+  return { amount, currency, ...(discountPercent ? { discountPercent } : {}) };
+}
+
+function readQuantity(value, where) {
+  const n = Number(value);
+  if (value === null || value === undefined || value === '' || !Number.isFinite(n) || n < 0) stop(`${where} has an unreadable quantity: ${value}`);
+  return n;
+}
+
+/** The catalogue as a flat list, in the same form as docs/research/store-2026-12-25.json. */
+export function readCatalog(nextData) {
+  const page = nextData?.props?.pageProps;
+  const categories = page?.catalog?.webstoreCategories;
+  if (!Array.isArray(categories)) stop('catalog.webstoreCategories is missing; the store layout has changed');
+  const texts = page._nextI18Next?.initialI18nStore?.en?.common;
+  if (!texts) stop('the English texts are missing; the store layout has changed');
+
+  const offers = [];
+  for (const { category, items } of categories) {
+    if (!category || !Array.isArray(items)) stop('a store category has no name or no items; the store layout has changed');
+    if (NOT_FOR_SALE.has(category)) continue;
+    for (const item of items) {
+      const sku = item.skuId;
+      if (!sku) stop(`an item in ${category} has no skuId`);
+      const limit = readMetadata(item.metadata, 'FRONTEND_PURCHASE_LIMIT');
+      offers.push({
+        sku,
+        category,
+        name: lookUpText(texts, item.localizationNameKey) ?? stop(`${sku} has no English name`),
+        price: [readPrice(item)],
+        gems: (item.bundledCurrency ?? []).map((c) => ({
+          qty: readQuantity(c.quantity, sku),
+          bonusIncluded: readQuantity(c.webstoreBonus ?? 0, sku),
+        })),
+        contents: (item.bundledItem ?? []).map((c) => ({
+          id: c.itemId,
+          name: lookUpText(texts, `sku.name.${c.itemId}`) ?? c.itemId,
+          qty: readQuantity(c.quantity, sku),
+        })),
+        limit: limit === null ? null : String(limit),
+        from: readTime(item.webstoreLimitInfo?.startTimeMs, sku),
+        to: readTime(item.webstoreLimitInfo?.endTimeMs, sku),
+      });
+    }
+  }
+  return { source: STORE_URL, country: page.userCountryByIp ?? null, offers };
+}
+
+/* ----- 2. entries -> offers.json ----- */
+
+const itemId = (sku) => sku.replace(/^SKU_/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+/**
+ * catalog:   what readCatalog returns
+ * itemFile:  data/item-values.json
+ * asOf:      the day the store was read, YYYY-MM-DD
+ * Returns the new file and a list of things a person should look at.
+ */
+export function buildOffers(catalog, itemFile, asOf) {
+  const forSale = catalog.offers.filter((o) => !NOT_FOR_SALE.has(o.category));
+  const warnings = [];
+  const source = catalog.source;
+  const bySku = new Map(itemFile.items.flatMap((i) => Object.entries(i.skus ?? {}).map(([sku, name]) => [sku, { id: i.id, name }])));
+  const items = new Map(itemFile.items.map(({ skus, ...item }) => [item.id, item]));
+
+  /** The id for something the store sells. Items without a known value are added as "not valued". */
+  function useItem({ id: sku, name }) {
+    const known = bySku.get(sku);
+    if (known?.name === name) return known.id;
+    if (known) warnings.push(`${sku} is now called "${name}", not "${known.name}". Left without a value.`);
+    const id = itemId(sku);
+    if (!items.has(id)) items.set(id, { id, name, gemsPerUnit: null, source, asOf });
+    return id;
+  }
+
+  const gemPacks = [];
+  const offers = [];
+  for (const entry of forSale) {
+    const [{ amount, currency, discountPercent }] = entry.price;
+    if (discountPercent) warnings.push(`${entry.sku} says ${discountPercent}% off. Check that ${amount} ${currency} is what the store charges.`);
+    const limit = Number(entry.limit) > 0 ? Number(entry.limit) : null;
+    const terms = {
+      ...(limit ? { limit } : {}),
+      ...(entry.from ? { from: entry.from } : {}),
+      ...(entry.to ? { to: entry.to } : {}),
+      source,
+      asOf,
+    };
+
+    if (entry.contents.length === 0) {
+      if (entry.gems.length !== 1) stop(`${entry.sku} lists no contents`);
+      const [{ qty, bonusIncluded }] = entry.gems;
+      if (!(qty > bonusIncluded)) stop(`${entry.sku} has ${qty} gems of which ${bonusIncluded} are a bonus`);
+      gemPacks.push({ id: entry.sku, name: entry.name, gems: qty - bonusIncluded, bonus: bonusIncluded, price: amount, currency, where: 'web', ...terms });
+      continue;
+    }
+
+    const contents = new Map();
+    for (const content of entry.contents) {
+      const id = useItem(content);
+      contents.set(id, (contents.get(id) ?? 0) + content.qty);
+    }
+    let note = '';
+    if (entry.gems.length) {
+      // Passes list gems in two places and the two do not add up to what the pass is known to give.
+      contents.set(bySku.get(GEM_ITEM)?.id ?? stop(`${GEM_ITEM} is missing from item-values.json`), null);
+      note = 'The store does not give one clear gem total for this pass. Type the total the store shows, daily gems included.';
+    }
+    offers.push({
+      id: entry.sku, name: entry.name, category: entry.category, price: { money: amount, currency },
+      contents: [...contents].map(([item, qty]) => ({ item, qty })), ...(note ? { note } : {}), ...terms,
+    });
+  }
+
+  const data = { updated: asOf, country: catalog.country, gemPacks, items: [...items.values()], offers };
+  checkOffers(data);
+  return { data, warnings };
+}
+
+export function checkOffers({ gemPacks, offers }) {
+  const all = [...gemPacks, ...offers];
+  if (all.length < MIN_OFFERS) stop(`only ${all.length} offers for sale; expected at least ${MIN_OFFERS}`);
+  const ids = new Set(all.map((o) => o.id));
+  if (ids.size !== all.length) stop('two offers have the same sku');
+  const currencies = new Set(all.map((o) => o.currency ?? o.price.currency));
+  if (currencies.size > 1) stop(`prices came in more than one currency: ${[...currencies].join(', ')}`);
+}
+
+/* ----- 3. old file against new ----- */
+
+const undated = (key, value) => (key === 'asOf' || key === 'updated' ? undefined : value);
+export const sameOffers = (a, b) => JSON.stringify(a, undated) === JSON.stringify(b, undated);
+
+function prices(data) {
+  return new Map([
+    ...data.gemPacks.map((p) => [p.id, { name: p.name, amount: p.price, currency: p.currency }]),
+    ...data.offers.map((o) => [o.id, { name: o.name, amount: o.price?.money, currency: o.price?.currency }]),
+  ]);
+}
+
+export function compareOffers(before, after) {
+  const old = prices(before);
+  const now = prices(after);
+  const added = [...now].filter(([id]) => !old.has(id)).map(([, o]) => o);
+  const removed = [...old].filter(([id]) => !now.has(id)).map(([, o]) => o);
+  const kept = [...now].filter(([id]) => old.has(id));
+  const changed = kept
+    .filter(([id, o]) => o.amount !== old.get(id).amount || o.currency !== old.get(id).currency)
+    .map(([id, o]) => ({ name: o.name, from: old.get(id), to: o }));
+  return { added, removed, changed, kept: kept.length, mostChanged: changed.length > 1 && changed.length > kept.length / 2 };
+}

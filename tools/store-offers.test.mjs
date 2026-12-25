@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { StoreError, buildOffers, compareOffers, lookUpText, readCatalog, readNextData, sameOffers } from './store-offers.mjs';
+
+const readJson = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
+const itemFile = await readJson('../data/item-values.json');
+const DAY = '2026-12-25';
+
+const item = (n, over = {}) => ({
+  skuId: `web.pack${n}`,
+  localizationNameKey: `sku.title.web.pack${n}`,
+  price: [{ priceE6: '14990000', currency: 'USD', priceMetaData: { discountPercentage: 0 } }],
+  bundledCurrency: [],
+  bundledItem: [{ itemId: 'SKU_HEALTH_POTION', quantity: 20 }],
+  webstoreLimitInfo: { startTimeMs: '0', endTimeMs: String(Date.UTC(2026, 11, 31, 23, 59)) },
+  metadata: { FRONTEND_PURCHASE_LIMIT: '3' },
+  ...over,
+});
+
+/** A store page with ten plain packs, the given extra items, and one prize wheel reward. */
+function page(extra = [], count = 10) {
+  const items = [...Array.from({ length: count }, (_, i) => item(i)), ...extra];
+  const names = Object.fromEntries(items.map((i) => [`title.${i.skuId}`, `Pack ${i.skuId}`]));
+  return {
+    props: { pageProps: {
+      userCountryByIp: 'US',
+      catalog: { webstoreCategories: [{ category: 'HIDDEN', items: [item('wheel')] }, { category: 'BUNDLE_PACKS', items }] },
+      _nextI18Next: { initialI18nStore: { en: { common: { sku: { ...names, name: { SKU_HEALTH_POTION: 'Potion', SKU_BUNDLE_GEM: 'Bonus Gems', SKU_NEW: 'New thing' } } } } } },
+    } },
+  };
+}
+const build = (extra, count) => buildOffers(readCatalog(page(extra, count)), itemFile, DAY);
+
+test('the embedded JSON is found in the page', () => {
+  assert.deepEqual(readNextData('<p></p><script id="__NEXT_DATA__" type="application/json">{"a":1}</script>'), { a: 1 });
+  assert.throws(() => readNextData('<html></html>'), StoreError);
+  assert.throws(() => readNextData('<script id="__NEXT_DATA__">{"a":</script>'), StoreError);
+});
+
+test('texts are found when keys contain dots', () => {
+  const texts = { sku: { 'name.web': { x: 'long' }, name: { web: { x: 'short', y: 'y' } } } };
+  assert.equal(lookUpText(texts, 'sku.name.web.x'), 'long');
+  assert.equal(lookUpText(texts, 'sku.name.web.y'), 'y');
+  assert.equal(lookUpText(texts, 'sku.name'), null);
+});
+
+test('an offer gets its price, contents, limit and dates, and hidden rewards are left out', () => {
+  const { data, warnings } = build();
+  assert.deepEqual(warnings, []);
+  assert.equal(data.offers.length, 10);
+  assert.deepEqual(data.offers[0], {
+    id: 'web.pack0', name: 'Pack web.pack0', category: 'BUNDLE_PACKS', price: { money: 14.99, currency: 'USD' },
+    contents: [{ item: 'potion', qty: 20 }], limit: 3, to: '2026-12-31T23:59Z', source: 'https://store.monsterhunternow.com/', asOf: DAY,
+  });
+});
+
+test('the bonus is taken out of a gem pack\'s total', () => {
+  const { data } = build([item('g', { bundledItem: [], bundledCurrency: [{ quantity: '2470', webstoreBonus: '1070' }] })]);
+  assert.deepEqual(data.gemPacks.map((p) => [p.gems, p.bonus]), [[1400, 1070]]);
+});
+
+test('an unknown or renamed item is listed without a value', () => {
+  const extra = item('n', { bundledItem: [{ itemId: 'SKU_NEW', quantity: 1 }] });
+  assert.equal(build([extra]).data.items.find((i) => i.name === 'New thing').gemsPerUnit, null);
+
+  const renamed = page();
+  renamed.props.pageProps._nextI18Next.initialI18nStore.en.common.sku.name.SKU_HEALTH_POTION = 'Mega Potion';
+  const { data, warnings } = buildOffers(readCatalog(renamed), itemFile, DAY);
+  assert.equal(data.items.find((i) => i.name === 'Mega Potion').gemsPerUnit, null);
+  assert.match(warnings[0], /Mega Potion/);
+});
+
+test('it stops instead of guessing', () => {
+  const bad = {
+    'no price': [item('x', { price: [] })],
+    'zero price': [item('x', { price: [{ priceE6: '0', currency: 'USD' }] })],
+    'two prices': [item('x', { price: [{ priceE6: 1e6, currency: 'USD' }, { priceE6: 2e6, currency: 'USD' }] })],
+    'no currency': [item('x', { price: [{ priceE6: 1e6 }] })],
+    'mixed currencies': [item('x', { price: [{ priceE6: 1e6, currency: 'EUR' }] })],
+    'no quantity': [item('x', { bundledItem: [{ itemId: 'SKU_NEW' }] })],
+    'no contents': [item('x', { bundledItem: [] })],
+    'same sku twice': [item(1)],
+  };
+  for (const [name, extra] of Object.entries(bad)) assert.throws(() => build(extra), StoreError, name);
+  assert.throws(() => build([], 9), /only 9 offers/);
+  assert.throws(() => readCatalog({ props: {} }), StoreError);
+});
+
+test('a change of day alone is no change; price changes are listed', () => {
+  const { data } = build();
+  const later = structuredClone(data);
+  later.updated = '2026-12-26';
+  later.offers.forEach((o) => { o.asOf = '2026-12-26'; });
+  assert.equal(sameOffers(data, later), true);
+
+  later.offers[0].price.money = 9.99;
+  assert.equal(sameOffers(data, later), false);
+  assert.equal(compareOffers(data, later).changed.length, 1);
+  assert.equal(compareOffers(data, later).mostChanged, false);
+  later.offers.forEach((o) => { o.price.money = 9.99; });
+  assert.equal(compareOffers(data, later).mostChanged, true);
+});
+
+test('the first reading of the real store converts without surprises', async () => {
+  const snapshot = await readJson('../docs/research/store-2026-12-25.json');
+  const { data, warnings } = buildOffers(snapshot, itemFile, DAY);
+  assert.deepEqual(warnings, []);
+  assert.equal(data.offers.length, 42);
+  assert.equal(data.gemPacks.length, 6);
+});

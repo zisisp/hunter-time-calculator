@@ -26,7 +26,8 @@ Everything goes into this repo (static GitHub Pages site, no build step for visi
 | `tools/combos.mjs` | Turns the motion tables into combos per weapon type and style. |
 | `data/mhn.json` | 828 weapons, 400 armor pieces, 156 skills, 31 driftstones, 73 monsters. |
 | `data/effects.json` | Hand-written: what each damage skill does per level. New damage skills need a line here; the updater lists the ones it does not know. |
-| `value.html`, `assets/value.js`, `data/offers.json`, `tools/value.test.mjs` | The page works and its 17 tests pass; checked in Chromium only. The data file is still empty; see B. Its "Best build" link is dead until `build.html` exists. |
+| `value.html`, `assets/value.js`, `data/offers.json`, `tools/value.test.mjs` | The page works; checked in Chromium only. The data file is filled from the store reading of 2026-12-25; see B. Its "Best build" link is dead until `build.html` exists. |
+| `tools/update-offers.mjs`, `tools/store-offers.mjs`, `data/item-values.json` | Read the store and write `data/offers.json`. Tested on made-up pages and on the saved snapshot; **not yet run against the live store**. |
 | `docs/research/` | Numbers collected for B; see B for how far each can be trusted. |
 
 Run the updater from `tools/`: `npm install`, then `node update-db.mjs`. Behind an HTTPS proxy: `NODE_USE_ENV_PROXY=1 node update-db.mjs`.
@@ -34,7 +35,7 @@ Run the updater from `tools/`: `npm install`, then `node update-db.mjs`. Behind 
 ## Not started
 
 - The optimizer engine, `build.html`, its worker, and tests.
-- The store script, the instructions for the daily agent, and the daily schedule.
+- The instructions for the daily agent, and the daily schedule.
 - Navigation links on `index.html`, README changes, a scheduled refresh of `data/mhn.json`.
 
 Cloud sessions need these hosts allowed: `mhn.quest`, `store.monsterhunternow.com`, `monsterhunternow.com`, `scopelyexplore.helpshift.com`. The user has a cloud environment named `hunter-time-calculator` with exactly these.
@@ -110,17 +111,18 @@ No gem value was found for refining parts (the store sells 10 for $14.99), Wyver
 
 The larger gem amounts of the regular packs (2,470, 4,950, 8,250, 16,500) are for the first purchase only, says the help page `2381-how-to-get-gems`.
 
-**The page** reads `data/offers.json`: `{updated, gemPacks[], items[], offers[]}`, still empty.
+**The page** reads `data/offers.json`: `{updated, country, gemPacks[], items[], offers[]}`. The script writes it; do not edit it by hand. Item values come from the hand-written `data/item-values.json`.
 
 - `gemPacks`: `{id, name, gems, bonus, price, currency, where: "app"|"web", source, asOf}`. `gems` must **exclude** `bonus`, the page adds them. The store's `quantity` includes the bonus, so subtract `webstoreBonus`.
 - `items`: `{id, name, gemsPerUnit or null, source, asOf, note}`. `offers`: `{id, name, price: {gems} or {money, currency}, contents: [{item, qty}], source, asOf}`.
 - `node --test tools/value.test.mjs` also checks this file: unknown item ids, unusable packs, and a missing `source` or `asOf` fail.
-- Gems inside a bundle need an item of their own worth 1 gem each. The offers have no field for end dates or purchase limits yet; the store gives both and visitors will want them.
+- Gems inside a bundle need an item of their own worth 1 gem each. Packs and offers may also have `limit`, `from`, `to` and `note`; the page hides what has ended.
+- Passes: the store's gem numbers do not add up to one clear total, so the quantity is left blank and the page says so. `SKU_STROLLING_BALL` is called Wander Droplet in one text and Wander Orb in another, so it has no value.
 
 ## C. Daily check
 
 Suggested shape:
 
-- `tools/update-offers.mjs`: reads the store, writes `data/offers.json`, and first moves the old content to `data/offers.previous.json`, but only when something changed. It must stop with a clear message and leave the files alone when the structure is not recognised, a price is missing or zero, there are fewer than about 10 offers for sale, or most prices changed at once.
+- `tools/update-offers.mjs` (written; `--dry-run` shows the changes, `--accept-price-changes` overrides the last check): reads the store, writes `data/offers.json`, and first moves the old content to `data/offers.previous.json`, but only when something changed. It must stop with a clear message and leave the files alone when the structure is not recognised, a price is missing or zero, there are fewer than about 10 offers for sale, or most prices changed at once.
 - Instructions for the agent in the repo (for example `.claude/skills/update-offers/SKILL.md`): run the script, compare with the previous file, open the store page to check two or three prices, repair the script with the smallest change if it fails, run the tests, commit. Never type in or guess a price. If the page has changed so much that the right price is unclear, leave the data as it is and tell the user.
 - A daily scheduled task that starts a fresh session with those instructions, in the environment named above. Ask the user whether it may push straight to `main` or should open a pull request.

@@ -202,12 +202,27 @@ export function nameKey(name) {
 
 const customId = (name) => `name:${nameKey(name)}`;
 
+/** "Limit 1 per player. Until 2026-12-31 (UTC)." for a pack or an offer, or an empty string. */
+export function termsText({ limit, from, to }, now = new Date()) {
+  const day = (time) => time.slice(0, 10);
+  const parts = [];
+  if (limit) parts.push(`Can be bought ${limit === 1 ? 'once' : `${limit} times`}.`);
+  if (from && new Date(from) > now) parts.push(`From ${day(from)} (UTC).`);
+  if (to) parts.push(`Until ${day(to)} (UTC).`);
+  return parts.join(' ');
+}
+
+/** The file may be days old, so what has ended since is left out. */
+export const hasEnded = ({ to }, now = new Date()) => Boolean(to) && new Date(to) < now;
+
 /** Checks the file's shape. Unknown numbers become null; packs that can't convert are left out. */
 export function normaliseData(raw) {
   const list = (value) => (Array.isArray(value) ? value.filter((v) => v && typeof v === 'object') : []);
   const amount = (value) => (isAmount(value) ? value : null);
   const text = (value) => (value === null || value === undefined ? '' : String(value));
   const code = (value) => text(value).trim().toUpperCase();
+  const time = (value) => (Number.isNaN(Date.parse(text(value))) ? '' : text(value));
+  const terms = (o) => ({ limit: amount(o.limit) || null, from: time(o.from), to: time(o.to), note: text(o.note) });
   const src = raw && typeof raw === 'object' ? raw : {};
 
   const price = (p) => {
@@ -218,11 +233,12 @@ export function normaliseData(raw) {
 
   return {
     updated: text(src.updated),
+    country: code(src.country),
     gemPacks: list(src.gemPacks)
       .map((p) => ({
         id: text(p.id), name: text(p.name || p.id), gems: amount(p.gems), bonus: amount(p.bonus) || 0,
         price: amount(p.price), currency: code(p.currency), where: text(p.where),
-        source: text(p.source), asOf: text(p.asOf),
+        source: text(p.source), asOf: text(p.asOf), ...terms(p),
       }))
       .filter((p) => p.id && isUsablePack(p)),
     items: list(src.items)
@@ -233,9 +249,9 @@ export function normaliseData(raw) {
       .filter((i) => i.id),
     offers: list(src.offers)
       .map((o) => ({
-        id: text(o.id), name: text(o.name || o.id), price: price(o.price),
+        id: text(o.id), name: text(o.name || o.id), category: text(o.category), price: price(o.price),
         contents: list(o.contents).map((c) => ({ item: text(c.item), qty: amount(c.qty) })).filter((c) => c.item),
-        source: text(o.source), asOf: text(o.asOf),
+        source: text(o.source), asOf: text(o.asOf), ...terms(o),
       }))
       .filter((o) => o.id),
   };
@@ -267,6 +283,9 @@ export function restoreValues(saved, items) {
 const STORE_KEY = 'mhn-offer-value:item-values';
 const DATA_URL = 'data/offers.json';
 const GEMS = 'GEMS';
+const CATEGORIES = {
+  LIMITED_TIME: 'Limited time', BUNDLE_PACKS: 'Bundles', PASSES: 'Passes', MATERIALS: 'Materials', PREMIUM_QUESTS: 'Premium quests',
+};
 const OWN_OFFER = '';
 const OWN_PACK = '';
 
@@ -604,7 +623,7 @@ function initPage() {
     let lead = 'Price and quantities are from the file. ';
     if (!offer.price) lead = 'The file has no price for this offer. Quantities are from the file. ';
     else if (!same) lead = `You changed the price. The file says ${priceText(offer.price)}. `;
-    show($('offerNote'), lead, ...sourceNodes(offer));
+    show($('offerNote'), lead, ...[termsText(offer), offer.note].filter(Boolean).map((t) => `${t} `), ...sourceNodes(offer));
   }
 
   /* ----- gem packs ----- */
@@ -640,7 +659,7 @@ function initPage() {
               el('strong', {}, moneyText(per100, currency, true)),
               el('span', {}, 'per 100 gems'),
               el('span', { className: 'badge', hidden: true, 'data-pack': pack.id }, `Cheapest in ${currency}`))),
-          el('p', { className: 'note' }, ...sourceNodes(pack)));
+          el('p', { className: 'note' }, ...[termsText(pack), pack.note].filter(Boolean).map((t) => `${t} `), ...sourceNodes(pack)));
       });
       list.append(el('h3', {}, `Packs in ${currency}`), el('ul', { className: 'plain' }, ...options));
     }
@@ -840,18 +859,42 @@ function initPage() {
     }
   }
 
+  /** The store charges by country, so say whose prices these are. */
+  function priceRegionText() {
+    const currencies = [...new Set(data.offers.map((o) => o.price?.currency).filter(Boolean))];
+    if (!currencies.length) return '';
+    const seen = data.country ? ` as shown to a visitor in ${data.country}` : '';
+    return `Store prices are in ${currencies.join(' and ')}${seen}. If your store shows another price, type it in, for the offer and for the gem pack.`;
+  }
+
+  /** The menu's offers, grouped the way the store groups them. */
+  function offerOptions() {
+    const groups = new Map(Object.keys(CATEGORIES).map((key) => [key, []]));
+    for (const offer of data.offers) {
+      if (!groups.has(offer.category)) groups.set(offer.category, []);
+      groups.get(offer.category).push(offer);
+    }
+    const twice = (offer) => data.offers.filter((o) => o.name === offer.name).length > 1;
+    const label = (offer) => (twice(offer) && offer.to ? `${offer.name} (until ${offer.to.slice(0, 10)})` : offer.name);
+    return [...groups].filter(([, offers]) => offers.length).map(([key, offers]) =>
+      el('optgroup', { label: CATEGORIES[key] || 'Other offers' }, ...offers.map((o) => el('option', { value: o.id }, label(o)))));
+  }
+
   function start({ raw, failed }) {
     data = normaliseData(raw);
+    const usablePacks = data.gemPacks.length;
+    data.gemPacks = data.gemPacks.filter((p) => !hasEnded(p));
+    data.offers = data.offers.filter((o) => !hasEnded(o));
     itemsById = new Map(data.items.map((i) => [i.id, i]));
     values = restoreValues(loadValues(), data.items);
 
-    const skipped = (Array.isArray(raw?.gemPacks) ? raw.gemPacks.length : 0) - data.gemPacks.length;
+    const skipped = (Array.isArray(raw?.gemPacks) ? raw.gemPacks.length : 0) - usablePacks;
     if (skipped > 0) console.warn(`${skipped} gem pack(s) in ${DATA_URL} have no usable price, gems or currency.`);
 
     const isEmpty = !data.offers.length && !data.items.length && !data.gemPacks.length;
     $('fileStatus').textContent = failed ? 'The price file could not be loaded. You can still type everything yourself.'
       : isEmpty ? 'The price file has no offers, item values or gem packs yet. Type what the shop shows and the page does the rest.'
-      : data.updated ? `Price file updated ${data.updated}.` : '';
+      : [data.updated && `Price file updated ${data.updated}.`, priceRegionText()].filter(Boolean).join(' ');
     $('fileStatus').className = failed || isEmpty ? 'notice' : 'note';
     $('fileStatus').hidden = !$('fileStatus').textContent;
 
@@ -861,7 +904,7 @@ function initPage() {
 
     $('offerSelect').replaceChildren(
       el('option', { value: OWN_OFFER }, 'My own offer'),
-      ...data.offers.map((o) => el('option', { value: o.id }, o.name)));
+      ...offerOptions());
     $('offerPick').hidden = data.offers.length === 0;
 
     let shownOffer = OWN_OFFER;
