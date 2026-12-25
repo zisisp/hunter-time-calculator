@@ -29,4 +29,6 @@ These equations are shown directly on the page so players can verify the calcula
 ## Visit statistics
 `index.html` can count visits with [GoatCounter](https://www.goatcounter.com): page views, countries, browsers, screen sizes and referring sites, without cookies or identifying visitors. A `used-calculator` event is also counted the first time a visitor changes a value.
 
-To turn it on, set `goatCounterCode` near the end of `index.html` to your GoatCounter code (the first part of `https://CODE.goatcounter.com`). While it is empty, nothing is sent.
+The page shows `Unique visitors: N`, from a `new-visitor` event counted once per browser (remembered with a flag in `localStorage`). The same person on another device, or after clearing browser data, counts again. The number can be up to four hours old.
+
+To turn it on, set `goatCounterCode` near the end of `index.html` to your GoatCounter code (the first part of `https://CODE.goatcounter.com`), and enable "Allow adding visitor counts on your website" in the GoatCounter site settings to show the number. While it is empty, nothing is sent.
