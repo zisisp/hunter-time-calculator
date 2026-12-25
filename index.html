@@ -748,5 +748,48 @@
   validateInputs();
   calculate();
 </script>
+<script>
+  // Anonymous visit counting with GoatCounter (no cookies, no personal data).
+  // The code is the first part of the dashboard address: https://CODE.goatcounter.com
+  // While it is empty, nothing is loaded or sent.
+  (function () {
+    const goatCounterCode = '';
+
+    if (!goatCounterCode) {
+      return;
+    }
+
+    // Include the host, so visits on Vercel and on GitHub Pages are listed separately.
+    window.goatcounter = {path: '/' + location.host + location.pathname};
+
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://gc.zgo.at/count.js';
+    script.dataset.goatcounter = `https://${goatCounterCode}.goatcounter.com/count`;
+
+    // Count one "used-calculator" event per page load, the first time a value is changed.
+    let used = false;
+    let sent = false;
+
+    function sendUsed() {
+      if (used && !sent && window.goatcounter.count) {
+        sent = true;
+        window.goatcounter.count({path: 'used-calculator', title: 'Used the calculator', event: true});
+      }
+    }
+
+    function markUsed() {
+      used = true;
+      sendUsed();
+    }
+
+    const form = document.getElementById('calculatorForm');
+    form.addEventListener('input', markUsed);
+    form.querySelectorAll('.spinner-btn').forEach(button => button.addEventListener('click', markUsed));
+
+    script.addEventListener('load', sendUsed);
+    document.head.appendChild(script);
+  })();
+</script>
 </body>
 </html>

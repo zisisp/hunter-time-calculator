@@ -25,4 +25,8 @@ These equations are shown directly on the page so players can verify the calcula
 
 ## Development notes
 - Everything is contained in `index.html`; open it directly or host it with any static file server.
-   
+
+## Visit statistics
+`index.html` can count visits with [GoatCounter](https://www.goatcounter.com): page views, countries, browsers, screen sizes and referring sites, without cookies or identifying visitors. A `used-calculator` event is also counted the first time a visitor changes a value.
+
+To turn it on, set `goatCounterCode` near the end of `index.html` to your GoatCounter code (the first part of `https://CODE.goatcounter.com`). While it is empty, nothing is sent.
