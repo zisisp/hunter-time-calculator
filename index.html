@@ -760,9 +760,9 @@
   // Anonymous visit counting with GoatCounter (no cookies, no personal data).
   // The only thing kept in the browser is a flag saying it was already counted as a visitor.
   // The code is the first part of the dashboard address: https://CODE.goatcounter.com
-  // While it is empty, nothing is loaded or sent.
+  // Leave it empty to turn counting off.
   (function () {
-    const goatCounterCode = '';
+    const goatCounterCode = 'hunter-time-calculator';
 
     if (!goatCounterCode) {
       return;

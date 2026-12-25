@@ -31,4 +31,6 @@ These equations are shown directly on the page so players can verify the calcula
 
 The page shows `Unique visitors: N`, from a `new-visitor` event counted once per browser (remembered with a flag in `localStorage`). The same person on another device, or after clearing browser data, counts again. The number can be up to four hours old.
 
-To turn it on, set `goatCounterCode` near the end of `index.html` to your GoatCounter code (the first part of `https://CODE.goatcounter.com`), and enable "Allow adding visitor counts on your website" in the GoatCounter site settings to show the number. While it is empty, nothing is sent.
+The dashboard is at https://hunter-time-calculator.goatcounter.com. The code is set in `goatCounterCode` near the end of `index.html`; leave it empty to turn counting off. The number on the page needs "Allow adding visitor counts on your website" enabled in the GoatCounter settings.
+
+To leave your own visits out, open the page once with `#toggle-goatcounter` at the end of its address.
