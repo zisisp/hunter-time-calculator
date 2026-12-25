@@ -1,4 +1,4 @@
-/* Site name and page menu, shared by every page. */
+/* Site name, page menu and community line, shared by every page. */
 
 .site-name {
   color: #f5f3e8;
@@ -41,6 +41,30 @@
 
 .site-nav a:focus-visible {
   outline: 3px solid #ffd54f;
+  outline-offset: 2px;
+}
+
+.community {
+  background: #fff7eb;
+  border: 2px solid #8b6914;
+  border-radius: 8px;
+  color: #5a3310;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 20px;
+  padding: 6px 14px;
+}
+
+.community a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #1a472a;
+  font-weight: 700;
+}
+
+.community a:focus-visible {
+  outline: 3px solid #1a472a;
   outline-offset: 2px;
 }
 
