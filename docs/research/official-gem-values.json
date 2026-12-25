@@ -1,0 +1,52 @@
+{
+ "readOn": "2026-12-25",
+ "shopItems": {
+  "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2364-notice-regarding-discount-rates-displayed-in-the-shop-and-item-expiration-dates/",
+  "pageUpdated": "about 2026-12-09",
+  "note": "Stand-alone value in gems of one unit, as the game itself uses to show pack discounts. The Special Carving Knife is not sold; its value is the price of Double Rewards.",
+  "gems": {
+   "Potion": 60,
+   "Paintball": 90,
+   "Wander Orb": 150,
+   "Wander Droplet": 100,
+   "Wander Powder": 60,
+   "Ultra Hunting Ticket": 150,
+   "Special Carving Knife": 300,
+   "Zenny (1,000)": 220,
+   "Zenny (10,000)": 1980,
+   "Insta-Smelt Solution": 60,
+   "Premium Steak": 100,
+   "Tracker Scope": 20,
+   "Friend Link Token": 30,
+   "Lockpin": 30
+  }
+ },
+ "materials": {
+  "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2324-how-to-check-the-equipment-upgrade-materials-and-a-list-of-materials-replenishable-with-gems/",
+  "pageUpdated": "about 2026-12-17",
+  "note": "Gems to replace one missing material when forging or upgrading.",
+  "gems": {
+   "Iron Ore": 5,
+   "Monster Bone S": 5,
+   "Fire Herb": 5,
+   "Flowfern": 5,
+   "Snow Herb": 5,
+   "Sleep Herb": 5,
+   "Dragonfell Berry": 5,
+   "Parashroom": 5,
+   "Toadstool": 5,
+   "Nitroshroom": 5,
+   "Thunderbug": 5,
+   "Godbug": 5,
+   "Sharp Claw": 5,
+   "Wingdrake Hide": 5,
+   "Machalite Ore": 10,
+   "Monster Bone M": 10,
+   "Dragonite Ore": 20,
+   "Earth Crystal": 20,
+   "Monster Bone L": 20,
+   "Monster Bone+": 20,
+   "Carpenterbug": 20
+  }
+ }
+}

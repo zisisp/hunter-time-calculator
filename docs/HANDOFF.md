@@ -26,7 +26,7 @@ Everything goes into this repo (static GitHub Pages site, no build step for visi
 | `tools/combos.mjs` | Turns the motion tables into combos per weapon type and style. |
 | `data/mhn.json` | 828 weapons, 400 armor pieces, 156 skills, 31 driftstones, 73 monsters. |
 | `data/effects.json` | Hand-written: what each damage skill does per level. New damage skills need a line here; the updater lists the ones it does not know. |
-| `value.html`, `assets/value.js`, `data/offers.json`, `tools/value.test.mjs` | Offer value page. The data file is still empty; see B. |
+| `value.html`, `assets/value.js`, `data/offers.json`, `tools/value.test.mjs` | The page works and its 17 tests pass; checked in Chromium only. The data file is still empty; see B. Its "Best build" link is dead until `build.html` exists. |
 | `docs/research/` | Numbers collected for B; see B for how far each can be trusted. |
 
 Run the updater from `tools/`: `npm install`, then `node update-db.mjs`. Behind an HTTPS proxy: `NODE_USE_ENV_PROXY=1 node update-db.mjs`.
@@ -101,11 +101,21 @@ Match `index.html`: gradient `#1a472a → #2d5a3d → #8b4513`, parchment cards 
 
 `docs/research/`:
 
+- `official-gem-values.json`: read directly from two official help pages. What the game says one unit of each item is worth in gems, plus the gem price of gathering materials. **Use this for item values.**
 - `store-2026-12-25.json`: read directly from the store, 53 entries. This is the first snapshot, usable as "previous".
-- `reddit-s4.json`: gem prices per item and the contents of the Season 4 pass (December 2024), typed over from the tables the user pasted. Reddit blocks automated reading; ask the user to paste any further post.
-- `prices-unverified.json`: from search summaries, not from the pages themselves. Check before publishing any of it.
+- `reddit-s4.json`: gem prices per item and the contents of the Season 4 pass (December 2024), typed over from the tables the user pasted. Some prices have changed since (Paintball 180, now 90; Wander Droplet 280, now 100). Reddit blocks automated reading; ask the user to paste any further post.
+- `prices-unverified.json` and `items-unverified.json`: from search summaries, not from the pages themselves. Check before publishing any of it.
 
-Item values in gems are the weak point: the store sells few items on their own. Weapon and armor refining parts are sold alone (10 for $14.99 each). For the rest, the Season 4 gem prices are the best source so far; show their age.
+No gem value was found for refining parts (the store sells 10 for $14.99), Wyvern Gem Shards, driftstones, layered gear, or the contents of recent season passes. Leave these as "not valued" rather than guessing.
+
+The larger gem amounts of the regular packs (2,470, 4,950, 8,250, 16,500) are for the first purchase only, says the help page `2381-how-to-get-gems`.
+
+**The page** reads `data/offers.json`: `{updated, gemPacks[], items[], offers[]}`, still empty.
+
+- `gemPacks`: `{id, name, gems, bonus, price, currency, where: "app"|"web", source, asOf}`. `gems` must **exclude** `bonus`, the page adds them. The store's `quantity` includes the bonus, so subtract `webstoreBonus`.
+- `items`: `{id, name, gemsPerUnit or null, source, asOf, note}`. `offers`: `{id, name, price: {gems} or {money, currency}, contents: [{item, qty}], source, asOf}`.
+- `node --test tools/value.test.mjs` also checks this file: unknown item ids, unusable packs, and a missing `source` or `asOf` fail.
+- Gems inside a bundle need an item of their own worth 1 gem each. The offers have no field for end dates or purchase limits yet; the store gives both and visitors will want them.
 
 ## C. Daily check
 
