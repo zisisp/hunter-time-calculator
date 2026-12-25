@@ -45,6 +45,10 @@
 }
 
 .community {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
   background: #fff7eb;
   border: 2px solid #8b6914;
   border-radius: 8px;
