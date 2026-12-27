@@ -26,15 +26,25 @@ Everything goes into this repo (static GitHub Pages site, no build step for visi
 | `tools/combos.mjs` | Turns the motion tables into combos per weapon type and style. |
 | `data/mhn.json` | 828 weapons, 400 armor pieces, 156 skills, 31 driftstones, 73 monsters. |
 | `data/effects.json` | Hand-written: what each damage skill does per level. New damage skills need a line here; the updater lists the ones it does not know. |
-| `value.html`, `assets/value.js`, `data/offers.json`, `tools/value.test.mjs` | The page works and its 17 tests pass; checked in Chromium only. The data file is still empty; see B. Its "Best build" link is dead until `build.html` exists. |
+| `value.html`, `assets/value.js`, `assets/value-text.js`, `assets/value.css`, `data/offers.json`, `data/shop-prices.json`, `tools/value.test.mjs` | The page works; checked in Chromium only. It looks like the user's spreadsheets on purpose. See B. |
+| `assets/site.css`, `assets/site.js` | The header every page repeats: site name (Monster Hunter Now Helper), currency and language, menu, community line. See "Shared header". `build.html` adds its "Best build" link to the menu of all three pages. |
+| `tools/update-offers.mjs`, `tools/store-offers.mjs`, `data/item-values.json` | Read the store and write `data/offers.json`. Works, also live. Behind an HTTPS proxy: `NODE_USE_ENV_PROXY=1 node update-offers.mjs`. |
 | `docs/research/` | Numbers collected for B; see B for how far each can be trusted. |
 
 Run the updater from `tools/`: `npm install`, then `node update-db.mjs`. Behind an HTTPS proxy: `NODE_USE_ENV_PROXY=1 node update-db.mjs`.
 
+### Shared header
+
+A new page copies the header from `value.html` and loads `assets/site.css` and `<script type="module" src="assets/site.js">`.
+
+- `site.js` puts the currency (USD, EUR, JPY) and language (English, Japanese) controls into `#siteSettings`, remembers both for all pages, and exports `settings` with `lang` and `currency`.
+- Text in the HTML gets its Japanese version from `data-ja`, or `data-ja-label` for an `aria-label`. Text a script writes is redrawn by the page on the document's `site-settings` event.
+- The Japanese page texts were written by Claude and nobody who speaks Japanese has checked them. Names of items and offers are the store's own.
+
 ## Not started
 
 - The optimizer engine, `build.html`, its worker, and tests.
-- The store script, the instructions for the daily agent, and the daily schedule.
+- The instructions for the daily agent, and the daily schedule.
 - Navigation links on `index.html`, README changes, a scheduled refresh of `data/mhn.json`.
 
 Cloud sessions need these hosts allowed: `mhn.quest`, `store.monsterhunternow.com`, `monsterhunternow.com`, `scopelyexplore.helpshift.com`. The user has a cloud environment named `hunter-time-calculator` with exactly these.
@@ -97,7 +107,8 @@ Match `index.html`: gradient `#1a472a → #2d5a3d → #8b4513`, parchment cards 
 - `props.pageProps.catalog.webstoreCategories[]` with `category` and `items[]`. `HIDDEN` holds prize wheel rewards that are not for sale; leave it out.
 - Item: `skuId`; `price[]` with `priceE6` (divide by 1,000,000), `currency` and `priceMetaData.discountPercentage`; `bundledCurrency[]` with gems in `quantity`, `webstoreBonus` being the part of them that is a bonus; `bundledItem[]` with `itemId` and `quantity` (`SKU_BUNDLE_GEM` is gems); `webstoreLimitInfo.startTimeMs/endTimeMs` (0 = no date); `metadata` key `FRONTEND_PURCHASE_LIMIT` (0 = no limit); `subscriptionContentCategories` for passes.
 - Names: the English texts in `props.pageProps._nextI18Next.initialI18nStore.en.common`, at `localizationNameKey` and `sku.name.<itemId>`. Keys contain dots themselves, so try the longest match first.
-- Currency follows the reader's country (`userCountryByIp`). Cloud sessions are in the US and get USD. The user is in Greece and pays EUR, so the page must show which currency a price is in and let the visitor type their own. Do not convert, and do not fake a location.
+- Currency follows the reader's country (`userCountryByIp`). Cloud sessions are in the US and get USD. The user is in Greece and pays EUR, so the data stays in USD. Do not fake a location, and do not use exchange rates: the page turns a US price into the App Store price of the same tier, from `data/shop-prices.json`.
+- Japanese names come from `https://store.monsterhunternow.com/ja`, which has the same layout.
 
 `docs/research/`:
 
@@ -110,17 +121,29 @@ No gem value was found for refining parts (the store sells 10 for $14.99), Wyver
 
 The larger gem amounts of the regular packs (2,470, 4,950, 8,250, 16,500) are for the first purchase only, says the help page `2381-how-to-get-gems`.
 
-**The page** reads `data/offers.json`: `{updated, gemPacks[], items[], offers[]}`, still empty.
+**The page** reads `data/offers.json`: `{updated, checked, country, gemPacks[], items[], offers[]}`. The script writes it; do not edit it by hand. Item values come from the hand-written `data/item-values.json`.
 
 - `gemPacks`: `{id, name, gems, bonus, price, currency, where: "app"|"web", source, asOf}`. `gems` must **exclude** `bonus`, the page adds them. The store's `quantity` includes the bonus, so subtract `webstoreBonus`.
+- All three lists have `nameJa`. Without the Japanese page the script keeps the names it has.
+- `firstPurchaseGems` on a pack: how many of its gems come with the first purchase only. `dailyGems` on a pass: how many are claimed day by day.
 - `items`: `{id, name, gemsPerUnit or null, source, asOf, note}`. `offers`: `{id, name, price: {gems} or {money, currency}, contents: [{item, qty}], source, asOf}`.
 - `node --test tools/value.test.mjs` also checks this file: unknown item ids, unusable packs, and a missing `source` or `asOf` fail.
-- Gems inside a bundle need an item of their own worth 1 gem each. The offers have no field for end dates or purchase limits yet; the store gives both and visitors will want them.
+- Gems inside a bundle need an item of their own worth 1 gem each. Packs and offers may also have `limit`, `from` and `to`; the page hides what has ended.
+- Passes: `bundledCurrency` is only what is paid at once. The 30-day total is in the pass text ("A total of 2000 Gems can be obtained..."), and the web store bonus comes on top as `SKU_BUNDLE_GEM`. If the text stops matching, the script leaves the total blank and warns. `SKU_STROLLING_BALL` is a Wander Orb, although `sku.name` calls it Wander Droplet.
+- Regular gem packs: the tag `CURRENCY_TYPE_GEM_FIRST_PURCHASE_BONUS` says how many gems come with the first purchase only. What a repeat purchase gives is not clear: the tag suggests 1,620 for $14.99, while help page `2381` says the web store and the app then give the same amount.
+
+`data/shop-prices.json` is written by hand; the script never touches it:
+
+- `tiers`: one US price and what the App Store charges for it in euro and yen, read from the listings in `sources`. A price without a tier is estimated from the nearest one and shown with ≈. To replace an estimate, add the tier once it can be read somewhere.
+- `appPacks` and `appPasses`: the gems sold in the app, and in `web` the id of the web store entry with the same price. An entry the store no longer has is skipped.
+- The app's own bundles are not published anywhere readable, so the "In the app" view lists only the passes and gem packs.
+
+**Values.** Each offer is valued at two prices per gem: low is the Prime Hunter Pass, high the regular 3,000 gem pack in the app. "Yes" beats the low one, "Depends" only the high one, "No" neither.
 
 ## C. Daily check
 
 Suggested shape:
 
-- `tools/update-offers.mjs`: reads the store, writes `data/offers.json`, and first moves the old content to `data/offers.previous.json`, but only when something changed. It must stop with a clear message and leave the files alone when the structure is not recognised, a price is missing or zero, there are fewer than about 10 offers for sale, or most prices changed at once.
+- `tools/update-offers.mjs` (written; `--dry-run` shows the changes, `--from` and `--from-ja` read saved copies of the English and Japanese page, `--accept-large-changes` overrides the checks for mass changes, exit code 2 means "written, but read the Check: lines"): reads the store, writes `data/offers.json`, and first moves the old content to `data/offers.previous.json`, but only when something changed. It must stop with a clear message and leave the files alone when the structure is not recognised, a price is missing or zero, there are fewer than about 10 offers for sale, or most prices changed at once.
 - Instructions for the agent in the repo (for example `.claude/skills/update-offers/SKILL.md`): run the script, compare with the previous file, open the store page to check two or three prices, repair the script with the smallest change if it fails, run the tests, commit. Never type in or guess a price. If the page has changed so much that the right price is unclear, leave the data as it is and tell the user.
 - A daily scheduled task that starts a fresh session with those instructions, in the environment named above. Ask the user whether it may push straight to `main` or should open a pull request.
