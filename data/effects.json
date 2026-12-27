@@ -5,7 +5,7 @@
     "ele": "flat element", "elePct": "share of the weapon's own element", "eleHp": "flat element per point of health", "eleAtk": "flat element as a share of the weapon's attack", "hp": "extra health points",
     "dmg": "damage bonus", "dmgAir": "damage bonus on aerial moves", "dmgChg": "damage bonus on charged moves", "elePctChg": "element bonus on charged moves", "dmgArt": "damage bonus on shells, impact phials, sticky and wyvern ammo", "dmgSp": "damage bonus on the special", "dmgAmmo": "damage bonus on one ammo type",
     "speed": "faster attacks", "aff": "affinity", "affWeak": "affinity on weak spots", "affLate": "affinity once the skill has activated", "critDmg": "critical damage", "critEle": "extra element on critical hits", "ferocity": "chance of a strong negative critical", "spFill": "special gauge fill", "noSpFill": "attacks stop filling the special gauge",
-    "status": "the hunter keeps inflicting this blight on themselves", "statusDmg": "damage while under, or after, a blight", "recoil": "recoil steps", "reload": "reload steps"
+    "status": "the hunter keeps inflicting this blight on themselves", "statusDmg": "damage while under, or after, a blight", "recoil": "recoil steps", "reload": "reload steps", "spMv": "extra motion values each time the special is used"
   },
   "skills": {
     "攻擊": [{ "k": "atk", "v": [50, 100, 150, 200, 300] }],
@@ -19,7 +19,7 @@
     "鬼火纏身": [{ "k": "atk", "v": [0, 150, 250] }, { "k": "status", "id": "鬼", "v": [1, 1, 1] }],
     "連擊": [{ "k": "atkBase", "v": [0.05, 0.1, 0.15, 0.2, 0.3] }],
     "連擊．境界": [{ "k": "atkBase", "v": [0.05, 0.1], "need": "連擊" }],
-    "攻擊守勢": [{ "k": "atkBase", "v": [0.1, 0.15, 0.2, 0.3, 0.4], "types": ["shield-sword", "lance", "charge-blade", "heavy-gun", "gunlance"] }],
+    "攻擊守勢": [{ "k": "atkBase", "v": [0.1, 0.15, 0.2, 0.3, 0.4], "types": ["shield-sword", "lance", "charge-blade", "heavy-gun", "gunlance"], "noPerfectEvade": true }],
     "怨恨": [{ "k": "atkBase", "v": [0.1, 0.15, 0.2, 0.3, 0.4], "hp": ["hit", "low"] }],
     "火場怪力": [{ "k": "atkBase", "v": [0.1, 0.2, 0.3, 0.4, 0.5], "hp": ["low"] }],
     "完美蓄力解放": [{ "k": "atkBase", "v": [0.15, 0.25, 0.35, 0.5, 0.7] }],
@@ -71,7 +71,7 @@
     "通常彈．屬性通常彈強化": [{ "k": "dmgAmmo", "ammo": "normal", "v": [0.6, 1.2, 2] }],
     "斬裂彈．屬性斬裂彈強化": [{ "k": "dmgAmmo", "ammo": "slicing", "v": [0.3, 0.6, 1] }],
     "最有效距離威力UP": [{ "k": "dmg", "v": [0.1, 0.15, 0.25, 0.3, 0.4], "types": ["bow"] }, { "k": "dmgAmmo", "ammo": "ranged", "v": [0.1, 0.15, 0.25, 0.3, 0.4] }],
-    "集中": [{ "k": "speed", "v": [0.068, 0.147, 0.238] }],
+    "集中": [{ "k": "speed", "v": [0.068, 0.147, 0.238], "uptime": { "switch-axe": 0.25, "insect-glaive": 0 } }],
     "後座力減輕": [{ "k": "recoil", "v": [1, 2, 3], "types": ["light-gun", "heavy-gun"] }],
     "裝填速度": [{ "k": "reload", "v": [1, 2, 3], "types": ["light-gun", "heavy-gun"] }],
     "看破": [{ "k": "aff", "v": [0.1, 0.15, 0.2, 0.3, 0.4] }],
@@ -85,6 +85,9 @@
     "泡沫之舞": [{ "k": "status", "id": "泡", "v": [0, 0, 1] }],
     "劫血纏身": [{ "k": "dmg", "v": [0, 0.05, 0.1] }, { "k": "status", "id": "劫", "v": [1, 1, 1] }],
     "死裡逃生": [{ "k": "statusDmg", "v": [0.05, 0.1, 0.2, 0.3, 0.4] }],
-    "轉禍為福": [{ "k": "statusDmg", "v": [0.15, 0.2, 0.25, 0.3, 0.35] }]
+    "轉禍為福": [{ "k": "statusDmg", "v": [0.15, 0.2, 0.25, 0.3, 0.35] }],
+    "堅守攻勢": [{ "k": "dmg", "v": [0.05, 0.1, 0.15, 0.2, 0.3], "uptimeOf": "攻擊守勢", "types": ["shield-sword", "lance", "charge-blade", "heavy-gun", "gunlance"], "noPerfectEvade": true }],
+    "團體狩獵強化【攻擊】": [{ "k": "atk", "v": [80, 160, 240, 320, 400], "group": true }],
+    "嵐龍的嵐渦刃": [{ "k": "spMv", "v": [200] }]
   }
 }
