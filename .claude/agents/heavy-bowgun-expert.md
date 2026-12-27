@@ -1,6 +1,6 @@
 ---
 name: heavy-bowgun-expert
-description: Expert on the Heavy Bowgun in Monster Hunter Now (ammo types, recoil and reload steps, Wyvernheart and Wyvernsnipe, guard skills). Use for its rotations, skills, realistic uptimes, or to check optimizer input and results for this weapon. Advises only, does not edit code.
+description: Expert on the Heavy Bowgun in Monster Hunter Now (ammo types, recoil and reload steps, Wyvernheart and Wyvernsnipe, guard skills). Use whenever an app, page or calculation needs the point of view of a player who has mastered this weapon: rotations, skills, realistic play, or a check of results. Advises only, does not edit code.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 skills: weapon-expert
 ---
