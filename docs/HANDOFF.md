@@ -44,7 +44,6 @@ A new page copies the header from `value.html` and loads `assets/site.css` and `
 ## Not started
 
 - The optimizer engine, `build.html`, its worker, and tests.
-- The instructions for the daily agent, and the daily schedule.
 - Navigation links on `index.html`, README changes, a scheduled refresh of `data/mhn.json`.
 
 Cloud sessions need these hosts allowed: `mhn.quest`, `store.monsterhunternow.com`, `monsterhunternow.com`, `scopelyexplore.helpshift.com`. The user has a cloud environment named `hunter-time-calculator` with exactly these.
@@ -145,5 +144,6 @@ The larger gem amounts of the regular packs (2,470, 4,950, 8,250, 16,500) are fo
 Suggested shape:
 
 - `tools/update-offers.mjs` (written; `--dry-run` shows the changes, `--from` and `--from-ja` read saved copies of the English and Japanese page, `--accept-large-changes` overrides the checks for mass changes, exit code 2 means "written, but read the Check: lines"): reads the store, writes `data/offers.json`, and first moves the old content to `data/offers.previous.json`, but only when something changed. It must stop with a clear message and leave the files alone when the structure is not recognised, a price is missing or zero, there are fewer than about 10 offers for sale, or most prices changed at once.
-- Instructions for the agent in the repo (for example `.claude/skills/update-offers/SKILL.md`): run the script, compare with the previous file, open the store page to check two or three prices, repair the script with the smallest change if it fails, run the tests, commit. Never type in or guess a price. If the page has changed so much that the right price is unclear, leave the data as it is and tell the user.
-- A daily scheduled task that starts a fresh session with those instructions, in the environment named above. Ask the user whether it may push straight to `main` or should open a pull request.
+- `.github/workflows/update-offers.yml` runs the script every night without AI and pushes the offer files to `main` (`tools/publish-offers.sh`). Any exit code but 0, or a failing test, publishes nothing and opens an issue labelled `offers-script` (`tools/report-offers.sh`). This is the user's own design.
+- `.claude/skills/update-offers/SKILL.md`: the agent's instructions. Every morning it reads those issues, repairs the script, sends a pull request, and starts the workflow on the pull request's branch, which publishes only the offer files. When the page is confirmed right, the agent merges its own repair; the user asked for this so that nothing waits for them.
+- The daily scheduled task that starts the agent lives in the user's Claude project, not in this repository.
