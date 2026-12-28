@@ -2,47 +2,63 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title data-ja="課金パックのお得度 | Monster Hunter Now Helper">Offer value | Monster Hunter Now Helper</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title data-ja="課金パックのお得度 | Monster Hunter Now Helper">Offers | Monster Hunter Now Helper</title>
+  <meta name="description" content="What each Monster Hunter Now offer costs and what it is really worth, in dollars, euros or yen.">
+  <meta name="theme-color" content="#10313c">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/saira-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/site.css">
   <link rel="stylesheet" href="assets/value.css">
-  <meta name="description" content="What each Monster Hunter Now offer costs and what it is really worth, in dollars, euros or yen.">
 </head>
 <body>
-<div class="container">
-  <header class="site-header">
-    <p class="site-name">Monster Hunter Now Helper</p>
-    <div id="siteSettings" class="site-settings"></div>
-  </header>
-  <nav class="site-nav" aria-label="Pages" data-ja-label="ページ">
+<header class="site-bar">
+  <p class="site-name">Monster Hunter Now Helper</p>
+  <nav class="tabs" aria-label="Pages" data-ja-label="ページ">
     <ul>
-      <li><a href="index.html" data-ja="体力タイマー">Health timer</a></li>
-      <li><a href="build.html" data-ja="最強装備">Best build</a></li>
-      <li><a href="value.html" aria-current="page" data-ja="課金パックのお得度">Offer value</a></li>
+      <li><a href="index.html"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#timer"/></svg><span data-ja="タイマー">Timer</span></a></li>
+      <li><a href="build.html"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#sword"/></svg><span data-ja="最強装備">Best build</span></a></li>
+      <li><a href="value.html" aria-current="page"><i></i><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#tag-on"/></svg><span data-ja="お得度">Offers</span></a></li>
     </ul>
   </nav>
+  <div id="siteSettings" class="site-settings"></div>
+</header>
 
-  <div class="community">
-    <p data-ja="Farcaster Communityを応援しています。">We support the Farcaster Community.</p>
-    <a href="https://mhn-community.com/" target="_blank" rel="noopener"><img src="assets/icons/stopwatch.svg" alt="" width="22" height="22"><span data-ja="討伐タイム">Kill times</span></a>
-    <a href="https://www.youtube.com/@FarcasterCommunity/featured" target="_blank" rel="noopener"><img src="assets/icons/youtube.svg" alt="YouTube" width="22" height="22"><span>Farcaster</span></a>
-    <a href="https://www.youtube.com/@ZedIsDeadMHN" target="_blank" rel="noopener"><img src="assets/icons/youtube.svg" alt="YouTube" width="22" height="22"><span>ZedIsDead</span></a>
+<main class="page">
+  <h1 data-ja="課金パックのお得度">Is this offer worth it?</h1>
+  <fieldset class="segments" id="shop">
+    <legend class="unseen" data-ja="ショップ">Shop</legend>
+    <label><input type="radio" name="shop" value="web"><span>Web Store</span></label>
+    <label><input type="radio" name="shop" value="app"><span data-ja="アプリ内">In the app</span></label>
+  </fieldset>
+  <div id="loading">
+    <p class="unseen" role="status" data-ja="価格を読み込んでいます…">Loading prices…</p>
+    <ul class="rows" aria-hidden="true">
+      <li class="offer ghost"><span></span><span></span></li>
+      <li class="offer ghost"><span></span><span></span></li>
+      <li class="offer ghost"><span></span><span></span></li>
+      <li class="offer ghost"><span></span><span></span></li>
+      <li class="offer ghost"><span></span><span></span></li>
+      <li class="offer ghost"><span></span><span></span></li>
+    </ul>
   </div>
+  <noscript><p>This page needs JavaScript.</p></noscript>
+  <div id="tables"></div>
+  <div id="tools"></div>
+  <div id="footer"></div>
 
-  <main class="sheet">
-    <h1 data-ja="Monster Hunter Now 課金パックのお得度">Monster Hunter Now Offer Value</h1>
-    <fieldset class="shop" id="shop" hidden>
-      <legend data-ja="ショップ">Shop</legend>
-      <label><input type="radio" name="shop" value="web"> <span>Web Store</span></label>
-      <label><input type="radio" name="shop" value="app"> <span data-ja="アプリ内">In the app</span></label>
-    </fieldset>
-    <p id="loading" data-ja="価格を読み込んでいます…">Loading prices…</p>
-    <noscript><p>This page needs JavaScript.</p></noscript>
-    <div id="tables"></div>
-    <div id="tools"></div>
-    <div id="footer"></div>
-  </main>
-</div>
+  <aside class="community">
+    <p data-ja="Farcaster Communityを応援しています。">We support the Farcaster Community.</p>
+    <ul>
+      <li><a class="chip" href="https://mhn-community.com/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#trophy"/></svg><span data-ja="討伐タイム">Kill times</span></a></li>
+      <li><a class="chip" href="https://www.youtube.com/@FarcasterCommunity/featured" target="_blank" rel="noopener" aria-label="Farcaster Community on YouTube"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#youtube"/></svg><span>Farcaster</span></a></li>
+      <li><a class="chip" href="https://www.youtube.com/@ZedIsDeadMHN" target="_blank" rel="noopener" aria-label="ZedIsDead on YouTube"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#youtube"/></svg><span>ZedIsDead</span></a></li>
+    </ul>
+  </aside>
+
+  <footer class="page-foot"><span class="site-name">Monster Hunter Now Helper</span></footer>
+</main>
+
 <script type="module" src="assets/value.js"></script>
 <script src="assets/visit-counter.js"></script>
 </body>
