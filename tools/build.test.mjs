@@ -231,6 +231,16 @@ test('a skill counts for the share of the hunt it is active', () => {
   }
 });
 
+test('Reckless rules out perfect evades even when its damage is switched off', () => {
+  const finder = createFinder(db, effects, engine), index = db.weapons.findIndex((w) => w.set === 'ore' && w.type === 'shield-sword');
+  const only = db.armor.greaves.find((p) => p.skills.some((k) => k.s === skill('Reckless')));
+  const exclude = db.armor.greaves.filter((p) => p !== only).map((p) => `greaves:${p.set}`);
+  for (const r of finder.find(index, { ...OPTIONS, exclude, uptime: { [keyOf('Reckless')]: 0 } }, 1)) {
+    assert.ok(fullLevels(r).get(skill('Reckless')) > 0);
+    assert.notEqual(r.stance.play, 'evade');
+  }
+});
+
 test('results fit the contract, whatever is excluded', () => {
   const finder = createFinder(db, effects, engine);
   for (const index of sample(weapons, 6)) {
