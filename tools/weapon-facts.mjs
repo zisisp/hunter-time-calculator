@@ -27,7 +27,7 @@ export function skillsFor(db, effects, type) {
     const all = effects.skills[s.key];
     if (!all) continue;
     const own = all.filter(e => !e.types || e.types.includes(type)), set = own.find(e => e.uptime?.[type] !== undefined)?.uptime[type];
-    const up = set !== undefined ? set * 100 : uptimeOf(db, all.find(e => e.uptimeOf)?.uptimeOf ?? s.key, type); // effects.json can overrule the site
+    const up = set !== undefined ? set * 100 : uptimeOf(db, all.find(e => e.uptimeOf)?.uptimeOf ?? s.key, type) ?? own.find(e => e.preset !== undefined)?.preset ?? null; // effects.json can overrule the site, or fill a gap
     const fx = own.filter(e => {
       if (SHARE[e.k]) return moves.some(m => m[SHARE[e.k]] > 0);
       if (e.k === 'dmgSp') return true;

@@ -3,14 +3,17 @@
  */
 import { settings } from './site.js';
 import { TEXT } from './build-text.js';
-import { PARTS, skillsLeftOut } from './build-model.js';
+import { PARTS, levelsAt, partTimeSkills, skillsLeftOut } from './build-model.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'mhn-helper:build';
 const DEFAULTS = {
   type: 'shield-sword', weapon: 'best', grade: 10, level: 5, sc: 20, monster: '', armorGrade: 10, counters: 5,
-  eventGear: true, events: false, group: false, poison: false, paralysis: false, health: 'full', exclude: [], stones: [],
+  eventGear: true, events: false, group: false, poison: false, paralysis: false, health: 'full', exclude: [], skillsOut: [], want: {}, uptime: {}, // exclude: "part:set", or "weapon:type:set"
 };
+/* One-level skills that change how a hunt is played. They sit on very few pieces, so the search has to be told. */
+const QUICK = ['鎖定', '矢面的覺悟', '防禦強化', '穿眼', '破壞王【尾巴】', '跳躍鐵人'];
+const LOCK_ON = '鎖定', GAZE = '穿眼';
 const choice = { ...DEFAULTS, ...read() };
 let db, effects, japanese = {};
 let shown = null; // {index, byHealth: {full, low}, style}
@@ -77,14 +80,19 @@ function options(hp = choice.health) {
   const events = choice.eventGear ? [] : db.sets.filter((s) => s.event).flatMap((s) => PARTS.map((p) => `${p}:${s.key}`));
   return {
     grade: choice.grade, level: choice.level, sc: choice.sc, monster: choice.monster, armorGrade: choice.armorGrade, hp,
-    events: choice.events, group: choice.group, exclude: [...choice.exclude, ...events], excludeStones: choice.stones,
+    events: choice.events, group: choice.group, exclude: [...choice.exclude, ...events], skillsOut: choice.skillsOut, want: choice.want, uptime: choice.uptime,
     teamAilments: ['poison', 'paralysis'].filter((a) => choice[a]), pace: { counters: choice.counters },
   };
 }
 
+const weaponKey = (w) => `weapon:${w.type}:${w.set}`;
+const skillOf = (key) => db.skills.find((s) => s.key === key);
+/** Skills the hunter left out that the weapon itself has at this grade. */
+const unwanted = (w) => (choice.skillsOut.length ? levelsAt(w.skills, choice.grade, w.sc ? choice.sc : 0).map(([s]) => db.skills[s]).filter((s) => choice.skillsOut.includes(s.key)) : []);
 const weaponsOf = (type) => db.weapons.map((w, i) => i).filter((i) => {
   const w = db.weapons[i];
-  return (!type || w.type === type) && (choice.eventGear || !db.sets.find((s) => s.key === w.set)?.event) && w.atk[(choice.grade - 1) * 5 + choice.level - 1] > 0;
+  return (!type || w.type === type) && (choice.eventGear || !db.sets.find((s) => s.key === w.set)?.event) && w.atk[(choice.grade - 1) * 5 + choice.level - 1] > 0
+    && !choice.exclude.includes(weaponKey(w)) && !unwanted(w).length;
 });
 
 /** Ranks weapons. One type and element stays on one worker, because each search starts from the ones before it. */
@@ -135,6 +143,7 @@ async function find() {
     if (!byHealth[hp].length) return finish(T().nothing);
     shown = { index, byHealth, style: top(byHealth[hp]).style };
     drawAnswer();
+    fillUptimes(); // the element of the weapon found decides which skills are listed
     finish('');
     if ($('rankBox').open && !ranks.length) drawRankingFor(rankScope);
     // what the other way to play would bring, once the answer is there
@@ -147,13 +156,15 @@ async function find() {
   }
 }
 
-const leftOut = () => choice.exclude.length + choice.stones.length;
-const putBack = () => el('button', { type: 'button', className: 'secondary', textContent: T().putBack, onclick: () => { choice.exclude = []; choice.stones = []; find(); } });
+const leftOut = () => outRows().length;
+const again = () => { fillChoices(); find(); };
+const putBack = () => el('button', { type: 'button', className: 'secondary', textContent: T().putBack, onclick: () => { choice.exclude = []; choice.skillsOut = []; again(); } });
+const reset = () => el('button', { type: 'button', className: 'secondary', textContent: T().reset, onclick: () => { choice.exclude = []; choice.skillsOut = []; choice.want = {}; again(); } });
 
 function message(text, retry = false) {
   $('status').replaceChildren(text);
   $('status').hidden = !text;
-  if (text === T().nothing && leftOut()) $('status').append(' ', putBack());
+  if (text === T().nothing && (leftOut() || Object.keys(choice.want).length)) $('status').append(' ', reset());
   if (retry) $('status').append(' ', el('button', { type: 'button', className: 'secondary', textContent: T().retry, onclick: () => location.reload() }));
 }
 function finish(text, retry) {
@@ -177,7 +188,7 @@ function drawAnswer() {
   const r = results.find((x) => x.style === shown.style) ?? top(results);
   const at = (hp) => byHealth[hp] && (byHealth[hp].find((x) => x.style === r.style) ?? top(byHealth[hp])).damage;
   // another weapon can be the best one at low health, and a search under way makes the kept results stale
-  const switchHealth = (hp) => { if (hp === choice.health) return; choice.health = hp; save(); if (byHealth[hp] && choice.weapon !== 'best' && $('result').getAttribute('aria-busy') === 'false') { ranks = []; drawAnswer(); if ($('rankBox').open) drawRankingFor(rankScope); else drawRanking(); } else find(); };
+  const switchHealth = (hp) => { if (hp === choice.health) return; choice.health = hp; save(); if (byHealth[hp] && choice.weapon !== 'best' && $('result').getAttribute('aria-busy') === 'false') { ranks = []; drawAnswer(); fillUptimes(); if ($('rankBox').open) drawRankingFor(rankScope); else drawRanking(); } else find(); };
 
   const out = [el('div', { className: 'headline' },
     el('p', { className: 'name', textContent: `${setName(w.set)} ${typeName(w.type)}${w.ele ? ` · ${t.elements[w.ele] ?? w.ele}` : ''}` }),
@@ -185,13 +196,19 @@ function drawAnswer() {
     el('p', { className: 'unit', textContent: t.damage }),
     el('button', { type: 'button', className: 'assumes', textContent: t.assumes(choice.armorGrade, w.sc && Object.keys(db.sc[w.sc] ?? {}).length ? choice.sc : null), onclick: () => { $('moreBox').open = true; const first = $('scField').hidden ? 'armorGrade' : 'sc'; $(first).focus({ preventScroll: true }); $('moreBox').scrollIntoView({ block: 'center' }); } }))];
 
+  const wants = Object.entries(choice.want).map(([key, l]) => say(skillOf(key).name) + (skillOf(key).max > 1 ? ` ${l}` : ''));
+  const own = partTime().filter((s) => choice.uptime[s.key] !== undefined && !s.never).map((s) => `${say(skillOf(s.key).name)} ${choice.uptime[s.key] ? `${choice.uptime[s.key]}%` : t.off}`);
+  if (own.length) out.push(el('p', { className: 'key wanted', textContent: t.uptimes(own) }));
+  if (wants.length) out.push(el('p', { className: 'key wanted', textContent: t.wanted(wants) }));
+  out.push(breakdown(r, w));
+
   if (results.length > 1) out.push(el('div', { className: 'switch', role: 'group' }, ...results.map((x) => pressed(styleName(w.type, x.style), number(x.damage), x === r, () => { shown.style = x.style; drawAnswer(); }))));
   // the choice of health is only worth showing if it changes the set
   const twin = byHealth[choice.health === 'full' ? 'low' : 'full']?.find((x) => x.style === r.style);
   if (!twin || Math.abs(twin.damage - r.damage) > 1) out.push(el('div', { className: 'switch', role: 'group' }, ...['full', 'low'].map((hp) => pressed(t.health[hp], at(hp) ? number(at(hp)) : '…', hp === choice.health, () => switchHealth(hp)))));
 
   const skill = (id) => say(db.skills[id].name);
-  const skip = (name, list, value) => el('button', { type: 'button', className: 'skip', textContent: '✕', title: t.leaveOut(name), 'aria-label': t.leaveOut(name), onclick: () => { choice[list].push(value); find(); } });
+  const skip = (name, list, value) => el('button', { type: 'button', className: 'skip', textContent: '✕', title: t.leaveOut(name), 'aria-label': t.leaveOut(name), onclick: () => { choice[list].push(value); again(); } });
   out.push(el('p', { className: 'key', textContent: t.skipKey }));
   out.push(el('ul', { className: 'gear' }, ...r.pieces.map((p) => el('li', {},
     el('span', { className: 'part', textContent: t.parts[p.part] }),
@@ -200,8 +217,10 @@ function drawAnswer() {
   if (leftOut()) out.push(el('p', { className: 'left-out' }, t.left(leftOut()), putBack()));
 
   const notes = [];
+  if (r.parts.reflection > 0) notes.push(t.reflect);
+  if (choice.want[GAZE]) notes.push(t.gaze);
+  if (unwanted(w).length) notes.push(t.ownSkill(unwanted(w).map((s) => say(s.name))));
   if (w.partial) notes.push(t.partial);
-  if (['poison', 'paralysis', 'sleep', 'blast'].includes(w.ele)) notes.push(t.status);
   if (w.suspect?.includes((choice.grade - 1) * 5 + choice.level - 1)) notes.push(t.suspect);
   const monster = db.monsters.find((m) => m.key === choice.monster);
   if (monster && ['fire', 'water', 'thunder', 'ice', 'dragon'].includes(w.ele) && !monster.weak[w.ele]) notes.push(t.notWeak(say(monster.name), t.elements[w.ele]));
@@ -209,8 +228,8 @@ function drawAnswer() {
   out.push(...notes.map((n) => el('p', { className: 'note', textContent: n })));
 
   const line = (title, text) => el('li', {}, el('b', { textContent: title }), text);
-  const kept = $('answer').querySelector('details')?.open;
-  const more = el('details', { open: !!kept }, el('summary', { textContent: t.how }),
+  const kept = $('answer').querySelector('.how')?.open;
+  const more = el('details', { className: 'how', open: !!kept }, el('summary', { textContent: t.how }),
     el('ul', { className: 'play' },
       el('li', {}, `${t.health[r.stance.hp]}${settings.lang === 'ja' ? '。' : ', '}${t.play[r.stance.play]}${settings.lang === 'ja' ? '。' : '.'}`),
       line(t.repeat, sayAll(r.combo, ' → ')),
@@ -218,13 +237,30 @@ function drawAnswer() {
       r.noFill ? el('li', { textContent: t.noSpecial }) : line(t.special(r.specials.toFixed(1)), sayAll(r.special, ', ')),
       ...r.bonuses.map((b, i) => line(t.bonuses(10 + i * 5), t.bonus[b])),
       el('li', { textContent: `${t.stats} ${Math.round(r.attack).toLocaleString()} · ${r.element ? `${t.element} ${Math.round(r.element).toLocaleString()} · ` : ''}${t.affinity} ${Math.round(r.affinity * 100)}%` })),
-    el('ul', { className: 'skills' }, ...r.levels.slice().sort((a, b) => b[1] - a[1]).map(([s, l]) => el('li', {}, `${skill(s)} `, el('b', { textContent: Math.min(l, db.skills[s].max) })))));
+    el('ul', { className: 'skills' }, ...r.levels.slice().sort((a, b) => b[1] - a[1]).map(([s, l]) => el('li', {}, `${skill(s)} `, el('b', { textContent: Math.min(l, db.skills[s].max) }),
+      r.own.includes(s) ? null : el('button', { type: 'button', className: 'drop', textContent: '✕', title: t.dropSkill(skill(s)), 'aria-label': t.dropSkill(skill(s)), onclick: () => { leaveOutSkill(db.skills[s].key); again(); } })))));
   out.push(more);
   // the controls are new ones after every change: keep the keyboard where it was
   const controls = () => [...$('answer').querySelectorAll('button, summary')], place = controls().indexOf(document.activeElement), from = document.activeElement?.className;
   $('answer').replaceChildren(...out);
   $('answer').hidden = false;
   if (place >= 0) (controls()[place]?.className === from ? controls()[place] : controls().find((x) => x.className === from))?.focus({ preventScroll: true });
+}
+
+/** What the damage is made of. Losses are written as minus and drawn in their own colour. */
+function breakdown(r, w) {
+  const t = T(), percent = (x) => `${x < 0 ? '−' : ''}${(Math.abs(x) / r.damage * 100).toFixed(1)}%`;
+  const rows = (names, values) => el('ul', { className: 'shares' }, ...Object.entries(names).filter(([k]) => Math.abs(values[k]) >= r.damage / 2000).map(([k, name]) => {
+    const bar = el('span', { className: `bar ${k}` });
+    bar.style.width = `${Math.min(100, Math.abs(values[k]) / r.damage * 100)}%`;
+    return el('li', { 'data-part': k }, el('span', { className: 'label', textContent: name }), el('span', { className: 'track' }, bar), el('span', { className: 'share', textContent: percent(values[k]) }), el('span', { className: 'amount', textContent: (values[k] < 0 ? '−' : '') + number(Math.abs(values[k])) }));
+  }));
+  const exploit = db.skills.find((s, i) => ['追擊【毒】', '追擊【麻痺】'].includes(s.key) && r.levels.some(([id]) => id === i));
+  return el('details', { id: 'breakdown', open: !!$('breakdown')?.open }, el('summary', { textContent: t.breakdown }),
+    rows(t.from, r.parts),
+    r.status.exploit > 0 && exploit ? el('p', { className: 'exploit', textContent: t.exploit(say(exploit.name), number(r.status.exploit)) }) : null,
+    r.status.buildUp ? el('p', { className: 'build-up', textContent: t.buildUp(t.elements[w.ele], r.status.buildUp) }) : null,
+    el('h2', { textContent: t.byMove }), rows(t.moves, r.moves));
 }
 
 /* ------------------------------------------------------------------ */
@@ -293,10 +329,108 @@ function fillChoices() {
   fill('armorGrade', range(10, 1).map((g) => new Option(g, g)));
   fill('counters', [0, 3, 5, 8, 12].map((n) => new Option(n, n)));
   CHECKS.forEach((id) => { $(id).checked = choice[id]; });
+  fillWishes();
   const w = db.weapons[choice.weapon];
   $('scField').hidden = !!w && !w.sc;
   $('leftOut').textContent = skillsLeftOut(db, effects).map(say).join(settings.lang === 'ja' ? '、' : ', ');
   $('updated').textContent = t.updated(db.updated);
+}
+
+/* What the set must have and must not have */
+
+function leaveOutSkill(key) {
+  if (!choice.skillsOut.includes(key)) choice.skillsOut.push(key);
+  delete choice.want[key];
+  if (key === LOCK_ON) delete choice.want[GAZE];
+}
+function require(key, level) {
+  if (!level) {
+    delete choice.want[key];
+    if (key === LOCK_ON) delete choice.want[GAZE]; // it only works on a locked part
+    return;
+  }
+  choice.want[key] = level;
+  choice.skillsOut = choice.skillsOut.filter((k) => k !== key);
+  if (key === GAZE && !choice.want[LOCK_ON]) require(LOCK_ON, 1);
+}
+
+/** What is left out, one row for each thing to put back: [label, function]. A whole set of armor is one row. */
+function outRows() {
+  const t = T(), rows = choice.skillsOut.map((key) => [t.noSkill(say(skillOf(key).name)), () => { choice.skillsOut = choice.skillsOut.filter((k) => k !== key); }]);
+  const drop = (keys) => () => { choice.exclude = choice.exclude.filter((k) => !keys.includes(k)); };
+  const sets = [...new Set(choice.exclude.filter((k) => !k.startsWith('weapon:')).map((k) => k.slice(k.indexOf(':') + 1)))];
+  for (const set of sets) {
+    const all = armorOf(set), own = all.filter((k) => choice.exclude.includes(k));
+    if (own.length === all.length && all.length > 1) rows.push([`${setName(set)}: ${t.whole}`, drop(own)]);
+    else own.forEach((k) => rows.push([`${setName(set)} ${t.parts[k.split(':')[0]]}`, drop([k])]));
+  }
+  for (const k of choice.exclude.filter((x) => x.startsWith('weapon:'))) { const [, type, set] = k.split(':'); rows.push([`${setName(set)} ${typeName(type)}`, drop([k])]); }
+  return rows;
+}
+const armorOf = (set) => PARTS.filter((p) => db.armor[p].some((a) => a.set === set)).map((p) => `${p}:${set}`);
+
+function fillWishes() {
+  const t = T(), byName = (a, b) => a.text.localeCompare(b.text, settings.lang), name = (key) => say(skillOf(key).name);
+  const chip = (label, title, remove, extra) => el('li', {}, el('span', { textContent: label }), extra, el('button', { type: 'button', textContent: '✕', title, 'aria-label': title, onclick: () => { remove(); again(); } }));
+  $('wantQuick').replaceChildren(...QUICK.map((key) => {
+    const box = el('input', { type: 'checkbox', checked: !!choice.want[key], 'data-skill': skillOf(key).name });
+    box.addEventListener('change', () => { require(key, box.checked ? 1 : 0); again(); });
+    return el('label', { className: 'check', title: settings.lang === 'en' ? skillOf(key).desc[0] ?? '' : '' }, box, el('span', { textContent: name(key) }));
+  }));
+  // only skills that some armor or driftstone gives
+  const found = new Set([...PARTS.flatMap((p) => db.armor[p].flatMap((a) => a.skills.map((k) => k.s))), ...db.driftstones.flatMap((d) => d.skills)]);
+  const skills = (without) => [new Option(t.choose, ''), ...db.skills.filter((s, i) => found.has(i) && !without(s.key)).map((s) => new Option(say(s.name), s.key)).sort(byName)];
+  $('wantMore').replaceChildren(...skills((k) => QUICK.includes(k) || choice.want[k]));
+  $('skillOut').replaceChildren(...skills((k) => choice.skillsOut.includes(k)));
+  $('wantList').replaceChildren(...Object.entries(choice.want).filter(([k]) => !QUICK.includes(k)).map(([key, level]) => {
+    const levels = el('select', { 'aria-label': t.skillLevel(name(key)) }, ...range(skillOf(key).max, 1).map((l) => new Option(l, l)));
+    levels.value = String(level);
+    levels.addEventListener('change', () => { require(key, Number(levels.value)); again(); });
+    return chip(name(key), t.stop(name(key)), () => require(key, 0), levels);
+  }));
+  const set = $('gearSet').value;
+  $('gearSet').replaceChildren(new Option(t.choose, ''), ...db.sets.map((s) => new Option(say(s.name), s.key)).sort(byName));
+  $('gearSet').value = set;
+  fillGearParts();
+  fillUptimes();
+  $('outList').replaceChildren(...outRows().map(([label, remove]) => chip(label, t.back(label), remove)));
+}
+
+/** The skills that are not always active for the weapon on the page. */
+function partTime() {
+  const w = shown && db.weapons[shown.index].type === choice.type ? db.weapons[shown.index] : db.weapons[choice.weapon] ?? { type: choice.type, ele: null };
+  return partTimeSkills(db, effects, w, db.monsters.find((m) => m.key === choice.monster) ?? null, choice.health, ['poison', 'paralysis'].filter((a) => choice[a]));
+}
+
+/** Their percentages: a preset for each, which the hunter can change. */
+function fillUptimes() {
+  const t = T(), focus = document.activeElement?.dataset?.uptime;
+  $('uptimeList').replaceChildren(...partTime().map(({ key, preset, never }) => {
+    const name = say(skillOf(key).name), own = choice.uptime[key];
+    if (never) return el('li', { className: 'never' }, el('span', { textContent: name }), el('span', { textContent: t.never(never, t.elements[never] ?? '') }));
+    const list = el('select', { 'aria-label': t.uptimeOf(name), 'data-uptime': key }, new Option(t.preset(preset), ''), ...range(20, 0).map((n) => new Option(n ? `${n * 5}%` : t.off, n * 5)));
+    list.value = own === undefined ? '' : String(own);
+    list.addEventListener('change', () => { if (list.value === '') delete choice.uptime[key]; else choice.uptime[key] = Number(list.value); again(); });
+    return el('li', { className: own === undefined ? '' : 'changed' }, el('span', { textContent: name }), list);
+  }));
+  $('uptimeReset').hidden = !Object.keys(choice.uptime).length;
+  if (focus) $('uptimeList').querySelector(`[data-uptime="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
+}
+
+/** The pieces of the chosen monster, each a button that leaves it out or puts it back. */
+function fillGearParts() {
+  const t = T(), set = $('gearSet').value, all = set ? armorOf(set) : [], w = db.weapons.find((x) => x.set === set && x.type === choice.type);
+  const out = (keys) => keys.every((k) => choice.exclude.includes(k));
+  const button = (label, keys) => pressed(label, null, out(keys), () => {
+    const back = out(keys);
+    choice.exclude = [...choice.exclude.filter((k) => !keys.includes(k)), ...(back ? [] : keys)];
+    again();
+  });
+  const nodes = [all.length > 1 && button(t.whole, all), ...all.map((k) => button(t.parts[k.split(':')[0]], [k])), w && button(t.weaponPart, [weaponKey(w)])].filter(Boolean);
+  const at = [...$('gearParts').children].indexOf(document.activeElement);
+  $('gearParts').replaceChildren(...nodes);
+  $('gearParts').hidden = !nodes.length;
+  nodes[at]?.focus({ preventScroll: true });
 }
 
 function changed(id) {
@@ -310,7 +444,13 @@ function changed(id) {
 /** Anything saved that the page no longer knows goes back to its default. */
 function tidy() {
   for (const k of Object.keys(DEFAULTS)) if (typeof choice[k] !== typeof DEFAULTS[k]) choice[k] = DEFAULTS[k];
-  for (const k of ['exclude', 'stones']) if (!Array.isArray(choice[k])) choice[k] = [];
+  for (const k of ['exclude', 'skillsOut']) if (!Array.isArray(choice[k])) choice[k] = [];
+  delete choice.stones; // an earlier version of the page saved it
+  const pieces = new Set([...db.sets.flatMap((s) => armorOf(s.key)), ...db.weapons.map(weaponKey)]);
+  choice.exclude = choice.exclude.filter((k) => pieces.has(k));
+  choice.skillsOut = choice.skillsOut.filter(skillOf);
+  choice.uptime = Object.fromEntries(Object.entries(choice.uptime && !Array.isArray(choice.uptime) ? choice.uptime : {}).filter(([k, n]) => effects.skills[k] && skillOf(k) && Number.isInteger(n) && n >= 0 && n <= 100));
+  choice.want = Object.fromEntries(Object.entries(choice.want && !Array.isArray(choice.want) ? choice.want : {}).filter(([k, l]) => skillOf(k) && Number.isInteger(l) && l >= 1 && l <= skillOf(k).max));
   if (!db.types.some((t) => t.key === choice.type)) choice.type = DEFAULTS.type;
   if (db.weapons[choice.weapon]?.type !== choice.type) choice.weapon = 'best';
   if (!db.monsters.some((m) => m.key === choice.monster)) choice.monster = '';
@@ -332,6 +472,10 @@ const loadJapanese = async () => { if (settings.lang === 'ja' && !Object.keys(ja
   tidy();
   fillChoices();
   [...SELECTS, ...CHECKS].forEach((id) => $(id).addEventListener('change', () => changed(id)));
+  $('uptimeReset').addEventListener('click', () => { choice.uptime = {}; again(); });
+  $('wantMore').addEventListener('change', () => { const s = skillOf($('wantMore').value); if (s) { require(s.key, s.max); again(); } });
+  $('skillOut').addEventListener('change', () => { if ($('skillOut').value) { leaveOutSkill($('skillOut').value); again(); } });
+  $('gearSet').addEventListener('change', fillGearParts);
   $('choices').addEventListener('submit', (e) => e.preventDefault());
   $('rankBox').addEventListener('toggle', () => { if ($('rankBox').open && !ranks.length) drawRankingFor(rankScope); });
   $('rankMore').addEventListener('click', () => { rankAll = true; drawRanking(); });

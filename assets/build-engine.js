@@ -16,13 +16,14 @@ export async function loadEngine(bytes) {
 /** @param options the choices on the page, see DEFAULTS in build.js */
 export function createFinder(db, effects, engine) {
   let current = null, key = '';
+  const idOf = new Map(db.skills.map((s, i) => [s.key, i])), ids = (keys) => new Set(keys.map((k) => idOf.get(k)));
   const contextFor = (weapon, o) => {
     const ctx = {
-      type: weapon.type, ele: weapon.ele, ailment: weapon.ele, ailments: o.teamAilments ?? [], group: !!o.group,
+      type: weapon.type, ele: weapon.ele, ailment: weapon.ele, ailments: o.teamAilments ?? [], group: !!o.group, uptime: o.uptime ?? {},
       monster: o.monster ? db.monsters.find((m) => m.key === o.monster) : null, armorGrade: o.armorGrade, events: !!o.events, hp: o.hp ?? 'any',
-      exclude: new Set(o.exclude ?? []), excludeStones: new Set(o.excludeStones ?? []), specialSeconds: o.pace?.specialSeconds,
+      exclude: new Set(o.exclude ?? []), skillsOut: ids(o.skillsOut ?? []), want: new Map(Object.entries(o.want ?? {}).map(([key, level]) => [idOf.get(key), level])), specialSeconds: o.pace?.specialSeconds,
     };
-    const k = JSON.stringify([ctx, o.exclude, o.excludeStones]);
+    const k = JSON.stringify([ctx, o.exclude, o.skillsOut, o.want]);
     if (k !== key) { current = buildContext(db, effects, ctx); engine.context(packContext(db, current)); key = k; }
     return current;
   };

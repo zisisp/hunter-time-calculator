@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  PARTS, buildContext, evaluate, levelsAt, packContext, packWeapon, playable, rotations, stylesOf, unpack, weaponValues,
+  PARTS, buildContext, evaluate, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, stylesOf, unpack, weaponValues,
 } from '../assets/build-model.js';
 import { loadEngine, createFinder } from '../assets/build-engine.js';
 
@@ -34,7 +34,8 @@ test('the engine and the plain formula agree on random sets', () => {
   let sets = 0;
   for (const index of weapons) {
     const w = db.weapons[index], monster = random(3) ? null : pick(db.monsters);
-    const context = contextOf(w, { monster, group: !random(2), ailments: random(2) ? ['poison'] : [], specialSeconds: 3 + random(5) });
+    const context = contextOf(w, { monster, group: !random(2), ailments: random(2) ? ['poison'] : [], specialSeconds: 3 + random(5),
+      uptime: Object.fromEntries(sample(Object.keys(effects.skills), random(3) * 20).map((k) => [k, random(21) * 5])) });
     engine.context(packContext(db, context));
     const style = pick(stylesOf(db, w, 20)), rots = rotations(db, w, style, { counters: random(8) });
     if (!rots.length) continue;
@@ -61,12 +62,14 @@ test('the engine and the plain formula agree on random sets', () => {
 });
 
 test('the search finds what trying everything finds', () => {
-  let traps = 0;
+  let traps = 0, wished = 0;
   for (let n = 0; n < 16; n++) {
     // the pieces are taken before the page drops any, so this also tests the reduction in the engine
     const w = db.weapons[pick(weapons)], context = contextOf(w, { keepAll: true, hp: pick(['full', 'hit', 'low']) });
     context.parts = context.parts.map((list) => sample(list, 3));
     context.stones = new Map(sample([...context.stones], 3));
+    // in half of the cases, one or two skills must be on the set
+    const want = context.ctx.want = new Map(n % 2 ? sample([...context.stones.keys(), ...new Set(context.parts.flat().flatMap((q) => q.skills.map(([id]) => id)))], 1 + random(2)).map((id) => [id, 1 + random(Math.min(4, db.skills[id].max))]) : []);
     const own = levelsAt(w.skills, 10, 20), values = sample(weaponValues(db, w, 10, 5, 20), 2);
     const rots = sample(rotations(db, w, pick(stylesOf(db, w, 20))), 2);
     if (!rots.some((r) => context.stances.some((s) => playable(r, s)))) continue;
@@ -89,6 +92,7 @@ test('the search finds what trying everything finds', () => {
         [a, b, c].forEach((l, i) => { if (l && ids[i] !== undefined) all.set(ids[i], (all.get(ids[i]) ?? 0) + l); });
         for (const stance of context.stances) {
           if (stance.play === 'evade' && all.get(reckless)) continue;
+          if ([...want].some(([id, l]) => (all.get(id) ?? 0) < l)) continue;
           for (const rot of rots) if (playable(rot, stance)) for (const v of values) {
             const d = evaluate(db, context, v, rot, stance, all).damage;
             if (d > best) best = d;
@@ -102,12 +106,15 @@ test('the search finds what trying everything finds', () => {
     const packed = packWeapon(context, own, values, rots);
     for (const effort of [0, 1]) {
       const r = engine.best(packed, effort);
+      if (!best) { assert.equal(r, null, 'nothing has the skills asked for'); continue; }
+      wished += want.size > 0;
       near(r[0], best, `${w.type} ${w.ele} case ${n} effort ${effort}`);
       const set = unpack(db, context, values, rots, r, own);
       near(evaluate(db, context, set.values, set.rotation, set.stance, set.levels).damage, best, 'the set that is returned');
     }
     traps += best > plainBest * 1.05;
   }
+  assert.ok(wished > 3, `only ${wished} cases with skills asked for`);
   assert.ok(traps > 5, 'the cases are too easy to say anything');
 });
 
@@ -156,6 +163,74 @@ test('the same question gets the same answer', async () => {
   for (const i of order) assert.deepEqual(strip(other.find(i, OPTIONS, 0)), strip(finder.find(i, OPTIONS, 0)), 'a ranking in the same order');
 });
 
+/** Every skill on a set, also those that do nothing for the damage. */
+const fullLevels = (r) => {
+  const all = new Map();
+  for (const [s, l] of [...r.weaponLevels, ...r.pieces.flatMap((p) => [...levelsAt(p.piece.skills, 10), ...p.stones.map((id) => [id, 1])])]) all.set(s, (all.get(s) ?? 0) + l);
+  return all;
+};
+const keyOf = (name) => db.skills[skill(name)].key;
+
+test('skills that must be on the set are on it, at the lowest price', () => {
+  const finder = createFinder(db, effects, engine), wishes = [{ 'Lock On': 1 }, { Provoker: 1 }, { 'Guard Up': 1, 'Lock On': 1 }, { 'Piercing Gaze': 1, 'Lock On': 1 }, { 'Tail Partbreaker': 1, Partbreaker: 5 }, { Earplugs: 3, 'Artful Dodger': 2 }];
+  for (const wish of wishes) for (const index of sample(weapons, 2)) {
+    const want = Object.fromEntries(Object.entries(wish).map(([name, l]) => [keyOf(name), l]));
+    const [free] = finder.find(index, { ...OPTIONS, style: 0 }, 1), [set] = finder.find(index, { ...OPTIONS, style: 0, want }, 1), [quick] = finder.find(index, { ...OPTIONS, style: 0, want }, 0);
+    for (const r of [set, quick]) for (const [name, l] of Object.entries(wish)) assert.ok(fullLevels(r).get(skill(name)) >= l, `${name} is missing`);
+    assert.ok(set.damage <= free.damage * (1 + 1e-9) && quick.damage > set.damage * 0.97);
+    near(evaluate(db, set.context, set.values, set.rotation, set.stance, set.levels).damage, set.damage, 'the wish does not change the damage');
+  }
+  // two skills that only exist on the same part
+  assert.equal(finder.find(weapons[0], { ...OPTIONS, want: { [keyOf('Tail Partbreaker')]: 1, [keyOf('Piercing Gaze')]: 1 } }, 1).length, 0);
+});
+
+test('the breakdown adds up to the damage', () => {
+  const finder = createFinder(db, effects, engine), sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+  for (const index of sample(weapons, 6)) for (const r of finder.find(index, OPTIONS, 0)) {
+    const e = evaluate(db, r.context, r.values, r.rotation, r.stance, r.levels);
+    near(sum(e.parts), r.damage, 'parts');
+    near(sum(e.moves), r.damage, 'moves');
+    // affinity below zero costs damage, and only Critical Ferocity brings some of it back
+    const levels = new Map([[skill('Critical Ferocity'), 5]]), low = { ...r.values, crit: -50 };
+    const [plain, fierce] = [new Map(), levels].map((l) => evaluate(db, r.context, low, r.rotation, r.stance, l).parts);
+    assert.ok(plain.negative < 0 && plain.ferocity === 0 && fierce.negative < 0 && fierce.ferocity > 0 && r.context.local.size);
+  }
+});
+
+test('a skill counts for the share of the hunt it is active', () => {
+  const w = db.weapons.find((x) => x.type === 'lance' && !x.ele && x.atk[49] > 0), monster = (key) => db.monsters.find((m) => m.key === key);
+  const rot = rotations(db, w, 0)[0], values = weaponValues(db, w, 10, 5, 20)[0];
+  const with_ = (name, level, more, play = 'reckless') => {
+    const context = contextOf(w, { hp: 'full', ...more }), stance = context.stances.find((s) => s.play === play);
+    return evaluate(db, context, values, rot, stance, new Map([[skill(name), level]]));
+  };
+  const quiet = db.monsters.find((m) => !m.roar && !m.elder).key, loud = db.monsters.find((m) => m.roar && !m.elder).key, elder = db.monsters.find((m) => m.roar && m.elder).key;
+  const valor = (more) => Math.round(with_('Valor', 5, more).attack - values.atk);
+  assert.equal(valor({ monster: monster(loud) }), 500, 'the preset');
+  assert.equal(valor({ monster: monster(elder) }), 750, 'the preset for elder dragons');
+  assert.equal(valor({ monster: monster(loud), uptime: { [keyOf('Valor')]: 70 } }), 700, 'the value of the hunter');
+  assert.equal(valor({ monster: monster(quiet), uptime: { [keyOf('Valor')]: 70 } }), 0, 'a monster that does not roar');
+  const reflect = (n) => with_('Reflection', 5, { monster: monster(loud), uptime: { [keyOf('Reflection')]: n } }).parts.reflection;
+  assert.ok(reflect(0) === 0 && reflect(50) > 0);
+  near(reflect(100), 2 * reflect(50), 'Reflection grows with the attacks that are guarded');
+  const list = (m, health) => new Map(partTimeSkills(db, effects, w, m && monster(m), health).map((s) => [db.skills.find((x) => x.key === s.key).name, s]));
+  assert.equal(list(quiet, 'full').get('Valor').never, 'roar');
+  assert.equal(list(loud, 'full').get('Heroics').never, 'health');
+  assert.equal(list(loud, 'low').get('Heroics').never, null);
+  assert.equal(list(null, 'full').get('Reflection').preset, 50);
+  assert.ok(!list(null, 'full').has('Attack Boost'), 'always active');
+  // every skill on the list does something else at 100% than at 0%, so no control on the page is dead
+  for (const index of weapons) {
+    const x = db.weapons[index], r = rotations(db, x, 0);
+    for (const { key, never } of partTimeSkills(db, effects, x, null, 'full')) {
+      if (never) continue;
+      const id = db.skills.findIndex((s) => s.key === key), levels = new Map([[id, 5], [skill('Hellfire Cloak'), 3]]);
+      const best = (n) => { const c = contextOf(x, { hp: 'full', uptime: { [key]: n } }); return Math.max(...r.flatMap((q) => c.stances.map((s) => evaluate(db, c, { atk: 1000, ele: x.ele ? 500 : 0, crit: 10 }, q, s, levels).damage))); };
+      assert.ok(best(100) > best(0), `${db.skills[id].name} on ${x.type} ${x.ele}`);
+    }
+  }
+});
+
 test('results fit the contract, whatever is excluded', () => {
   const finder = createFinder(db, effects, engine);
   for (const index of sample(weapons, 6)) {
@@ -168,9 +243,10 @@ test('results fit the contract, whatever is excluded', () => {
     const p = pick(best.pieces);
     const [less] = finder.find(index, { ...OPTIONS, style: 0, exclude: [`${p.part}:${p.piece.set}`] }, 1);
     assert.ok(less.damage <= best.damage * (1 + 1e-9), `${db.weapons[index].name} gets better without ${p.piece.set}`);
-    // and a set of armor alone still works when every driftstone is excluded
-    const [bare] = finder.find(index, { ...OPTIONS, style: 0, excludeStones: db.skills.map((_, i) => i) }, 0);
-    assert.ok(bare.damage > 0 && bare.damage <= best.damage && bare.pieces.every((q) => !q.stones.length));
+    // nor without one of its skills, which is then on no piece and in no slot
+    const out = pick([...best.levels.keys()].filter((id) => !best.weaponLevels.some(([s]) => s === id)));
+    const [bare] = finder.find(index, { ...OPTIONS, style: 0, skillsOut: [db.skills[out].key] }, 1);
+    assert.ok(bare.damage <= best.damage * (1 + 1e-9) && !fullLevels(bare).has(out), `${db.skills[out].name} is still there`);
   }
   assert.equal(PARTS.length, 5);
 });

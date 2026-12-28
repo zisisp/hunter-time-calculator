@@ -124,7 +124,7 @@ button { font: inherit; cursor: pointer; }
 .play li { padding: 4px 0; }
 .play b { display: block; color: #6b4e1e; font-size: 13px; }
 
-.skills { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; }
+.skills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; list-style: none; }
 .skills li { background: #fff; border: 1px solid #cbbd8c; border-radius: 6px; padding: 3px 8px; font-size: 14px; }
 .skills b { color: #2d5a3d; }
 
@@ -179,3 +179,36 @@ details a { color: #1a472a; }
   .options { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { #answer { transition: none; } }
+
+/* Breakdown, skills asked for and things left out */
+
+#breakdown { margin-top: 8px; border-top: 0; }
+#breakdown h2 { margin-top: 12px; }
+.shares { list-style: none; }
+.shares li { display: grid; grid-template-columns: minmax(0, 8.5em) minmax(24px, 1fr) 4em 5.5em; gap: 8px; align-items: center; min-height: 30px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.shares .share, .shares .amount { text-align: right; }
+.shares .share { font-weight: 700; }
+.shares .track { height: 10px; border-radius: 5px; background: #e2d9b8; overflow: hidden; }
+.shares .bar { display: block; height: 100%; background: #2d5a3d; }
+.shares .bar.negative { background: #a3341f; }
+
+fieldset { border: 0; margin-top: 16px; min-width: 0; }
+legend { color: #2d5a3d; font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+#wantBox > .field { margin-top: 6px; }
+#gearParts { flex-wrap: wrap; }
+#gearParts button { flex: 1 0 28%; }
+.chosen { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin-top: 8px; }
+.chosen li { display: flex; align-items: center; gap: 6px; padding-left: 12px; background: #fff; border: 1px solid #cbbd8c; border-radius: 8px; font-size: 14px; }
+.chosen select { width: 60px; }
+.chosen button, .drop { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: #7a5c3a; }
+.skills li:has(.drop) { display: flex; align-items: center; gap: 4px; padding: 0 0 0 8px; }
+.wanted { text-align: center; }
+
+@media (max-width: 600px) { .shares li { grid-template-columns: minmax(0, 7em) minmax(16px, 1fr) 3.6em 5em; gap: 6px; font-size: 13px; } }
+
+#uptimeBox { margin-top: 12px; }
+#uptimeList { list-style: none; }
+#uptimeList li { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 10px; align-items: center; min-height: 50px; border-bottom: 1px solid #ddd3b0; font-size: 15px; }
+#uptimeList .never { color: #6b5a3a; font-size: 14px; }
+#uptimeList .changed select { border-color: #1a472a; background: #e4ecdc; font-weight: 700; }
+#uptimeReset { margin-top: 10px; }
