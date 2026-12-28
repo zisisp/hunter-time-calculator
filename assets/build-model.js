@@ -135,7 +135,7 @@ export function buildContext(db, effects, ctx) {
   const reckless = db.skills.findIndex((s) => s.key === '果敢');
   const stances = STANCES.filter((s) => (ctx.hp === 'any' || s.hp === ctx.hp) && (s.play !== 'stand' || guards));
   const tables = db.skills.map((s) => stances.map((st) => skillEntries(db, effects, s.key, ctx, st)));
-  const used = db.skills.map((s, i) => i).filter((i) => tables[i].some(Boolean) || ctx.want?.has(i));
+  const used = db.skills.map((s, i) => i).filter((i) => tables[i].some(Boolean) || ctx.want?.has(i) || i === reckless); // Reckless rules out perfect evades even if its damage is set to 0%
   const local = new Map(used.map((id, i) => [id, i]));
   const need = used.map((id) => { const n = effects.skills[db.skills[id].key]?.find((e) => e.need)?.need; return n ? local.get(db.skills.findIndex((s) => s.key === n)) ?? -2 : -1; });
   // More of these is not always better, so they never count towards one piece beating another: affinity
