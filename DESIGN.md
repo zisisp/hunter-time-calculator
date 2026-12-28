@@ -8,6 +8,7 @@ colors:
   raised: "#1A4451"
   raised-high: "#235664"
   line: "#2F6170"
+  field-line: "#6D9EA9"
   text: "#E8F3F1"
   text-quiet: "#A9C7C9"
   paintball: "#FF86B3"
@@ -85,7 +86,7 @@ The one bold thing is the health vessel on the timer: the screen is the health b
 
 ## Typography
 
-Saira Semi Condensed, self-hosted, in 400, 600 and 700. Japanese falls back to the phone's own font. Numbers are tabular. Sentence case everywhere, no capitals for labels, nothing under 14 px.
+Saira Semi Condensed, self-hosted, in 400, 600 and 700. Japanese falls back to the phone's own font. Numbers are tabular. Sentence case everywhere, no capitals for labels, nothing under 14 px. Between the sizes above, 15, 18, 20, 24, 30 and 42 px are for numbers and names that need a step of their own.
 
 ## Layout
 

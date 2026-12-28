@@ -77,8 +77,8 @@ td, tbody th { vertical-align: middle; }
 #footer li a { display: flex; align-items: center; min-height: 44px; }
 
 @media (min-width: 800px) {
-  .offer-head { grid-template: 'mark title price turn' auto 'mark bar bar bar' auto 'mark worth ends ends' auto / 24px minmax(0, 1fr) auto auto; }
-  .ends { text-align: right; }
+  .offer-head { grid-template: 'mark title price turn' auto 'mark bar bar bar' auto 'mark worth worth worth' auto / 24px minmax(0, 1fr) auto 20px; }
+  .ends { grid-area: worth; justify-self: end; }
 }
 
 @media (prefers-reduced-motion: reduce) {

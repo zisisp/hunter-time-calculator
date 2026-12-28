@@ -69,7 +69,7 @@
       <label for="currentValue" data-ja="現在のHP">Current HP</label>
       <div class="stepper">
         <button type="button" class="step" data-step="-1" data-for="currentValue" aria-label="Decrease current HP" data-ja-label="現在のHPを減らす"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#minus"/></svg></button>
-        <input type="number" id="currentValue" inputmode="numeric" min="0" value="1" aria-describedby="currentValueError" required>
+        <input type="number" id="currentValue" inputmode="numeric" min="0" value="1" aria-describedby="currentValueError" required autofocus>
         <button type="button" class="step" data-step="1" data-for="currentValue" aria-label="Increase current HP" data-ja-label="現在のHPを増やす"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#plus"/></svg></button>
       </div>
       <p id="currentValueError" class="error" role="alert"></p>

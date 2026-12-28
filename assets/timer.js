@@ -75,7 +75,10 @@ const HANDLE = 56;
 
 function place(share) {
   $('level').style.setProperty('--share', Math.max(share, 0.004));
-  $('handle').style.setProperty('--drop', `${Math.max(10, share * range() - HANDLE - 8)}px`);
+  const top = share * range();
+  vessel.classList.toggle('roomy', top > HANDLE + 8 + 56);   // the words fit under the handle
+  $('readyText').style.setProperty('--rise', `${top}px`);
+  $('handle').style.setProperty('--drop', `${Math.max(10, top - HANDLE - 8)}px`);
 }
 
 function used() {
@@ -143,7 +146,7 @@ currentInput.addEventListener('input', () => { used(); calculate(); });
 totalInput.addEventListener('input', () => { used(); remember(); calculate(); });
 [currentInput, totalInput].forEach((input) => {
   input.addEventListener('focus', () => input.select());
-  input.addEventListener('keydown', (event) => { if (event.key === 'Enter') $('hpSheet').close(); });
+  input.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); $('hpSheet').close(); } });   // or the same key presses the button that gets the focus back
 });
 
 document.querySelectorAll('.step').forEach((button) => button.addEventListener('click', () => {

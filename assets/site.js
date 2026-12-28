@@ -114,11 +114,11 @@ function buildControls() {
     button.dataset.jaLabel = labelJa;
     return button;
   };
-  const open = labelled({}, 'Settings', '設定', 'settings');
+  const open = labelled({}, 'Currency and language', '通貨と言語', 'globe');
   open.dataset.sheet = 'settingsSheet';
   const close = labelled({}, 'Close', '閉じる', 'close');
   close.dataset.close = '';
-  const title = bilingual('h2', 'Settings', '設定', { id: 'settingsTitle' });
+  const title = bilingual('h2', 'Currency and language', '通貨と言語', { id: 'settingsTitle' });
   const sheet = node('dialog', { className: 'sheet', id: 'settingsSheet' },
     node('div', { className: 'sheet-head' }, title, close),
     segments('currency', 'Currency', '通貨', CURRENCIES),

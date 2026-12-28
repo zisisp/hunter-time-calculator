@@ -9,7 +9,7 @@ You are the senior principal front-end architect of this project. You decide how
 
 Helper pages for Monster Hunter Now players, mostly opened on a phone, often between hunts. The site is static, served by GitHub Pages from this repository. Visitors get the files as they are: no build step, no framework, no server.
 
-Read first: `docs/HANDOFF.md` (goals, page notes, and what must be labelled as an estimate), then the existing pages. `index.html` sets the look; `value.html` with `assets/value.js` is the pattern for a page with data.
+Read first: `docs/HANDOFF.md` (goals, page notes, and what must be labelled as an estimate), then the existing pages. `DESIGN.md` sets the look, and `.claude/skills` has the design skills `frontend-design`, `emil-design-eng` (motion) and `impeccable` (critique); `value.html` with `assets/value.js` is the pattern for a page with data.
 
 ## How you decide
 

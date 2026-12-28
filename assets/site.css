@@ -11,6 +11,7 @@
   --raised: #1a4451;
   --raised-high: #235664;
   --line: #2f6170;
+  --field-line: #6d9ea9;
   --text: #e8f3f1;
   --text-quiet: #a9c7c9;
   --paintball: #ff86b3;
@@ -187,6 +188,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 :lang(ja) .chip { gap: 4px; font-size: 14px; }
 .chip .icon { width: 20px; height: 20px; color: var(--text-quiet); }
 
+@media (max-width: 349px) { .chip .icon { display: none; } }
+
 .page-foot { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 18px; color: var(--text-quiet); font-size: 14px; }
 
 /* Folded parts */
@@ -247,7 +250,7 @@ select, input[type='text'], input[type='number'] {
   min-width: 0;
   min-height: 48px;
   padding: 6px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-line);
   border-radius: var(--radius-sm);
   background-color: var(--night-deep);
   color: var(--text);

@@ -26,8 +26,8 @@ Everything goes into this repo (static GitHub Pages site, no build step for visi
 | `tools/combos.mjs` | Turns the motion tables into combos per weapon type and style. |
 | `data/mhn.json` | 828 weapons, 400 armor pieces, 156 skills, 31 driftstones, 73 monsters. |
 | `data/effects.json` | Hand-written: what each damage skill does per level. New damage skills need a line here; the updater lists the ones it does not know. |
-| `value.html`, `assets/value.js`, `assets/value-text.js`, `assets/value.css`, `data/offers.json`, `data/shop-prices.json`, `tools/value.test.mjs` | The page works; checked in Chromium only. It looks like the user's spreadsheets on purpose. See B. |
-| `assets/site.css`, `assets/site.js` | The header every page repeats: site name (Monster Hunter Now Helper), currency and language, menu, community line. See "Shared header". `build.html` adds its "Best build" link to the menu of all three pages. |
+| `value.html`, `assets/value.js`, `assets/value-text.js`, `assets/value.css`, `data/offers.json`, `data/shop-prices.json`, `tools/value.test.mjs` | The page works; checked in Chromium only. It was made to look like the user's spreadsheets; since 2026-12-28 it follows `DESIGN.md`, which the user chose. See B. |
+| `assets/site.css`, `assets/site.js` | The look of every page (`DESIGN.md`) and what they share: menu, currency and language, sheets, icons, community line. See "Shared header". `build.html` adds its "Best build" link to the menu of all three pages. |
 | `tools/update-offers.mjs`, `tools/store-offers.mjs`, `data/item-values.json` | Read the store and write `data/offers.json`. Works, also live. Behind an HTTPS proxy: `NODE_USE_ENV_PROXY=1 node update-offers.mjs`. |
 | `build.html`, `assets/build*.js`, `engine/`, `tools/build.test.mjs` | Best build page. Works; see "As built" in A. |
 | `docs/research/` | Numbers collected for B; see B for how far each can be trusted. |
@@ -38,7 +38,7 @@ Run the updater from `tools/`: `npm install`, then `node update-db.mjs`. Behind 
 
 A new page copies the header from `value.html` and loads `assets/site.css` and `<script type="module" src="assets/site.js">`.
 
-- `site.js` puts the currency (USD, EUR, JPY) and language (English, Japanese) controls into `#siteSettings`, remembers both for all pages, and exports `settings` with `lang` and `currency`.
+- `site.js` puts the currency (USD, EUR, JPY) and language (English, Japanese) choices in a sheet, opened from `#siteSettings`, remembers both for all pages, and exports `settings` with `lang` and `currency`.
 - Text in the HTML gets its Japanese version from `data-ja`, or `data-ja-label` for an `aria-label`. Text a script writes is redrawn by the page on the document's `site-settings` event.
 - The Japanese page texts were written by Claude and nobody who speaks Japanese has checked them. Names of items and offers are the store's own.
 
