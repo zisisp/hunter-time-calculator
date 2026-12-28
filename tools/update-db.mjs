@@ -71,12 +71,16 @@ const drift = [
   { key: 'general', name: 'Any driftstone', skills: stones.general.skills.map(s => id[s]), rare: [] },
   ...Object.entries(stones.event).map(([k, v]) => ({ key: k, name: `Mysterious driftstone ${k.replace('event-', '').toUpperCase()}`, event: true, skills: v.skills.map(s => id[s]), rare: (v.rare ?? []).map(s => id[s]) })),
 ];
-const monsters = Object.entries(d.guide).map(([key, g]) => ({ key, name: title(key), weak: g.weakness ?? {}, roar: !!g.shout, ...(d.set[key]?.elder ? { elder: true } : {}),
+// strength of each monster's attacks: a table in the main script, {monster: {move: power or [power, ...]}}
+const moves = readLiterals(code, { all: true }).find(v => v && typeof v === 'object' && !Array.isArray(v) && ['rado', 'khez', 'rathi'].every(k => Object.values(v[k] ?? {}).flat().some(x => typeof x === 'number'))) ?? {};
+const power = key => { const l = Object.values(moves[key] ?? {}).flatMap(v => [v].flat().filter(x => typeof x === 'number' && x > 0)); return l.length ? { power: Math.round(l.reduce((a, b) => a + b, 0) / l.length) } : {}; };
+const immune = g => { const l = ['poison', 'paralysis', 'sleep', 'blast'].filter(k => g[k] === 0); return l.length ? { immune: l } : {}; };
+const monsters = Object.entries(d.guide).map(([key, g]) => ({ key, name: title(key), weak: g.weakness ?? {}, roar: !!g.shout, ...immune(g), ...power(key), ...(d.set[key]?.elder ? { elder: true } : {}),
   parts: Object.entries(g.physiology ?? {}).filter(([k, p]) => /^[a-z-]+$/.test(k) && !k.startsWith('-') && k !== 'mud' && typeof p[0] === 'number').map(([k, p]) => ({ name: en['monster-parts'][k] ?? k, hz: [p[0], p[1] ?? p[0], p[2] ?? p[0]] })) }));
 
-// share of the fight each skill is active, from the site's Compare page
+// share of the fight each skill is active, in %, from the site's Compare page. `elder`: against elder dragons, whose hunts are longer. `fixed`: always active
 const uptime = {};
-for (const [k, v] of Object.entries(d.compareSkills)) { const { icon, fixed, elder, ...w } = v; uptime[k] = w; }
+for (const [k, v] of Object.entries(d.compareSkills)) { const { icon, ...w } = v; uptime[k] = w; }
 const label = (type, k) => { const t = en.motion[['light-gun', 'heavy-gun'].includes(type) ? 'bowgun' : type]?.[k] ?? en.motion[k]; return typeof t === 'string' ? t : k.replace(/-/g, ' '); };
 const combos = buildCombos(motions.default);
 for (const [type, c] of Object.entries(combos)) {
@@ -106,6 +110,7 @@ d.armorType.forEach(p => need(armor[p].length, 60, p));
 for (const w of weapons) if (w.atk.length < 50 || !(w.atk[49] > 0) || (ELE.has(w.ele) && !w.eleVal)) problems.push(`bad values for ${w.set} ${w.type}`);
 // a weapon that gets weaker when upgraded is a typo at the source: keep the value, flag it, and stop only if it is everywhere
 const odd = [];
+if (monsters.filter(m => m.power).length < monsters.length * 0.4) problems.push('the strength of most monster attacks is missing');
 for (const w of weapons) {
   const i = [w.atk, w.eleVal ?? []].flatMap(v => v.flatMap((x, i) => i && x < v[i - 1] ? [i] : [])); // values start at the grade the weapon is forged at
   if (i.length) { w.suspect = i; odd.push(`${title(w.set)} ${w.type} grade ${Math.floor(i[0] / 5) + 1} level ${i[0] % 5 + 1}`); }

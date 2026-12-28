@@ -2,7 +2,7 @@
 // Nothing from the downloaded file is ever executed: only literals are evaluated from its syntax tree.
 import { parse } from 'acorn';
 
-export function readLiterals(source) {
+export function readLiterals(source, { all = false } = {}) {
   const ast = parse(source, { ecmaVersion: 'latest', sourceType: 'module' });
   const vars = new Map();
   const value = n => {
@@ -41,5 +41,5 @@ export function readLiterals(source) {
       for (const x of s.specifiers) if (vars.has(x.local.name)) out[x.exported.name ?? x.exported.value] = vars.get(x.local.name);
     }
   }
-  return out;
+  return all ? [...vars.values()] : out; // all: every plain value at the top level, for tables that are not exported
 }

@@ -40,7 +40,8 @@ pub const ELE_PCT_SP: usize = 36;
 pub const DMG_NORMAL: usize = 37;
 pub const DMG_SLICING: usize = 38;
 pub const DMG_RANGED: usize = 39;
-pub const SUMS: usize = 40; // that the page sends
+pub const GUARD_MV: usize = 40;
+pub const SUMS: usize = 41; // that the page sends
 pub const ROOM: usize = 64; // a power of two, so that no index can be out of bounds
 
 pub const MAX_SKILLS: usize = 128;
@@ -75,6 +76,8 @@ pub struct Skill {
     pub stone: bool,
     /// The skill that must be at level 5 for this one to count; -1 for none, -2 if it can never be.
     pub need: i32,
+    /// The level the hunter asked for, 0 for none.
+    pub want: u8,
     /// The skills that wait for this one.
     pub gates: Vec<u8>,
 }
@@ -96,6 +99,7 @@ pub struct Ctx {
     effects: Vec<Effect>, // of [stance * skills + skill]
     pub parts: Vec<Vec<Piece>>,
     pub stones: Vec<u8>,
+    pub wanted: Vec<u8>, // the skills with a `want`
 }
 
 /// What a skill adds, for level 0 to 5. No skill changes more than `ROWS` sums; unused
@@ -186,15 +190,17 @@ impl Ctx {
             effects: vec![Effect { sum: [SPARE as u8; ROWS], add: [[0.0; ROWS]; 6], fight: false }; n * t],
             parts: vec![],
             stones: vec![],
+            wanted: vec![],
         };
         c.play = (0..t).map(|_| r.n()).collect();
-        c.skills = (0..n).map(|_| Skill { max: r.n() as u8, stone: r.n() == 1, need: r.i(), gates: vec![] }).collect();
+        c.skills = (0..n).map(|_| Skill { max: r.n() as u8, stone: r.n() == 1, need: r.i(), want: r.n() as u8, gates: vec![] }).collect();
         for i in 0..n {
             if c.skills[i].need >= 0 {
                 let base = c.skills[i].need as usize;
                 c.skills[base].gates.push(i as u8);
             }
         }
+        c.wanted = (0..n).filter(|&i| c.skills[i].want > 0).map(|i| i as u8).collect();
         c.stones = (0..n).filter(|&i| c.skills[i].stone).map(|i| i as u8).collect();
         for s in 0..n {
             for st in 0..t {
@@ -247,6 +253,12 @@ impl Ctx {
             }
         }
         s
+    }
+
+    /// How many levels of the skills the hunter asked for are missing.
+    #[inline]
+    pub fn missing(&self, levels: &Levels) -> i32 {
+        self.wanted.iter().map(|&s| self.skills[s as usize].want.saturating_sub(levels[s as usize]) as i32).sum()
     }
 
     /// Reckless rules out perfect evades, so it cannot be worn in a stance built on them.
@@ -392,6 +404,7 @@ impl Weapon {
             + s[DMG_SLICING] * f.cat[4]
             + s[DMG_RANGED] * f.cat[5];
         ((attack + element) * hits + own * plus * (1.0 + bonus) * s[CRIT_ELE]) * landed * (1.0 + s[SPEED]) / 100.0
+            + attack * s[GUARD_MV] / 100.0
     }
 
     /// Damage of a set, worked out from nothing.

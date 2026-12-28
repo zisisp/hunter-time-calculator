@@ -67,6 +67,27 @@
         <label class="check"><input type="checkbox" id="poison"> <span data-ja="味方が毒にする">A teammate poisons it</span></label>
         <label class="check"><input type="checkbox" id="paralysis"> <span data-ja="味方が麻痺にする">A teammate paralyses it</span></label>
       </div>
+      <fieldset id="wantBox">
+        <legend data-ja="必ず入れるスキル">Skills the set must have</legend>
+        <div class="options" id="wantQuick"></div>
+        <div class="field"><label for="wantMore" data-ja="ほかのスキルを追加">Add another skill</label><select id="wantMore"></select></div>
+        <ul class="chosen" id="wantList"></ul>
+      </fieldset>
+      <fieldset id="outBox">
+        <legend data-ja="使わないもの">Leave out</legend>
+        <div class="options">
+          <div class="field"><label for="skillOut" data-ja="スキル">A skill</label><select id="skillOut"></select></div>
+          <div class="field"><label for="gearSet" data-ja="装備">Gear of a monster</label><select id="gearSet"></select></div>
+        </div>
+        <div class="switch" id="gearParts" role="group" hidden></div>
+        <ul class="chosen" id="outList"></ul>
+      </fieldset>
+      <details id="uptimeBox">
+        <summary data-ja="スキルの発動率">How often skills are active</summary>
+        <p data-ja="モンスターと武器に合わせた値が入っています。変えたいものだけ選んでください。">These are set for you, by weapon and monster. Change one only if your hunts are different.</p>
+        <ul id="uptimeList"></ul>
+        <button type="button" class="secondary" id="uptimeReset" data-ja="元の値に戻す" hidden>Back to the preset values</button>
+      </details>
     </details>
 
     <details>

@@ -16,13 +16,14 @@ const DAMAGE_ELEMENTS = ['fire', 'water', 'thunder', 'ice', 'dragon'];
 export const PACE = { mvPerSecond: 44.3, specialSeconds: 5, counters: 5, gunFiring: 0.85, redBladeSeconds: 9.5, redBladeRate: 36 };
 /* gunFiring: share of the hunt a bowgun fires or reloads; the rest goes on moving and aiming.
  * redBlade*: Spirit Reckoning needs the red spirit gauge first, built up with the plain combo. */
+const ATTACKS = 10, POWER = 36; // estimates: attacks of the monster that could be guarded in a hunt, and their strength if no monster is chosen
 const LASTS = 20; // seconds Elemental Release lasts after each special
 
 /* Sums the engine keeps for a set. The order is shared with engine/src/lib.rs. */
 export const SUMS = ['atkBase', 'atk', 'atkAll', 'ele', 'elePct', 'dmg', 'dmgAir', 'dmgChg', 'dmgArt', 'dmgSp', 'elePctChg',
   'aff', 'affWeak', 'affLate', 'fill', 'fillLate', 'speed', 'critDmg', 'critEle', 'lateUp', 'hp', 'eleHp', 'eleAtk', 'atkPerAff',
   'ferocity', 'recoil', 'reload', 'noSpFill', 'resuscitate', 'coalescence', 'bubble', 'hellfire', 'bleeding', 'blood', 'spMv',
-  'dmgFull', 'elePctSp', 'dmgNormal', 'dmgSlicing', 'dmgRanged'];
+  'dmgFull', 'elePctSp', 'dmgNormal', 'dmgSlicing', 'dmgRanged', 'guardMv'];
 const SUM = Object.fromEntries(SUMS.map((k, i) => [k, i]));
 const STATUS = { 泡: 'bubble', 鬼: 'hellfire', 堅: 'bleeding', 劫: 'blood' };
 
@@ -35,10 +36,36 @@ export const STANCES = PLAY.flatMap((play) => HEALTH.map((hp) => ({ hp, play }))
 /* Skills                                                              */
 /* ------------------------------------------------------------------ */
 
-const uptimeOf = (db, key, type) => {
-  const u = db.uptime[key];
-  return u ? (u[type] ?? u.weight) / 100 : 1;
-};
+const listed = (db, key, type, monster) => { const u = db.uptime[key]; return u && ((monster?.elder && (u.elder?.[type] ?? u.elder?.weight)) ?? u[type] ?? u.weight); };
+
+/** Share of the hunt a skill is active, in %: the site's value, unless effects.json knows better. null if nobody lists one. */
+export function presetUptime(db, effects, key, type, monster) {
+  const e = (effects.skills[key] ?? []).find((x) => x.uptime?.[type] !== undefined || x.uptimeOf || x.preset !== undefined);
+  return (e?.uptime?.[type] !== undefined ? e.uptime[type] * 100 : listed(db, e?.uptimeOf ?? key, type, monster) ?? e?.preset) ?? null;
+}
+/** The same as a factor. What the hunter set on the page goes first. */
+const uptimeOf = (db, effects, key, ctx) => (ctx.uptime?.[key] ?? presetUptime(db, effects, key, ctx.type, ctx.monster) ?? 100) / 100;
+
+/* Moves and blights decide how much these count, so there is no percentage to set for them. */
+const BY_MOVES = new Set(['dmgAir', 'dmgChg', 'elePctChg', 'dmgArt', 'dmgSp', 'dmgAmmo', 'status', 'recoil', 'reload', 'noSpFill', 'spMv', 'spFill', 'hp']);
+
+/**
+ * The skills that are active only part of the hunt for a weapon: [{key, preset, never}].
+ * `never` says why a skill does nothing here: 'roar', 'health', or the status the monster is immune to.
+ */
+export function partTimeSkills(db, effects, weapon, monster, health, ailments = []) {
+  const out = [];
+  for (const [key, all] of Object.entries(effects.skills)) {
+    const own = all.filter((e) => !BY_MOVES.has(e.k) && (DAMAGE_ELEMENTS.includes(weapon.ele) || !/^ele|^critEle/.test(e.k)) && (!e.types || e.types.includes(weapon.type)) && (!e.e || e.e === weapon.ele) && !(e.ailment && e.ailment !== weapon.ele && !ailments.includes(e.ailment)));
+    if (!own.length || db.uptime[own[0].uptimeOf ?? key]?.fixed || !db.skills.some((s) => s.key === key)) continue;
+    const blight = own[0].k === 'statusDmg', preset = blight ? null : presetUptime(db, effects, key, weapon.type, monster);
+    if (!blight && preset === null) continue;
+    const never = own.some((e) => e.roar) && monster && !monster.roar ? 'roar' : own.map((e) => e.ailment).find((a) => a && monster?.immune?.includes(a))
+      ?? (own.every((e) => (e.hp && !e.hp.includes(health)) || (e.k === 'eleHp' && health !== 'full')) ? 'health' : null);
+    out.push({ key, preset, never });
+  }
+  return out;
+}
 
 /** What each level of a skill adds to the sums, or null if it does nothing here. */
 function skillEntries(db, effects, key, ctx, stance) {
@@ -48,6 +75,7 @@ function skillEntries(db, effects, key, ctx, stance) {
     if (e.e && e.e !== ctx.ele) continue;
     if (e.group && !ctx.group) continue;
     if (e.roar && ctx.monster && !ctx.monster.roar) continue;
+    if (e.ailment && ctx.monster?.immune?.includes(e.ailment)) continue;
     if (e.ailment && e.ailment !== ctx.ailment && !ctx.ailments.includes(e.ailment)) continue;
     if (e.hp && !e.hp.includes(stance.hp)) continue;
     if (e.k === 'eleHp' && stance.hp !== 'full') continue; // counts the health that is left
@@ -55,7 +83,7 @@ function skillEntries(db, effects, key, ctx, stance) {
     if (e.play === 'evade' && stance.play === 'stand') continue;
     if (e.perfectEvade && stance.play !== 'evade') continue;
     if (e.noPerfectEvade && stance.play === 'evade') continue;
-    const up = e.uptime?.[ctx.type] ?? uptimeOf(db, e.uptimeOf ?? key, ctx.type);
+    const up = uptimeOf(db, effects, key, ctx);
     const elemental = DAMAGE_ELEMENTS.includes(ctx.ele);
     const add = (sum, f = 1) => rows.push([SUM[sum], e.v.map((v) => v * f)]);
     switch (e.k) {
@@ -65,6 +93,7 @@ function skillEntries(db, effects, key, ctx, stance) {
       case 'elePct': if (elemental) add(key === '屬性攻擊強化【SP】' ? 'elePctSp' : 'elePct', up); break;
       case 'elePctChg': if (elemental) add(e.k); break;
       case 'dmgAmmo': add({ normal: 'dmgNormal', slicing: 'dmgSlicing', ranged: 'dmgRanged' }[e.ammo]); break;
+      case 'guardMv': rows.push([SUM.guardMv, e.v.map((v) => ATTACKS * up * ((ctx.monster?.power ?? POWER) + v))]); break;
       case 'spFill': add(e.late ? 'fillLate' : 'fill'); break;
       case 'status': add(STATUS[e.id]); break;
       case 'statusDmg': add(key === '死裡逃生' ? 'resuscitate' : 'coalescence'); break;
@@ -99,30 +128,31 @@ export function levelsAt(skills, grade, sc = 0) {
 /* ------------------------------------------------------------------ */
 
 /**
- * @param ctx {type, ele, ailment, monster, group, ailments[], armorGrade, events, exclude:Set("part:set"), excludeStones:Set(skill id), hp, keepAll: keep pieces that others beat, for the tests}
+ * @param ctx {type, ele, ailment, monster, group, ailments[], armorGrade, events, exclude:Set("part:set"), uptime:{skill key: % set by the hunter}, skillsOut:Set(skill id) that must not be on the set, want:Map(skill id -> level) it must have, hp, keepAll: keep pieces that others beat, for the tests}
  */
 export function buildContext(db, effects, ctx) {
-  const guards = uptimeOf(db, '屹立不倒', ctx.type) > 0;
+  const guards = (ctx.uptime?.['屹立不倒'] ?? listed(db, '屹立不倒', ctx.type)) > 0;
   const reckless = db.skills.findIndex((s) => s.key === '果敢');
   const stances = STANCES.filter((s) => (ctx.hp === 'any' || s.hp === ctx.hp) && (s.play !== 'stand' || guards));
   const tables = db.skills.map((s) => stances.map((st) => skillEntries(db, effects, s.key, ctx, st)));
-  const used = db.skills.map((s, i) => i).filter((i) => tables[i].some(Boolean));
+  const used = db.skills.map((s, i) => i).filter((i) => tables[i].some(Boolean) || ctx.want?.has(i));
   const local = new Map(used.map((id, i) => [id, i]));
-  const need = used.map((id) => { const n = effects.skills[db.skills[id].key].find((e) => e.need)?.need; return n ? local.get(db.skills.findIndex((s) => s.key === n)) ?? -2 : -1; });
+  const need = used.map((id) => { const n = effects.skills[db.skills[id].key]?.find((e) => e.need)?.need; return n ? local.get(db.skills.findIndex((s) => s.key === n)) ?? -2 : -1; });
   // More of these is not always better, so they never count towards one piece beating another: affinity
   // works against Critical Ferocity, and a special can be slower than the combo it replaces.
   const twoSided = new Set(['aff', 'affWeak', 'affLate', 'lateUp', 'fill', 'fillLate', 'noSpFill'].map((k) => SUM[k]));
   const mixed = new Set(used.filter((id) => id === reckless || tables[id].some((rows) => rows?.some(([sum, v]) => twoSided.has(sum) || v.some((x, l) => x < (v[l - 1] ?? 0))))));
 
   const stones = new Map();
-  for (const d of db.driftstones) if (ctx.events || !d.event) for (const s of d.skills) if (local.has(s) && !ctx.excludeStones?.has(s)) stones.set(s, [...(stones.get(s) ?? []), d.name]);
+  for (const d of db.driftstones) if (ctx.events || !d.event) for (const s of d.skills) if (local.has(s) && !ctx.skillsOut?.has(s)) stones.set(s, [...(stones.get(s) ?? []), d.name]);
 
   const parts = PARTS.map((part) => {
     const all = db.armor[part].map((piece, index) => ({
       index, slots: piece.slots.filter((g) => ctx.armorGrade >= g).length,
       skills: levelsAt(piece.skills, ctx.armorGrade).filter(([s]) => local.has(s)),
       open: (db.sets.find((s) => s.key === piece.set)?.unlock ?? 1) <= ctx.armorGrade,
-    })).filter((p) => p.open && !ctx.exclude?.has(`${part}:${db.armor[part][p.index].set}`));
+    })).filter((p) => p.open && !ctx.exclude?.has(`${part}:${db.armor[part][p.index].set}`)
+      && !(ctx.skillsOut?.size && levelsAt(db.armor[part][p.index].skills, ctx.armorGrade).some(([s]) => ctx.skillsOut.has(s))));
     const beats = (a, b) => {
       let spare = a.slots - b.slots;
       if (spare < 0) return false;
@@ -133,7 +163,14 @@ export function buildContext(db, effects, ctx) {
     };
     return ctx.keepAll ? all : all.filter((b, i) => !all.some((a, j) => i !== j && beats(a, b) && (!beats(b, a) || j < i)));
   });
-  return { ctx, stances, used, local, need, tables, parts, stones, reckless, elemental: DAMAGE_ELEMENTS.includes(ctx.ele) };
+  const share = (key) => uptimeOf(db, effects, key, ctx);
+  // shares of the hunt that the formula itself needs. Elemental Release's value assumes about two specials;
+  // with fewer it is active for less of the hunt, unless the hunter says how much it is
+  const shares = {
+    weakSpot: share('弱點特效'), late: share('力量解放'), perSpecial: ctx.uptime?.['屬性攻擊強化【SP】'] === undefined ? LASTS / FIGHT_SECONDS / share('屬性攻擊強化【SP】') : 1e6,
+    blights: ['死裡逃生', '轉禍為福'].map((key) => (ctx.uptime?.[key] === undefined ? blightUptimes(db, key) : Array.from({ length: 16 }, (_, m) => (m ? ctx.uptime[key] / 100 : 0)))),
+  };
+  return { ctx, shares, stances, used, local, need, tables, parts, stones, reckless, elemental: DAMAGE_ELEMENTS.includes(ctx.ele) };
 }
 
 /* Uptime of Resuscitate and Coalescence for every combination of the four blights. */
@@ -242,12 +279,6 @@ export const stylesOf = (db, weapon, sc) => [0, ...(weapon.sc && sc >= 5 && db.s
 /* The damage of one set, written out                                  */
 /* ------------------------------------------------------------------ */
 
-/** Elemental Release's uptime assumes about two specials; with fewer it is active for less of the hunt. */
-const perSpecial = (db, type) => LASTS / FIGHT_SECONDS / uptimeOf(db, '屬性攻擊強化【SP】', type);
-
-const blightCache = new WeakMap();
-const blights = (db) => { if (!blightCache.has(db)) blightCache.set(db, [blightUptimes(db, '死裡逃生'), blightUptimes(db, '轉禍為福')]); return blightCache.get(db); };
-
 /**
  * Damage of a set in one fight.
  * @param levels Map of skill id (in db.skills) to level
@@ -262,7 +293,7 @@ export function evaluate(db, context, values, rot, stance, levels) {
     for (const [sum, v] of rows) S[SUMS[sum]] += v[Math.min(lv(id), v.length) - 1];
   }
   const weak = !context.elemental ? 0 : context.ctx.monster ? (context.ctx.monster.weak[context.ctx.ele] ?? 0) / 100 : 1;
-  const noFill = S.noSpFill > 0, late = Math.min(1, uptimeOf(db, '力量解放', context.ctx.type) + S.lateUp);
+  const noFill = S.noSpFill > 0, late = Math.min(1, context.shares.late + S.lateUp);
 
   // the fight: how many motion values land, and of what kind
   const gun = rot.gun[Math.min(3, S.recoil) * 4 + Math.min(3, S.reload)], fill = 1 + S.fill + S.fillLate * late;
@@ -273,31 +304,43 @@ export function evaluate(db, context, values, rot, stance, levels) {
   const seconds = (free - specials * spSeconds) * gun;
   const spMv = specials * (rot.special.mv + S.spMv);
   const mv = c.count * c.mv + seconds * rot.main.rate + spMv;
-  const [air, chg, art, normal, slicing, ranged] = c.cat.map((x, i) => c.count * x + seconds * rot.main.cat[i] + specials * rot.special.cat[i]);
+  const chg = c.count * c.cat[1] + seconds * rot.main.cat[1] + specials * rot.special.cat[1];
 
   // attack and element
   const attack = (values.atk * (1 + S.atkBase) + S.atk + S.atkPerAff * Math.max(0, values.crit)) * (1 + S.atkAll);
-  const pct = 1 + S.elePct + S.elePctSp * Math.min(1, specials * perSpecial(db, context.ctx.type)) + S.elePctChg * chg / mv;
+  const pct = 1 + S.elePct + S.elePctSp * Math.min(1, specials * context.shares.perSpecial) + S.elePctChg * chg / mv;
   const base = context.elemental ? values.ele : 0;
   const element = base ? (base * pct + S.ele + S.eleHp * (100 + S.hp) + S.eleAtk * values.atk) * weak : 0;
 
   // critical hits, averaged over the skills that are only sometimes active
-  const onWeak = uptimeOf(db, '弱點特效', context.ctx.type);
-  let crit = 0, critEle = 0, affinity = 0;
+  const onWeak = context.shares.weakSpot;
+  let plus = 0, minus = 0, fierce = 0, critEle = 0, affinity = 0;
   for (const w of [0, 1]) for (const l of [0, 1]) {
     const p = (w ? onWeak : 1 - onWeak) * (l ? late : 1 - late);
     const r = Math.min(1, values.crit / 100 + S.aff + w * S.affWeak + l * S.affLate);
     affinity += p * r;
-    if (r >= 0) { crit += p * r * (0.25 + S.critDmg); critEle += p * r * (1.25 + S.critDmg) * S.critEle; }
-    else crit += S.ferocity ? p * (r * 0.25 * 0.7 - r * S.ferocity * 0.3) : p * r * 0.25;
+    if (r >= 0) { plus += p * r * (0.25 + S.critDmg); critEle += p * r * (1.25 + S.critDmg) * S.critEle; }
+    else if (S.ferocity) { minus += p * r * 0.25 * 0.7; fierce -= p * r * S.ferocity * 0.3; }
+    else minus += p * r * 0.25;
   }
 
   // damage bonuses add up; those for one kind of move count for that share of the fight
-  const mask = (S.bubble > 0) | (S.hellfire > 0) << 1 | (S.bleeding > 0) << 2 | (S.blood > 0) << 3, [re, co] = blights(db);
+  const mask = (S.bubble > 0) | (S.hellfire > 0) << 1 | (S.bleeding > 0) << 2 | (S.blood > 0) << 3, [re, co] = context.shares.blights;
   const bonus = S.dmg + S.dmgFull * (noFill ? 0.5 : 1) + S.resuscitate * re[mask] + S.coalescence * co[mask];
-  const landed = mv * (1 + bonus) + S.dmgAir * air + S.dmgChg * chg + S.dmgArt * art + S.dmgSp * spMv + S.dmgNormal * normal + S.dmgSlicing * slicing + S.dmgRanged * ranged;
-  const perHit = (attack + element) * (1 + crit) + base * weak * pct * critEle;
-  return { damage: perHit * landed * (1 + S.speed) / 100, attack, element, affinity, bonus: landed / mv - 1, crit, specials, mv, noFill };
+  const kinds = [S.dmgAir, S.dmgChg, S.dmgArt, S.dmgNormal, S.dmgSlicing, S.dmgRanged];
+  const land = (values, cat, times) => values * (1 + bonus) + times * kinds.reduce((sum, b, i) => sum + b * cat[i], 0);
+  const moves = {
+    combo: land(seconds * rot.main.rate, rot.main.cat, seconds),
+    counter: land(c.count * c.mv, c.cat, c.count),
+    special: land(spMv, rot.special.cat, specials) + S.dmgSp * spMv,
+  };
+  const landed = moves.combo + moves.counter + moves.special, scale = landed * (1 + S.speed) / 100, both = (attack + element) * scale;
+  // where the damage comes from; the parts add up to the whole, and so do the moves
+  const parts = { attack: attack * scale, element: element * scale, critical: both * plus + base * weak * pct * critEle * scale, negative: both * minus, ferocity: both * fierce, reflection: attack * S.guardMv / 100 };
+  const damage = Object.values(parts).reduce((a, b) => a + b, 0);
+  for (const k of Object.keys(moves)) moves[k] *= (damage - parts.reflection) / landed;
+  moves.reflection = parts.reflection;
+  return { damage, parts, moves, attack, element, affinity, specials, mv, noFill };
 }
 
 /* ------------------------------------------------------------------ */
@@ -306,11 +349,11 @@ export function evaluate(db, context, values, rot, stance, levels) {
 
 export function packContext(db, context) {
   const { used, stances, tables, need, parts, stones, ctx } = context, out = [];
-  const [re, co] = blights(db);
-  out.push(used.length, stances.length, SUMS.length, uptimeOf(db, '弱點特效', ctx.type), uptimeOf(db, '力量解放', ctx.type),
-    !context.elemental ? 0 : ctx.monster ? (ctx.monster.weak[ctx.ele] ?? 0) / 100 : 1, FIGHT_SECONDS, GAUGE, ctx.specialSeconds ?? PACE.specialSeconds, context.local.get(context.reckless) ?? -1, perSpecial(db, ctx.type), ...re, ...co);
+  const { weakSpot, late, perSpecial, blights: [re, co] } = context.shares;
+  out.push(used.length, stances.length, SUMS.length, weakSpot, late,
+    !context.elemental ? 0 : ctx.monster ? (ctx.monster.weak[ctx.ele] ?? 0) / 100 : 1, FIGHT_SECONDS, GAUGE, ctx.specialSeconds ?? PACE.specialSeconds, context.local.get(context.reckless) ?? -1, perSpecial, ...re, ...co);
   stances.forEach((s) => out.push(PLAY.indexOf(s.play)));
-  used.forEach((id, i) => out.push(db.skills[id].max, stones.has(id) ? 1 : 0, need[i]));
+  used.forEach((id, i) => out.push(db.skills[id].max, stones.has(id) ? 1 : 0, need[i], Math.min(ctx.want?.get(id) ?? 0, db.skills[id].max)));
   used.forEach((id) => stances.forEach((_, t) => {
     const rows = tables[id][t] ?? [];
     out.push(rows.length);
