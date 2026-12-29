@@ -1,24 +1,43 @@
 ---
 version: alpha
-name: Night hunt
-description: The look of Monster Hunter Now Helper. A dark teal night, a paintball-pink signal and the green of a full health bar.
+name: Snow and Volcano
+description: The look of Monster Hunter Now Helper. One design in two sets of colors, light (Snow) and dark (Volcano).
 colors:
-  night: "#10313C"
-  night-deep: "#0C2731"
-  raised: "#1A4451"
-  raised-high: "#235664"
-  line: "#2F6170"
-  field-line: "#6D9EA9"
-  text: "#E8F3F1"
-  text-quiet: "#A9C7C9"
-  paintball: "#FF86B3"
-  health: "#6FE0A0"
-  health-dim: "#33806A"
-  amber: "#F2C265"
-  amber-dim: "#80703F"
-  danger: "#FF9D8A"
+  ground: "#2C211E"
+  ground-deep: "#211816"
+  raised: "#443430"
+  raised-high: "#59453F"
+  line: "#665049"
+  field-line: "#A48D84"
+  text: "#F8EFEA"
+  text-quiet: "#D3BEB5"
+  accent: "#FF7A45"
+  low: "#FF7A45"
+  health: "#B5DD6B"
+  health-dim: "#64803A"
+  amber: "#F9CB62"
+  amber-dim: "#87703A"
+  danger: "#FF9AAA"
   paper: "#FFFFFF"
-  ink: "#10313C"
+  ink: "#2C1810"
+  snow:
+    ground: "#FBF4EA"
+    ground-deep: "#F1E6D5"
+    raised: "#FFFFFF"
+    raised-high: "#F3EADC"
+    line: "#DCCFB6"
+    field-line: "#8A7A68"
+    text: "#3A2D25"
+    text-quiet: "#6A5B4F"
+    accent: "#1C6E7A"
+    low: "#B9472F"
+    health: "#317237"
+    health-dim: "#A9CFA4"
+    amber: "#8A5A00"
+    amber-dim: "#E8C882"
+    danger: "#A93226"
+    paper: "#3A2D25"
+    ink: "#FFFFFF"
 typography:
   answer:
     fontFamily: Saira Semi Condensed
@@ -59,7 +78,7 @@ spacing:
   xl: 32px
 components:
   tab-current:
-    textColor: "{colors.paintball}"
+    textColor: "{colors.accent}"
   handle:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
@@ -67,9 +86,9 @@ components:
     height: 56px
 ---
 
-# Night hunt
+# Snow and Volcano
 
-Chosen by Zed on 2026-12-28. The tokens live in `assets/site.css` under `:root`; change them there and here together, and only when Zed asks.
+Zed chose the design on 2026-12-28 and these colors on 2026-12-29. The tokens live in `assets/site.css`, Volcano under `:root` and Snow under `:root[data-theme='snow']`; change them there and here together, and only when Zed asks.
 
 ## Overview
 
@@ -79,10 +98,15 @@ The one bold thing is the health vessel on the timer: the screen is the health b
 
 ## Colors
 
-- **Night** is the page, **raised** a thing on it. Two layers only, with no shadows and no gradients.
-- **Paintball** means "you are here" or "this is the current choice", and the health that is not enough to hunt. One pink thing per group.
+Two sets with the same roles. **Volcano** is the dark one: warm ash and lava orange. **Snow** is the light one and follows the equipment screens of the game, which Zed sent as the reference: cream, dark brown, teal and brick. Only the colors come from the game, never its artwork. A new visitor gets the one that fits their device, and the settings sheet changes it.
+
+- **Ground** is the page, **raised** a thing on it. Two layers only, with no shadows and no gradients.
+- **Accent**, orange in Volcano and teal in Snow, means "you are here" or "this is the current choice".
+- **Low**, orange in Volcano and brick in Snow, is only the health that is not enough to hunt.
 - **Health green** means ready, or worth it. **Amber** means it depends.
+- **Paper** and **ink** are the strongest contrast pair: the handle and the price line. Ink is also the text on accent, low and health.
 - Colour never carries a meaning alone. A verdict has an icon and a text for screen readers too.
+- No purple or berry: Zed does not like it.
 
 ## Typography
 
@@ -110,4 +134,4 @@ One column, 20 px at the sides, at most 760 px wide. On a phone the three pages 
 
 - Do hide sources, methods and rare options. Don't hide that a number is an estimate, or that a price may be old.
 - Don't put a card in a card, a small label above a heading, or a coloured bar on one side of a box.
-- Don't add a second accent colour or a second typeface.
+- Don't write a colour outside the tokens, or add a second accent colour or a second typeface.

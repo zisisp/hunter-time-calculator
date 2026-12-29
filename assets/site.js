@@ -1,4 +1,4 @@
-/* Language and currency for every page, chosen once at the top and remembered in this browser.
+/* Language, currency and colors for every page, chosen once at the top and remembered in this browser.
  *
  * A page needs <div id="siteSettings"></div> in its header and
  *   <script type="module" src="assets/site.js"></script>
@@ -7,6 +7,7 @@
  */
 
 export const LANGUAGES = { en: 'English', ja: '日本語' };
+export const THEMES = { snow: ['Snow', 'スノー', 'sun'], volcano: ['Volcano', 'ボルケーノ', 'moon'] };   // [name, in Japanese, icon]
 export const CURRENCIES = { USD: 'USD $', EUR: 'EUR €', JPY: 'JPY ¥' };
 
 /** A first guess for a new visitor. The timezone tells more about someone's money than the language does. */
@@ -25,7 +26,7 @@ export function mergeSettings(guess, saved) {
 }
 
 const KEY = 'mhn-helper:settings';
-export const settings = { lang: 'en', currency: 'USD' };
+export const settings = { lang: 'en', currency: 'USD' };   // and theme, once the visitor has chosen one; until then it follows the device
 
 function readSaved() {
   try {
@@ -33,6 +34,10 @@ function readSaved() {
   } catch {
     return null;
   }
+}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* the choice lasts until the page closes */ }
 }
 
 function translatePage() {
@@ -83,7 +88,7 @@ function segments(name, legend, legendJa, options) {
     const input = node('input', { type: 'radio', name: `site-${name}`, value, checked: value === settings[name] });
     input.addEventListener('change', () => {
       settings[name] = value;
-      try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* the choice lasts until the page closes */ }
+      save();
       apply();
     });
     return node('label', {}, input, node('span', { textContent: text }));
@@ -105,6 +110,31 @@ function wireSheets() {
   });
 }
 
+const themeNow = () => document.documentElement.dataset.theme;
+
+/** Colors the phone's own status bar like the page. */
+function colorBrowser() {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--ground').trim());
+}
+
+/** Fades every color at once where the browser can. */
+function setTheme(theme) {
+  const root = document.documentElement;
+  const change = () => { root.dataset.theme = theme; colorBrowser(); };
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+  root.classList.add('recolor');
+  document.startViewTransition(change).finished.finally(() => root.classList.remove('recolor'));
+}
+
+function themeChoice() {
+  const bar = node('div', { className: 'segments' }, ...Object.entries(THEMES).map(([value, [text, ja, image]]) => {
+    const input = node('input', { type: 'radio', name: 'site-theme', value, checked: value === themeNow() });
+    input.addEventListener('change', () => { settings.theme = value; save(); setTheme(value); });
+    return node('label', {}, input, node('span', {}, icon(image), bilingual('b', text, ja)));
+  }));
+  return node('fieldset', {}, bilingual('legend', 'Colors', '配色'), bar);
+}
+
 function buildControls() {
   const box = document.getElementById('siteSettings');
   if (!box) return;
@@ -114,15 +144,16 @@ function buildControls() {
     button.dataset.jaLabel = labelJa;
     return button;
   };
-  const open = labelled({}, 'Currency and language', '通貨と言語', 'globe');
+  const open = labelled({}, 'Settings', '設定', 'gear');
   open.dataset.sheet = 'settingsSheet';
   const close = labelled({}, 'Close', '閉じる', 'close');
   close.dataset.close = '';
-  const title = bilingual('h2', 'Currency and language', '通貨と言語', { id: 'settingsTitle' });
+  const title = bilingual('h2', 'Settings', '設定', { id: 'settingsTitle' });
   const sheet = node('dialog', { className: 'sheet', id: 'settingsSheet' },
     node('div', { className: 'sheet-head' }, title, close),
     segments('currency', 'Currency', '通貨', CURRENCIES),
-    segments('lang', 'Language', '言語', LANGUAGES));
+    segments('lang', 'Language', '言語', LANGUAGES),
+    themeChoice());
   sheet.setAttribute('aria-labelledby', 'settingsTitle');
   box.replaceChildren(open);
   document.body.append(sheet);
@@ -131,6 +162,9 @@ function buildControls() {
 if (typeof document !== 'undefined') {
   Object.assign(settings, mergeSettings(
     guessSettings(navigator.language, Intl.DateTimeFormat().resolvedOptions().timeZone), readSaved()));
+  const { theme } = readSaved() ?? {};
+  if (Object.hasOwn(THEMES, theme ?? '')) settings.theme = theme;
+  colorBrowser();
   buildControls();
   wireSheets();
   apply();

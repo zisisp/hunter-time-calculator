@@ -16,7 +16,7 @@
 .level {
   position: absolute;
   inset: var(--top) 0 0;
-  background: var(--paintball);
+  background: var(--low);
   transform: scaleY(var(--share, 0));
   transform-origin: bottom;
   transition: transform 320ms var(--ease-out), background-color 240ms ease;

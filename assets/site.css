@@ -4,25 +4,28 @@
 @font-face { font-family: 'Saira Semi Condensed'; font-weight: 600; font-display: swap; src: url('fonts/saira-semi-condensed-latin-600-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Saira Semi Condensed'; font-weight: 700; font-display: swap; src: url('fonts/saira-semi-condensed-latin-700-normal.woff2') format('woff2'); }
 
+/* Volcano, the dark colors. Snow, the light ones, follow: the game's own cream, brown, teal and brick. assets/theme.js sets data-theme. */
 :root {
   color-scheme: dark;
-  --night: #10313c;
-  --night-deep: #0c2731;
-  --raised: #1a4451;
-  --raised-high: #235664;
-  --line: #2f6170;
-  --field-line: #6d9ea9;
-  --text: #e8f3f1;
-  --text-quiet: #a9c7c9;
-  --paintball: #ff86b3;
-  --health: #6fe0a0;
-  --health-dim: #33806a;
-  --amber: #f2c265;
-  --amber-dim: #80703f;
-  --danger: #ff9d8a;
-  --paper: #fff;
-  --ink: #10313c;
-  --veil: rgb(5 20 26 / 0.7);
+  --ground: #2c211e;
+  --ground-deep: #211816;
+  --raised: #443430;
+  --raised-high: #59453f;
+  --line: #665049;
+  --field-line: #a48d84;
+  --text: #f8efea;
+  --text-quiet: #d3beb5;
+  --accent: #ff7a45;
+  --low: #ff7a45;
+  --health: #b5dd6b;
+  --health-dim: #64803a;
+  --amber: #f9cb62;
+  --amber-dim: #87703a;
+  --danger: #ff9aaa;
+  --paper: #ffffff;
+  --ink: #2c1810;
+  --veil: rgb(20 11 8 / 0.7);
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%23d3beb5'%3E%3Cpath d='M216.5 104.5l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.5-71.5a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");
 
   --font: 'Saira Semi Condensed', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic', Meiryo, sans-serif;
   --radius-sm: 10px;
@@ -36,12 +39,35 @@
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+:root[data-theme='snow'] {
+  color-scheme: light;
+  --ground: #fbf4ea;
+  --ground-deep: #f1e6d5;
+  --raised: #ffffff;
+  --raised-high: #f3eadc;
+  --line: #dccfb6;
+  --field-line: #8a7a68;
+  --text: #3a2d25;
+  --text-quiet: #6a5b4f;
+  --accent: #1c6e7a;
+  --low: #b9472f;
+  --health: #317237;
+  --health-dim: #a9cfa4;
+  --amber: #8a5a00;
+  --amber-dim: #e8c882;
+  --danger: #a93226;
+  --paper: #3a2d25;
+  --ink: #ffffff;
+  --veil: rgb(58 45 37 / 0.5);
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%236a5b4f'%3E%3Cpath d='M216.5 104.5l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.5-71.5a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");
+}
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
 
 html {
   overflow-x: clip;
-  background: var(--night);
+  background: var(--ground);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   interpolate-size: allow-keywords;
@@ -51,13 +77,13 @@ body {
   overflow-x: clip;
   min-height: 100svh;
   padding-bottom: calc(var(--tabs) + env(safe-area-inset-bottom));
-  background: var(--night);
+  background: var(--ground);
   color: var(--text);
   font: 400 16px/1.5 var(--font);
   -webkit-tap-highlight-color: transparent;
 }
 
-::selection { background: var(--paintball); color: var(--ink); }
+::selection { background: var(--accent); color: var(--ink); }
 :focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
 
 h1 { font-size: 26px; font-weight: 600; line-height: 1.15; }
@@ -99,7 +125,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   z-index: 5;
   inset: auto 0 0;
   padding-bottom: env(safe-area-inset-bottom);
-  background: var(--night-deep);
+  background: var(--ground-deep);
   view-transition-name: tabs;
 }
 .tabs ul { display: flex; max-width: 520px; margin: 0 auto; list-style: none; }
@@ -118,9 +144,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   line-height: 1.3;
   text-decoration: none;
 }
-.tabs a[aria-current] { color: var(--paintball); }
+.tabs a[aria-current] { color: var(--accent); }
 .tabs a:focus-visible { outline-offset: -4px; border-radius: var(--radius); }
-.tabs i { position: absolute; top: 0; width: 36px; height: 3px; border-radius: 0 0 3px 3px; background: var(--paintball); view-transition-name: tab-mark; }
+.tabs i { position: absolute; top: 0; width: 36px; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); view-transition-name: tab-mark; }
 
 /* Pressing answers at once, on everything that can be pressed */
 
@@ -144,7 +170,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 @media (hover: hover) and (pointer: fine) {
   .round:hover, .button:hover { background: var(--line); }
   .tabs a:hover { color: var(--text); }
-  .tabs a[aria-current]:hover { color: var(--paintball); }
+  .tabs a[aria-current]:hover { color: var(--accent); }
   .row:hover { color: var(--paper); }
 }
 
@@ -224,13 +250,14 @@ details[open]::details-content { height: auto; opacity: 1; }
 
 /* Choices drawn as one bar. The mark slides under the chosen one. */
 
-.segments { display: flex; border: 0; border-radius: var(--radius); background: var(--night-deep); padding: 4px; }
+.segments { display: flex; border: 0; border-radius: var(--radius); background: var(--ground-deep); padding: 4px; }
 .segments label { position: relative; flex: 1 1 0; min-width: 0; cursor: pointer; }
 .segments input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .segments span {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   min-height: 44px;
   padding: 4px 8px;
   border-radius: var(--radius-sm);
@@ -239,7 +266,8 @@ details[open]::details-content { height: auto; opacity: 1; }
   text-align: center;
   transition: background-color 200ms ease, color 200ms ease;
 }
-.segments input:checked + span { background: var(--paintball); color: var(--ink); }
+.segments b { font-weight: 600; }
+.segments input:checked + span { background: var(--accent); color: var(--ink); }
 .segments input:focus-visible + span { outline: 3px solid var(--paper); outline-offset: 2px; }
 
 /* Fields */
@@ -252,7 +280,7 @@ select, input[type='text'], input[type='number'] {
   padding: 6px 12px;
   border: 1px solid var(--field-line);
   border-radius: var(--radius-sm);
-  background-color: var(--night-deep);
+  background-color: var(--ground-deep);
   color: var(--text);
   font: inherit;
   font-size: 16px;
@@ -261,7 +289,7 @@ select, input[type='text'], input[type='number'] {
 select {
   appearance: none;
   padding-right: 34px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%23a9c7c9'%3E%3Cpath d='M216.5 104.500l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.500-71.500a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");
+  background-image: var(--arrow);
   background-repeat: no-repeat;
   background-position: right 10px center;
   background-size: 18px;
@@ -310,6 +338,7 @@ thead th { color: var(--text-quiet); font-size: 14px; line-height: 1.3; vertical
 
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; animation-timing-function: ease; }
+html.recolor::view-transition-group(*) { animation: none; }
 ::view-transition-group(tab-mark) { animation-duration: 260ms; animation-timing-function: var(--ease-in-out); z-index: 6; }
 
 /* Wide screens */
@@ -317,7 +346,7 @@ thead th { color: var(--text-quiet); font-size: 14px; line-height: 1.3; vertical
 @media (min-width: 800px) {
   :root { --side: 32px; }
   body { padding-bottom: 40px; }
-  .site-bar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 72px; padding: 0 var(--side); background: var(--night-deep); }
+  .site-bar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 72px; padding: 0 var(--side); background: var(--ground-deep); }
   .site-bar .site-name { display: block; flex: 1; font-size: 18px; font-weight: 600; }
   .site-settings { position: static; flex: 1; display: flex; justify-content: flex-end; }
   .tabs { position: static; padding: 0; }
