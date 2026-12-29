@@ -1,11 +1,13 @@
 /* Everything build.js writes, in both languages. The Japanese has not been checked by a Japanese speaker. */
 export const TEXT = {
   en: {
-    best: (n) => `Best of all ${n}`, none: 'No element', anyMonster: 'Any monster',
+    findMonster: 'Find a monster', monsters: 'Monsters', otherGear: 'Other gear', noMatch: 'No match', changeWeapon: 'Change', howMany: 'Builds to show', same: 'same',
+    onlySome: (n) => (n === 1 ? 'Only one build fits these choices.' : `Only ${n} builds fit these choices.`), addSkill: 'Type to find a skill', typeSkill: 'Type a skill', oftenAsked: 'Often asked for', allSkills: 'All skills',
+    none: 'No element', anyMonster: 'Any monster',
     styleLevel: (l) => (l ? `Level ${l}` : 'None'),
-    noStyle: 'No style', damage: 'damage in 75 seconds, estimated', searching: 'Finding the best set…', ranking: (a, b) => `Comparing weapons… ${a} of ${b}`,
+    noStyle: 'No style', damage: 'damage in 75 seconds, estimated', searching: 'Finding the best builds…', ranking: (a, b) => `Comparing weapons… ${a} of ${b}`,
     parts: { helm: 'Head', mail: 'Chest', gloves: 'Arms', belt: 'Waist', greaves: 'Legs' },
-    leaveOut: (x) => `I don't have ${x}`, left: (n) => `Left out: ${n}`, options: 'Options', weaponGrade: (g, l) => `Weapon ${g}.${l}`, armorGrade: (g) => `Armor grade ${g}`, styleShort: (l) => (l ? `Style level ${l}` : 'No style level'), skipKey: "I don't have it", limitedMove: (n) => `When its gauge is ready (about ${n} times)`, how: 'How to play it, and skills', putBack: 'Put back',
+    leaveOut: (x) => `I don't have ${x}`, left: (n) => `Left out: ${n}`, options: 'Options', weaponGrade: (g, l) => `Weapon ${g}.${l}`, armorGrade: (g) => `Armor grade ${g}`, styleShort: (l) => (l ? `Style level ${l}` : 'No style level'), skipKey: "I don't have it", limitedMove: (n) => `When its gauge is ready (about ${n} times)`, skills: 'Skills', how: 'How to play it', putBack: 'Put back',
     bonuses: (l) => `Style bonus at level ${l}`, bonus: { atk: 'Attack', ele: 'Element', crit: 'Affinity' }, repeat: 'Repeat', counterMove: (n) => `When it attacks (about ${n} times)`,
     special: (n) => `Special, whenever it is ready (about ${n})`, specialName: 'Special', noSpecial: 'Nergigante Avidity stops attacks from filling the Special Gauge, so this set does without the special.',
     change: 'Change options', healthShort: { full: 'Full health', low: 'Below 30%' }, health: { full: 'Keep your health full', hit: 'Take a hit now and then', low: 'Stay below 30% health' },
@@ -27,11 +29,13 @@ export const TEXT = {
     updated: (d) => `Data from mhn.quest, ${d}.`,
   },
   ja: {
-    best: (n) => `全${n}種から最強を選ぶ`, none: '無属性', anyMonster: '指定なし',
+    findMonster: 'モンスターを探す', monsters: 'モンスター', otherGear: 'その他の装備', noMatch: '該当なし', changeWeapon: '変更', howMany: '表示する装備の数', same: '同じ',
+    onlySome: (n) => `この条件に合う装備は${n}件のみです。`, addSkill: 'スキル名を入力', typeSkill: 'スキル名を入力', oftenAsked: 'よく使う指定', allSkills: 'すべてのスキル',
+    none: '無属性', anyMonster: '指定なし',
     styleLevel: (l) => (l ? `レベル${l}` : 'なし'),
     noStyle: 'スタイルなし', damage: '75秒間の推定ダメージ', searching: '最適な装備を計算中…', ranking: (a, b) => `武器を比較中… ${a}/${b}`,
     parts: { helm: '頭', mail: '胸', gloves: '腕', belt: '腰', greaves: '脚' },
-    leaveOut: (x) => `${x}を持っていない`, left: (n) => `除外中：${n}件`, options: '詳細設定', weaponGrade: (g, l) => `武器 ${g}.${l}`, armorGrade: (g) => `防具グレード${g}`, styleShort: (l) => (l ? `スタイル強化 レベル${l}` : 'スタイル強化なし'), skipKey: '持っていない', limitedMove: (n) => `専用ゲージが溜まった時（約${n}回）`, how: '戦い方とスキル', putBack: '元に戻す',
+    leaveOut: (x) => `${x}を持っていない`, left: (n) => `除外中：${n}件`, options: '詳細設定', weaponGrade: (g, l) => `武器 ${g}.${l}`, armorGrade: (g) => `防具グレード${g}`, styleShort: (l) => (l ? `スタイル強化 レベル${l}` : 'スタイル強化なし'), skipKey: '持っていない', limitedMove: (n) => `専用ゲージが溜まった時（約${n}回）`, skills: 'スキル', how: '戦い方', putBack: '元に戻す',
     bonuses: (l) => `スタイル強化 レベル${l}`, bonus: { atk: '攻撃', ele: '属性', crit: '会心率' }, repeat: '繰り返す', counterMove: (n) => `攻撃された時（約${n}回）`,
     special: (n) => `SPスキルは溜まり次第使う（約${n}回）`, specialName: 'SPスキル', noSpecial: '「滅尽龍の渇望」で攻撃によるSPゲージが溜まらないため、SPスキルは使いません。',
     change: '詳細設定を開く', healthShort: { full: '体力満タン', low: '体力30%未満' }, health: { full: '体力を満タンに保つ', hit: '時々攻撃を受ける', low: '体力を30%未満に保つ' },

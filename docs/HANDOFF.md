@@ -109,7 +109,13 @@ Judgement calls, all worth checking against real hunts. The weapon experts asked
 
 ### Page
 
-`build.html`, `assets/build.js`, `build-text.js`, `build.css`, `build-worker.js`. Choices are remembered in the browser under `mhn-helper:build`. Japanese names come from `data/names-ja.json`, which the updater writes.
+Two steps on one page. First the picker: monsters (and other gear) on the left, the weapons made from the chosen one on the right. The chosen weapon goes in the address (`build.html#lance:a-glav`), so the back button, a reload and a shared link work. Then the builds of that weapon: the player shows 3, 5, 10 or 20. All twenty are searched at once, so changing the number is instant.
+
+The list holds different armor, each with its best driftstone skills, best first (`builds` in `assets/build-engine.js`, `list` in the engine). A piece that another one replaces without loss is not shown. Measured against longer searches, 9 of 380 places in the list were lower than the best known, by at most 0.25%.
+
+Every place that asks for a skill or a monster is a text field that narrows down its list (`assets/combobox.js`).
+
+`build.html`, `assets/build.js`, `build-text.js`, `build.css`, `build-worker.js`, `combobox.js`. Choices are remembered in the browser under `mhn-helper:build`. Japanese names come from `data/names-ja.json`, which the updater writes.
 
 ### Oddities in the source
 

@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import {
   PARTS, buildContext, evaluate, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, stylesOf, unpack, weaponValues,
 } from '../assets/build-model.js';
+import { narrow } from '../assets/combobox.js';
 import { loadEngine, createFinder } from '../assets/build-engine.js';
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url));
@@ -239,6 +240,38 @@ test('Reckless rules out perfect evades even when its damage is switched off', (
     assert.ok(fullLevels(r).get(skill('Reckless')) > 0);
     assert.notEqual(r.stance.play, 'evade');
   }
+});
+
+test('the list of builds: different armor, best first, starting with the best set', () => {
+  const finder = createFinder(db, effects, engine), worn = (r) => r.pieces.map((p) => p.piece.set).join();
+  for (const index of sample(weapons, 4)) for (const want of [{}, { [keyOf('Lock On')]: 1, [keyOf('Partbreaker')]: 2 }]) {
+    const o = { ...OPTIONS, style: 0, want }, [best] = finder.find(index, o, 1), list = finder.builds(index, o, 20);
+    assert.equal(list.length, 20);
+    assert.equal(new Set(list.map(worn)).size, 20, 'no armor twice');
+    assert.ok(list[0].damage >= best.damage * (1 - 1e-9));
+    list.forEach((r, i) => {
+      assert.ok(!i || r.damage <= list[i - 1].damage, 'best first');
+      for (const [key, l] of Object.entries(want)) assert.ok(fullLevels(r).get(db.skills.findIndex((s) => s.key === key)) >= l);
+      near(evaluate(db, r.context, r.values, r.rotation, r.stance, r.levels).damage, r.damage, 'damage');
+    });
+    // each has the stones that suit it: with only this armor to choose from, the search finds nothing much better
+    const r = list[1 + random(19)], exclude = PARTS.flatMap((part, i) => db.armor[part].filter((p) => p.set !== r.pieces[i].piece.set).map((p) => `${part}:${p.set}`));
+    assert.ok(r.damage > finder.find(index, { ...o, exclude }, 1)[0].damage * 0.995, 'its stones');
+  }
+  // when little is left, the list is short
+  const few = PARTS.flatMap((part) => db.armor[part].slice(part === 'helm' ? 2 : 1).map((p) => `${part}:${p.set}`));
+  const short = finder.builds(weapons[0], { ...OPTIONS, style: 0, exclude: few }, 20);
+  assert.ok(short.length >= 1 && short.length <= 2);
+});
+
+test('typing narrows down a list', () => {
+  const items = [{ value: 1, text: 'Lock On', group: 'a' }, { value: 2, text: 'Partbreaker' }, { value: 3, text: 'Special Partbreaker' }, { value: 4, text: '弱点特効', also: 'Weakness Exploit' }];
+  const found = (typed) => narrow(items, typed).map((x) => x.value);
+  assert.deepEqual(found(''), [1, 2, 3, 4]);
+  assert.deepEqual(found('part'), [2, 3]);
+  assert.deepEqual(found('PART spec'), [3]);
+  assert.deepEqual(found('exploit'), [4], 'also by the English name');
+  assert.deepEqual(found('zzz'), []);
 });
 
 test('results fit the contract, whatever is excluded', () => {
