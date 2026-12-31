@@ -21,23 +21,25 @@ colors:
   paper: "#FFFFFF"
   ink: "#2C1810"
   snow:
-    ground: "#FBF4EA"
-    ground-deep: "#F1E6D5"
+    ground: "#FBF6F0"
+    ground-deep: "#F4ECDD"
     raised: "#FFFFFF"
-    raised-high: "#F3EADC"
-    line: "#DCCFB6"
-    field-line: "#8A7A68"
-    text: "#3A2D25"
-    text-quiet: "#6A5B4F"
-    accent: "#1C6E7A"
-    low: "#B9472F"
-    health: "#317237"
-    health-dim: "#A9CFA4"
-    amber: "#8A5A00"
-    amber-dim: "#E8C882"
-    danger: "#A93226"
-    paper: "#3A2D25"
+    raised-high: "#EFE6D6"
+    line: "#D6CBB2"
+    field-line: "#7D766F"
+    text: "#3B2F23"
+    text-quiet: "#6B6158"
+    accent: "#287A85"
+    low: "#C25E46"
+    health: "#2B8042"
+    health-dim: "#A5D6A0"
+    amber: "#A66C00"
+    amber-dim: "#F3C766"
+    danger: "#B03D28"
+    paper: "#3B2F23"
     ink: "#FFFFFF"
+    rail: "#BCB196"
+    parchment: "#F3E8C6"
 typography:
   answer:
     fontFamily: Saira Semi Condensed
@@ -98,9 +100,9 @@ The one bold thing is the health vessel on the timer: the screen is the health b
 
 ## Colors
 
-Two sets with the same roles. **Volcano** is the dark one: warm ash and lava orange. **Snow** is the light one and follows the equipment screens of the game, which Zed sent as the reference: cream, dark brown, teal and brick. Only the colors come from the game, never its artwork. A new visitor gets the one that fits their device, and the settings sheet changes it.
+Two sets with the same roles. **Volcano** is the dark one: warm ash and lava orange. **Snow** is the light one and follows the equipment screens of the game, which Zed sent as the reference: cream, dark brown, teal and brick, measured from the screenshots. Teal, green and gold are a little darker than in the game where white or small text has to stay readable. Snow also draws its parts like the game: parchment at the top of the page, choices between double lines with the chosen one white, and outlined round buttons. Those rules are together at the end of `assets/site.css`. The game's artwork is never used. Every new visitor gets Snow, and the settings sheet changes it.
 
-- **Ground** is the page, **raised** a thing on it. Two layers only, with no shadows and no gradients.
+- **Ground** is the page, **raised** a thing on it. Two layers only, with no shadows and no gradients, but for the parchment of Snow.
 - **Accent**, orange in Volcano and teal in Snow, means "you are here" or "this is the current choice".
 - **Low**, orange in Volcano and brick in Snow, is only the health that is not enough to hunt.
 - **Health green** means ready, or worth it. **Amber** means it depends.

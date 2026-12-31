@@ -41,25 +41,27 @@
 
 :root[data-theme='snow'] {
   color-scheme: light;
-  --ground: #fbf4ea;
-  --ground-deep: #f1e6d5;
+  --ground: #fbf6f0;
+  --ground-deep: #f4ecdd;
   --raised: #ffffff;
-  --raised-high: #f3eadc;
-  --line: #dccfb6;
-  --field-line: #8a7a68;
-  --text: #3a2d25;
-  --text-quiet: #6a5b4f;
-  --accent: #1c6e7a;
-  --low: #b9472f;
-  --health: #317237;
-  --health-dim: #a9cfa4;
-  --amber: #8a5a00;
-  --amber-dim: #e8c882;
-  --danger: #a93226;
-  --paper: #3a2d25;
+  --raised-high: #efe6d6;
+  --line: #d6cbb2;
+  --field-line: #7d766f;
+  --text: #3b2f23;
+  --text-quiet: #6b6158;
+  --accent: #287a85;
+  --low: #c25e46;
+  --health: #2b8042;
+  --health-dim: #a5d6a0;
+  --amber: #a66c00;
+  --amber-dim: #f3c766;
+  --danger: #b03d28;
+  --paper: #3b2f23;
   --ink: #ffffff;
+  --rail: #bcb196;       /* the double lines around the tabs of the game */
+  --parchment: #f3e8c6;  /* the top of the page */
   --veil: rgb(58 45 37 / 0.5);
-  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%236a5b4f'%3E%3Cpath d='M216.5 104.5l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.5-71.5a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%233b2f23'%3E%3Cpath d='M216.5 104.5l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.5-71.5a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -374,3 +376,25 @@ html.recolor::view-transition-group(*) { animation: none; }
   .round, .button, .row, .tabs .icon, .step, .chip, .turn, summary > .icon:last-child { transition: none; }
   ::view-transition-group(*) { animation: none; }
 }
+
+/* Snow is drawn like the equipment screens of the game: parchment at the top, tabs between double lines with the chosen one white, and outlined buttons. */
+
+[data-theme='snow'] {
+  body { background: none; }
+  &:root { background: linear-gradient(var(--parchment), var(--ground) 300px) no-repeat var(--ground); }
+  .tabs { border-top: 4px double var(--rail); background: var(--ground); }
+  .tabs a[aria-current] { background: var(--raised); color: var(--text); }
+  .tabs a[aria-current] .icon { color: var(--accent); }
+  .sheet, .sheet-head { background: var(--ground); }
+  .segments, .switch { padding: 3px 0; border: solid var(--rail); border-width: 4px 0; border-style: double; border-radius: 0; background: none; }
+  .segments span, .switch button { border-radius: 0; }
+  .segments input:checked + span, .switch button[aria-pressed='true'] { background: var(--raised); color: var(--text); box-shadow: inset 0 -3px var(--accent); }
+  .round, .button, .chip, .sheet .round { border: 1.5px solid var(--field-line); background: var(--raised); }
+  .chip { border-radius: 22px; }
+  select, input[type='text'], input[type='number'] { background-color: var(--raised); }
+  .vessel { box-shadow: inset 0 0 0 2px var(--rail); }
+  .bar, .track { background: var(--raised-high); }
+  .see { box-shadow: 0 0 0 10px var(--ground), 0 calc(14px + env(safe-area-inset-bottom)) 0 10px var(--ground); }
+}
+@media (hover: hover) and (pointer: fine) { [data-theme='snow'] :is(.round, .button):hover { background: var(--raised-high); } }
+@media (min-width: 800px) { [data-theme='snow'] { .tabs { border: 0; background: none; } .site-bar { border-bottom: 4px double var(--rail); background: none; } } }
