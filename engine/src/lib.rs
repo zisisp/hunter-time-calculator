@@ -9,7 +9,7 @@ mod model;
 mod search;
 
 use model::{Ctx, Weapon};
-use search::{solve, Known, Plan};
+use search::{builds, solve, Known, Plan, State};
 
 /// For a ranking: what one weapon finds is a start for the next one of the same type and element.
 const RANKING: Plan = Plan { steps: 6_000, first: 60, least: 3, most: 45, hits: 4 };
@@ -27,7 +27,7 @@ pub extern "C" fn input(len: usize) -> *mut f64 {
     // single-threaded: every worker has its own instance
     unsafe {
         INPUT.clear();
-        INPUT.resize(len.max(64), 0.0);
+        INPUT.resize(len.max(4096), 0.0);
         INPUT.as_mut_ptr()
     }
 }
@@ -38,6 +38,29 @@ pub extern "C" fn context() {
     unsafe {
         CTX = Some(Ctx::read(&INPUT));
         KNOWN.clear();
+    }
+}
+
+/// Damage, stance, values, rotation, five pieces, number of stones, stones.
+fn describe(set: &State) -> Vec<f64> {
+    let mut out = vec![set.score, set.stance as f64, set.value as f64, set.rotation as f64];
+    out.extend(set.piece.iter().map(|&i| i as f64));
+    out.push(set.stones().len() as f64);
+    out.extend(set.stones().iter().map(|&s| s as f64));
+    out
+}
+
+/// The best sets that differ in armor, at most `count` (up to 100), best first and one after the other
+/// as in `describe`. Returns how many numbers were written.
+#[no_mangle]
+#[allow(static_mut_refs)]
+pub extern "C" fn list(count: usize) -> usize {
+    unsafe {
+        let w = Weapon::read(&INPUT);
+        let Some(c) = &CTX else { return 0 };
+        let out: Vec<f64> = builds(c, &w, &SINGLE, count.min(100)).iter().flat_map(describe).collect();
+        INPUT[..out.len()].copy_from_slice(&out);
+        out.len()
     }
 }
 
@@ -56,11 +79,7 @@ pub extern "C" fn best(effort: usize) -> usize {
             n => solve(c, &w, &Plan { most: SINGLE.most * n, hits: SINGLE.hits * n, ..SINGLE }, &mut Vec::new()),
         };
         let Some(a) = answer else { return 0 };
-        let set = &a.set;
-        let mut out = vec![set.score, set.stance as f64, set.value as f64, set.rotation as f64];
-        out.extend(set.piece.iter().map(|&i| i as f64));
-        out.push(set.stones().len() as f64);
-        out.extend(set.stones().iter().map(|&s| s as f64));
+        let mut out = describe(&a.set);
         out.extend([a.hits as f64, a.fresh as f64]);
         INPUT[..out.len()].copy_from_slice(&out);
         out.len()

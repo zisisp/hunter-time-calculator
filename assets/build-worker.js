@@ -1,5 +1,5 @@
 /* Best build search, off the page's own thread.
- * In:  {id, index, options, effort}
+ * In:  {id, index, options, effort}, or with `count` for the best builds of one style
  * Out: {id, index, results: [summary per style]} or {id, error}
  */
 import { loadEngine, createFinder } from './build-engine.js';
@@ -47,10 +47,10 @@ function summary(r, armorGrade) {
   };
 }
 
-self.onmessage = async ({ data: { id, index, options, effort } }) => {
+self.onmessage = async ({ data: { id, index, options, effort, count } }) => {
   try {
     const finder = await ready;
-    const results = finder.find(index, options, effort);
+    const results = count ? finder.builds(index, options, count) : finder.find(index, options, effort);
     self.postMessage({ id, index, results: effort ? results.map((r) => summary(r, options.armorGrade)) : results.map((r) => ({ style: r.style, damage: r.damage })) });
   } catch (error) {
     self.postMessage({ id, index, error: String(error?.message ?? error) });

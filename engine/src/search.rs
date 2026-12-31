@@ -266,7 +266,8 @@ impl<'a> Search<'a> {
         }
     }
 
-    fn anneal(&self, start: State, r: &mut Random, steps: usize) -> State {
+    /// `armor`: whether the pieces may change, or only everything else.
+    fn anneal(&self, start: State, r: &mut Random, steps: usize, armor: bool) -> State {
         let c = self.c;
         let mut a = &self.arenas[start.stance];
         let mut s = start;
@@ -286,7 +287,7 @@ impl<'a> Search<'a> {
             // the change is made in place and taken back if the score falls below the floor
             let (score, fight, missing) = (s.score, s.fight, s.missing);
             let floor = score * (1.0 - heat * self.luck[r.below(256)]);
-            match r.below(64) {
+            match if armor { r.below(64) } else { [0, 1, 2, 36][r.below(16).min(3)] } {
                 0 => {
                     let (old, sums) = (s.stance, s.sums);
                     let t = self.stances[r.below(self.stances.len())];
@@ -433,15 +434,7 @@ impl<'a> Search<'a> {
             }
             for part in 0..5 {
                 for &new in &a.parts[part] {
-                    let mut t = *s;
-                    self.dress(&mut t, part, new as usize);
-                    let slots = self.slots(&t.piece);
-                    while t.filled > slots {
-                        // the stone that is missed least
-                        let without = |at: usize| { let mut u = t; self.pull(&mut u, at); self.rescore(&mut u); u };
-                        t = (0..t.filled).map(without).reduce(|x, y| if y.score > x.score { y } else { x }).unwrap();
-                    }
-                    self.fill(&mut t, slots);
+                    let t = self.swap(s, part, new);
                     if t.score * SAME > s.score {
                         *s = t;
                     }
@@ -451,6 +444,20 @@ impl<'a> Search<'a> {
                 return;
             }
         }
+    }
+
+    /// The same set with another piece, and the stones that suit it.
+    fn swap(&self, s: &State, part: usize, new: u8) -> State {
+        let mut t = *s;
+        self.dress(&mut t, part, new as usize);
+        let slots = self.slots(&t.piece);
+        while t.filled > slots {
+            // the stone that is missed least
+            let without = |at: usize| { let mut u = t; self.pull(&mut u, at); self.rescore(&mut u); u };
+            t = (0..t.filled).map(without).reduce(|x, y| if y.score > x.score { y } else { x }).unwrap();
+        }
+        self.fill(&mut t, slots);
+        t
     }
 
     /// Fills the free slots one at a time with the stone that helps most; leaves them empty if none does.
@@ -550,11 +557,11 @@ pub fn solve(c: &Ctx, w: &Weapon, plan: &Plan, known: &mut Vec<Known>) -> Option
         // two runs from nothing, then one from a good set
         let again = runs % 3 == 2;
         let x = if again {
-            s.anneal(elite[runs / 3 % elite.len()], &mut r, plan.steps)
+            s.anneal(elite[runs / 3 % elite.len()], &mut r, plan.steps, true)
         } else {
             let stance = s.stances[fresh % s.stances.len()];
             fresh += 1;
-            s.anneal(s.state(stance, std::array::from_fn(|p| s.arenas[stance].parts[p][0]), &[]), &mut r, plan.steps)
+            s.anneal(s.state(stance, std::array::from_fn(|p| s.arenas[stance].parts[p][0]), &[]), &mut r, plan.steps, true)
         };
         runs += 1;
         let top = elite.first().map_or(0.0, |b| b.score);
@@ -586,4 +593,81 @@ pub fn solve(c: &Ctx, w: &Weapon, plan: &Plan, known: &mut Vec<Known>) -> Option
         return None;
     }
     Some(Answer { set, hits, fresh })
+}
+
+/// Swaps that look worse than the last build of the list by more than this are not improved further.
+const NEAR: f64 = 0.93;
+/// More builds than asked for are kept while searching: two good ones can be connected by a weaker one.
+const MARGIN: usize = 40;
+/// Steps to find the stones, bonuses, rotation and stance for one choice of armor.
+const DETAILS: usize = 3_000;
+/// The same for a set that made the list: more runs, because its place depends on small differences.
+const CAREFUL: [usize; 4] = [3_000, 3_000, 10_000, 10_000];
+
+/// The best sets that differ in armor, best first. Starts from the sets that `solve` came across and
+/// tries every other piece in each set of the list, until no swap brings a new set into it.
+/// Like `solve`, this finds nearly always the best ones and proves nothing. Pieces that another
+/// piece replaces without loss are not used, or most of the list would be the same build.
+pub fn builds(c: &Ctx, w: &Weapon, plan: &Plan, count: usize) -> Vec<State> {
+    let room = count + MARGIN;
+    let mut known = Vec::new();
+    let Some(answer) = solve(c, w, plan, &mut known) else { return vec![] };
+    let s = Search::new(c, w);
+    let mut r = Random(0x2545_f491_4f6c_dd1d);
+    let mut seen = std::collections::HashSet::from([answer.set.piece]);
+    let mut list = vec![(answer.set, false)]; // and whether its swaps were tried
+    let sort = |l: &mut Vec<(State, bool)>| {
+        l.sort_by(|a, b| b.0.score.total_cmp(&a.0.score));
+        l.truncate(room);
+    };
+    let details = |x: State, r: &mut Random| {
+        let mut y = s.anneal(x, r, DETAILS, false);
+        s.settle(&mut y, &s.stances);
+        y
+    };
+    let floor = |l: &Vec<(State, bool)>| if l.len() < room { 0.0 } else { l[room - 1].0.score };
+
+    let mut start: Vec<State> = known.iter().filter(|k| s.stances.contains(&k.stance)).map(|k| s.state(k.stance, k.piece, &k.stones)).collect();
+    start.sort_by(|a, b| b.score.total_cmp(&a.score));
+    for x in start {
+        if list.len() < 2 * room && x.missing == 0 && seen.insert(x.piece) {
+            list.push((details(x, &mut r), false));
+        }
+    }
+    sort(&mut list);
+    while let Some(at) = list.iter().position(|x| !x.1) {
+        let mut from = list[at].0;
+        for steps in CAREFUL {
+            let mut y = s.anneal(from, &mut r, steps, false);
+            s.settle(&mut y, &s.stances);
+            if y.score > from.score {
+                from = y;
+            }
+        }
+        list[at] = (from, true);
+        for part in 0..5 {
+            for &new in &s.arenas[from.stance].parts[part] {
+                let mut piece = from.piece;
+                piece[part] = new;
+                if seen.contains(&piece) {
+                    continue;
+                }
+                let x = s.swap(&from, part, new);
+                // not marked as seen: from another set, with other stones, it may look better
+                if x.score < floor(&list) * NEAR {
+                    continue;
+                }
+                seen.insert(piece);
+                let x = details(x, &mut r);
+                if x.missing == 0 && x.score > floor(&list) {
+                    list.push((x, false));
+                    sort(&mut list);
+                }
+            }
+        }
+    }
+    list.iter_mut().for_each(|x| s.tidy(&mut x.0));
+    sort(&mut list);
+    list.truncate(count);
+    list.into_iter().map(|x| x.0).collect()
 }
