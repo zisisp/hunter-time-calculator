@@ -2,614 +2,112 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Health timer | Monster Hunter Now Helper</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title data-ja="体力タイマー | Monster Hunter Now Helper">Health timer | Monster Hunter Now Helper</title>
+  <meta name="description" content="See how long until your Monster Hunter Now hunter has enough health to hunt again, and until full health.">
+  <meta name="theme-color" content="#f3e8c6">
+  <script src="assets/theme.js"></script>
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/saira-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/site.css">
-  <script type="module" src="assets/site.js"></script>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      background: #1a472a linear-gradient(135deg, #1a472a 0%, #2d5a3d 50%, #8b4513 100%) fixed;
-      color: #3d2817;
-      min-height: 100vh;
-      padding: 20px;
-      line-height: 1.5;
-    }
-
-    .container {
-      max-width: 640px;
-      margin: 0 auto;
-    }
-
-    .card {
-      background: #f5f3e8;
-      border: 3px solid #8b6914;
-      border-radius: 12px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-      padding: 28px;
-      margin-bottom: 20px;
-    }
-
-    h1 {
-      color: #2d5a3d;
-      font-size: 28px;
-      line-height: 1.25;
-    }
-
-    h2 {
-      color: #2d5a3d;
-      font-size: 18px;
-      margin-bottom: 12px;
-    }
-
-    .intro {
-      margin: 4px 0 16px;
-    }
-
-    /* Answers */
-    .answers {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
-    .answer {
-      border: 2px solid #2d5a3d;
-      border-radius: 10px;
-      background: #e3f1e4;
-      color: #1b4a2a;
-      padding: 12px 6px;
-      text-align: center;
-    }
-
-    .answer.full {
-      border-color: #8b4513;
-      background: #fff3e0;
-      color: #8b3a0c;
-    }
-
-    .answer-label {
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    .answer-time {
-      font-size: 36px;
-      font-weight: 800;
-      line-height: 1.3;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-
-    /* Inputs */
-    .field + .field {
-      margin-top: 20px;
-    }
-
-    .field label {
-      display: block;
-      color: #2d5a3d;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-
-    .stepper {
-      display: flex;
-      gap: 8px;
-    }
-
-    .stepper input {
-      flex: 1;
-      min-width: 0;
-      height: 48px;
-      border: 2px solid #8b6914;
-      border-radius: 8px;
-      background: #fff;
-      color: #1a1a1a;
-      font: inherit;
-      font-size: 20px;
-      font-weight: 700;
-      text-align: center;
-      appearance: textfield;
-      -moz-appearance: textfield;
-    }
-
-    .stepper input::-webkit-inner-spin-button,
-    .stepper input::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-
-    .stepper input.error {
-      border-color: #b3261e;
-    }
-
-    .spinner-btn {
-      width: 48px;
-      height: 48px;
-      border: 0;
-      border-radius: 8px;
-      background: #2d5a3d;
-      color: #fff;
-      font-size: 24px;
-      font-weight: 700;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    .spinner-btn:hover {
-      background: #1a472a;
-    }
-
-    .validation-message {
-      color: #b3261e;
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    .validation-message:not(:empty) {
-      margin-top: 6px;
-    }
-
-    /* The health bar is the slider: --share is the health from 0 to 1, --bar its colour.
-       The thumb stays inside the bar, so positions are measured between its two end points. */
-    .health-slider {
-      --share: 0;
-      --thumb: 32px;
-      --fill: calc(var(--thumb) / 2 + var(--share) * (100% - var(--thumb)));
-      --mark: calc(var(--thumb) / 2 + 0.3 * (100% - var(--thumb)));
-      --bar: #c62828;
-      display: block;
-      width: 100%;
-      height: 44px;
-      margin-top: 8px;
-      background: transparent;
-      appearance: none;
-      -webkit-appearance: none;
-      cursor: pointer;
-    }
-
-    .health-slider.ready {
-      --bar: #2e7d32;
-    }
-
-    .health-slider::-webkit-slider-runnable-track {
-      height: 24px;
-      border: 2px solid #8b6914;
-      border-radius: 12px;
-      background:
-        linear-gradient(to right, transparent calc(var(--mark) - 1.5px), #ffd54f calc(var(--mark) - 1.5px) calc(var(--mark) + 1.5px), transparent calc(var(--mark) + 1.5px)),
-        linear-gradient(to right, var(--bar) var(--fill), #3d2817 var(--fill));
-    }
-
-    .health-slider::-moz-range-track {
-      height: 20px;
-      border: 2px solid #8b6914;
-      border-radius: 12px;
-      background:
-        linear-gradient(to right, transparent calc(var(--mark) - 1.5px), #ffd54f calc(var(--mark) - 1.5px) calc(var(--mark) + 1.5px), transparent calc(var(--mark) + 1.5px)),
-        linear-gradient(to right, var(--bar) var(--fill), #3d2817 var(--fill));
-    }
-
-    .health-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: var(--thumb);
-      height: var(--thumb);
-      margin-top: -6px;
-      border: 3px solid #8b6914;
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-    }
-
-    .health-slider::-moz-range-thumb {
-      box-sizing: border-box;
-      width: var(--thumb);
-      height: var(--thumb);
-      border: 3px solid #8b6914;
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-    }
-
-    .stepper input:focus-visible,
-    .spinner-btn:focus-visible,
-    .copy-btn:focus-visible,
-    .health-slider:focus-visible,
-    summary:focus-visible {
-      outline: 3px solid #1a472a;
-      outline-offset: 2px;
-    }
-
-    /* Details */
-    details {
-      margin-top: 16px;
-    }
-
-    summary {
-      padding: 10px 0;
-      color: #2d5a3d;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .card.main {
-      padding-bottom: 14px;
-    }
-
-    /* Codes */
-    .codes {
-      display: flex;
-      gap: 24px;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .code + .code {
-      margin-top: 12px;
-    }
-
-    .code-label {
-      display: block;
-      font-size: 14px;
-    }
-
-    .code-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .code-value {
-      color: #2d5a3d;
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: 1px;
-      white-space: nowrap;
-    }
-
-    .copy-btn {
-      min-width: 76px;
-      min-height: 44px;
-      padding: 0 12px;
-      border: 2px solid #2d5a3d;
-      border-radius: 8px;
-      background: transparent;
-      color: #2d5a3d;
-      font: inherit;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .copy-btn:hover {
-      background: #e3f1e4;
-    }
-
-    .codes-qr {
-      width: 140px;
-      height: auto;
-      padding: 8px;
-      border-radius: 10px;
-      background: #fff;
-      flex-shrink: 0;
-    }
-
-    .page-foot {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0 20px;
-      color: #f5f3e8;
-      font-size: 14px;
-    }
-
-    @media (max-width: 600px) {
-      body {
-        padding: 14px;
-      }
-
-      .card {
-        padding: 16px;
-        margin-bottom: 14px;
-      }
-
-      h1 {
-        font-size: 22px;
-      }
-
-      .intro {
-        margin-bottom: 12px;
-      }
-
-      .answers {
-        gap: 8px;
-        margin-bottom: 14px;
-      }
-
-      .answer {
-        padding: 8px 4px;
-      }
-
-      .answer-label {
-        font-size: 13px;
-      }
-
-      .answer-time {
-        font-size: 26px;
-      }
-
-      .field + .field {
-        margin-top: 12px;
-      }
-
-      .codes {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 16px;
-      }
-
-      .code-row {
-        justify-content: space-between;
-      }
-
-      .codes-qr {
-        width: 220px;
-        align-self: center;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="assets/timer.css">
 </head>
 <body>
-<div class="container">
-  <header class="site-header">
-    <p class="site-name">Monster Hunter Now Helper</p>
-    <div id="siteSettings" class="site-settings"></div>
-  </header>
-  <nav class="site-nav" aria-label="Pages" data-ja-label="ページ">
+<header class="site-bar">
+  <p class="site-name">Monster Hunter Now Helper</p>
+  <nav class="tabs" aria-label="Pages" data-ja-label="ページ">
     <ul>
-      <li><a href="index.html" aria-current="page" data-ja="体力タイマー">Health timer</a></li>
-      <li><a href="build.html" data-ja="最強装備">Best build</a></li>
-      <li><a href="value.html" data-ja="課金パックのお得度">Offer value</a></li>
+      <li><a href="index.html" aria-current="page"><i></i><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#timer-on"/></svg><span data-ja="タイマー">Timer</span></a></li>
+      <li><a href="build.html"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#sword"/></svg><span data-ja="最強装備">Best build</span></a></li>
+      <li><a href="value.html"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#tag"/></svg><span data-ja="お得度">Offers</span></a></li>
     </ul>
   </nav>
+  <div id="siteSettings" class="site-settings"></div>
+</header>
 
-  <div class="community">
-    <p data-ja="Farcaster Communityを応援しています。">We support the Farcaster Community.</p>
-    <a href="https://mhn-community.com/" target="_blank" rel="noopener"><img src="assets/icons/stopwatch.svg" alt="" width="22" height="22"><span data-ja="討伐タイム">Kill times</span></a>
-    <a href="https://www.youtube.com/@FarcasterCommunity/featured" target="_blank" rel="noopener"><img src="assets/icons/youtube.svg" alt="YouTube" width="22" height="22"><span>Farcaster</span></a>
-    <a href="https://www.youtube.com/@ZedIsDeadMHN" target="_blank" rel="noopener"><img src="assets/icons/youtube.svg" alt="YouTube" width="22" height="22"><span>ZedIsDead</span></a>
-  </div>
+<main class="page">
+  <h1 data-ja="次の狩りまで">Next hunt</h1>
 
-  <main>
-    <div class="card main">
-      <h1 data-ja="次に狩りに行けるのは？">When can I hunt again?</h1>
-      <p class="intro" data-ja="HPが30%になると狩りに行けます。">You can hunt again at 30% health.</p>
-
-      <div class="answers" role="status">
-        <div class="answer">
-          <div class="answer-label" data-ja="狩り再開（30%）">Hunt again (30%)</div>
-          <div class="answer-time" id="timeFormatResult">–</div>
-        </div>
-        <div class="answer full">
-          <div class="answer-label" data-ja="全回復（100%）">Full health (100%)</div>
-          <div class="answer-time" id="timeFormat100Result">–</div>
-        </div>
+  <form id="calculatorForm">
+    <div class="vessel" id="vessel">
+      <div class="level" id="level"></div>
+      <p class="mark full"><span data-ja="全回復">Full health</span><b class="number" id="fullTime">–</b></p>
+      <p class="mark hunt" id="huntMark"><b class="number" id="huntTime">–</b><span data-ja="狩り再開">Hunt again</span></p>
+      <p class="ready-text" id="readyText" data-ja="狩りに行けます">Ready to hunt</p>
+      <input type="range" class="unseen" id="healthSlider" min="0" max="100" value="1" aria-label="Current HP" data-ja-label="現在のHP">
+      <div class="handle" id="handle">
+        <button type="button" class="step" data-step="-1" data-for="currentValue" aria-label="Decrease current HP" data-ja-label="現在のHPを減らす"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#minus"/></svg></button>
+        <button type="button" class="hp number" id="hpButton" aria-label="Type your HP" data-ja-label="HPを入力"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#drag"/></svg><b id="hpNow">1</b> / <span id="hpMax">100</span> HP</button>
+        <button type="button" class="step" data-step="1" data-for="currentValue" aria-label="Increase current HP" data-ja-label="現在のHPを増やす"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#plus"/></svg></button>
       </div>
-
-      <form id="calculatorForm">
-        <div class="field">
-          <label for="currentValue" data-ja="現在のHP">Current HP</label>
-          <div class="stepper">
-            <button type="button" class="spinner-btn" data-step="-1" data-for="currentValue"
-                    aria-label="Decrease current HP" data-ja-label="現在のHPを減らす">−</button>
-            <input type="number" id="currentValue" inputmode="numeric" min="0" value="1"
-                   aria-describedby="currentValueError" required>
-            <button type="button" class="spinner-btn" data-step="1" data-for="currentValue"
-                    aria-label="Increase current HP" data-ja-label="現在のHPを増やす">+</button>
-          </div>
-          <input type="range" class="health-slider" id="healthSlider" min="0" max="100" value="1"
-                 aria-label="Current HP" data-ja-label="現在のHP">
-          <div id="currentValueError" class="validation-message" role="alert"></div>
-        </div>
-
-        <div class="field">
-          <label for="totalValue" data-ja="最大HP">Max HP</label>
-          <div class="stepper">
-            <button type="button" class="spinner-btn" data-step="-1" data-for="totalValue"
-                    aria-label="Decrease max HP" data-ja-label="最大HPを減らす">−</button>
-            <input type="number" id="totalValue" inputmode="numeric" min="1" value="100"
-                   aria-describedby="totalValueError" required>
-            <button type="button" class="spinner-btn" data-step="1" data-for="totalValue"
-                    aria-label="Increase max HP" data-ja-label="最大HPを増やす">+</button>
-          </div>
-          <div id="totalValueError" class="validation-message" role="alert"></div>
-        </div>
-      </form>
-
-      <details>
-        <summary data-ja="計算方法">How is this calculated?</summary>
-        <p data-ja="HPは一定の速さで回復し、0から全回復まで60分、30%までは18分かかります。HP1は0として計算します。">Health refills at a steady rate: 60 minutes from empty to full, 18 minutes from empty to 30%. 1 HP counts as 0.</p>
-      </details>
     </div>
+    <p class="unseen" role="status" id="spoken"></p>
+  </form>
 
-    <section class="card">
-      <h2 data-ja="ゲームで私を追加">Add me in the game</h2>
-      <div class="codes">
-        <div>
-          <div class="code">
-            <span class="code-label" data-ja="フレンドコード">Friend code</span>
-            <div class="code-row">
-              <span class="code-value" id="friendCodeText">4527 3577 6570</span>
-              <button type="button" class="copy-btn" data-copy="friendCodeText"
-                      aria-label="Copy friend code" data-ja-label="フレンドコードをコピー"></button>
-            </div>
-          </div>
-          <div class="code">
-            <span class="code-label" data-ja="紹介コード">Referral code</span>
-            <div class="code-row">
-              <span class="code-value" id="referralCodeText">8YM6CJN8</span>
-              <button type="button" class="copy-btn" data-copy="referralCodeText"
-                      aria-label="Copy referral code" data-ja-label="紹介コードをコピー"></button>
-            </div>
-          </div>
-        </div>
-        <img class="codes-qr" src="assets/friend-referral-qr.png.png" alt="Friend and referral QR code">
-      </div>
-    </section>
-  </main>
+  <button type="button" class="row" data-sheet="codesSheet"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#friend"/></svg><span class="name" data-ja="ゲームでZedIsDeadを追加">Add ZedIsDead in the game</span><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#right"/></svg></button>
+
+  <aside class="community">
+    <p data-ja="Farcaster Communityを応援しています。">We support the Farcaster Community.</p>
+    <ul>
+      <li><a class="chip" href="https://mhn-community.com/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#trophy"/></svg><span data-ja="討伐タイム">Kill times</span></a></li>
+      <li><a class="chip" href="https://www.youtube.com/@FarcasterCommunity/featured" target="_blank" rel="noopener" aria-label="Farcaster Community on YouTube"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#youtube"/></svg><span>Farcaster</span></a></li>
+      <li><a class="chip" href="https://www.youtube.com/@ZedIsDeadMHN" target="_blank" rel="noopener" aria-label="ZedIsDead on YouTube"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#youtube"/></svg><span>ZedIsDead</span></a></li>
+    </ul>
+  </aside>
 
   <footer class="page-foot">
-    <span data-ja="制作：ZedIsDead">Made by ZedIsDead</span>
+    <span class="site-name">Monster Hunter Now Helper</span>
     <span class="visitor-count" id="visitorCount" hidden><span data-ja="ユニーク訪問者数：">Unique visitors:</span> <span data-count></span></span>
   </footer>
-</div>
+</main>
 
-<script>
-  // The language is chosen at the top of the page; assets/site.js sets <html lang>.
-  function say(english, japanese) {
-    return document.documentElement.lang === 'ja' ? japanese : english;
-  }
+<dialog class="sheet" id="hpSheet" aria-labelledby="hpSheetTitle">
+  <div class="sheet-head">
+    <h2 id="hpSheetTitle" data-ja="あなたのHP">Your HP</h2>
+    <button type="button" class="round" data-close aria-label="Close" data-ja-label="閉じる"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#close"/></svg></button>
+  </div>
+  <div class="field">
+      <label for="currentValue" data-ja="現在のHP">Current HP</label>
+      <div class="stepper">
+        <button type="button" class="step" data-step="-1" data-for="currentValue" aria-label="Decrease current HP" data-ja-label="現在のHPを減らす"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#minus"/></svg></button>
+        <input type="number" id="currentValue" inputmode="numeric" min="0" value="1" aria-describedby="currentValueError" required autofocus>
+        <button type="button" class="step" data-step="1" data-for="currentValue" aria-label="Increase current HP" data-ja-label="現在のHPを増やす"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#plus"/></svg></button>
+      </div>
+      <p id="currentValueError" class="error" role="alert"></p>
+    </div>
+  <div class="field">
+      <label for="totalValue" data-ja="最大HP">Max HP</label>
+      <div class="stepper">
+        <button type="button" class="step" data-step="-1" data-for="totalValue" aria-label="Decrease max HP" data-ja-label="最大HPを減らす"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#minus"/></svg></button>
+        <input type="number" id="totalValue" inputmode="numeric" min="1" value="100" aria-describedby="totalValueError" required>
+        <button type="button" class="step" data-step="1" data-for="totalValue" aria-label="Increase max HP" data-ja-label="最大HPを増やす"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#plus"/></svg></button>
+      </div>
+      <p id="totalValueError" class="error" role="alert"></p>
+    </div>
+    <details>
+      <summary><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#info"/></svg><span class="name" data-ja="計算方法">How this is worked out</span><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#down"/></svg></summary>
+      <p data-ja="HPは一定の速さで回復し、0から全回復まで60分、30%までは18分かかります。HP1は0として計算します。">You can hunt again at 30% health. Health refills at a steady rate: 60 minutes from empty to full, 18 minutes from empty to 30%. 1 HP counts as 0.</p>
+    </details>
+</dialog>
 
-  const MAX_HP_KEY = 'mhn-helper:max-hp';
-  const READY_SHARE = 0.3;
-  const MINUTES_TO_FULL = 60;
+<dialog class="sheet" id="codesSheet" aria-labelledby="codesSheetTitle">
+  <div class="sheet-head">
+    <h2 id="codesSheetTitle" data-ja="ZedIsDeadを追加">Add ZedIsDead</h2>
+    <button type="button" class="round" data-close aria-label="Close" data-ja-label="閉じる"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#close"/></svg></button>
+  </div>
+  <button type="button" class="row code" data-copy="friendCodeText">
+    <span class="name"><span class="quiet" data-ja="フレンドコード">Friend code</span><b class="number" id="friendCodeText">4527 3577 6570</b></span>
+    <span class="copied" data-ja="コピー済み">Copied</span><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#copy"/></svg>
+  </button>
+  <button type="button" class="row code" data-copy="referralCodeText">
+    <span class="name"><span class="quiet" data-ja="紹介コード">Referral code</span><b class="number" id="referralCodeText">8YM6CJN8</b></span>
+    <span class="copied" data-ja="コピー済み">Copied</span><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#copy"/></svg>
+  </button>
+  <img class="qr" src="assets/friend-referral-qr.png.png" alt="Friend and referral QR code" loading="lazy">
+</dialog>
 
-  const $ = id => document.getElementById(id);
-  const currentInput = $('currentValue');
-  const totalInput = $('totalValue');
-  const slider = $('healthSlider');
-
-  /** Minutes until health reaches a share (0 to 1) of the maximum. */
-  function minutesTo(share, total, current) {
-    return Math.max(0, MINUTES_TO_FULL * (share - current / total));
-  }
-
-  function formatMinutes(minutes) {
-    const totalSeconds = Math.round(minutes * 60);
-    const mins = Math.floor(totalSeconds / 60);
-    const seconds = String(totalSeconds % 60).padStart(2, '0');
-    return say(`${mins}m ${seconds}s`, `${mins}分${seconds}秒`);
-  }
-
-  function showError(input, box, message) {
-    box.textContent = message;
-    input.classList.toggle('error', Boolean(message));
-    input.setAttribute('aria-invalid', String(Boolean(message)));
-  }
-
-  function calculate() {
-    const total = totalInput.valueAsNumber;
-    const entered = currentInput.valueAsNumber;
-    const totalOk = total > 0;
-
-    const totalError = Number.isNaN(total) ? say('Enter your max HP.', '最大HPを入力してください。')
-      : totalOk ? '' : say('Max HP must be more than 0.', '最大HPは0より大きい数にしてください。');
-    const currentError = Number.isNaN(entered) ? say('Enter your current HP.', '現在のHPを入力してください。')
-      : entered < 0 ? say("Current HP can't be below 0.", '現在のHPは0以上にしてください。')
-        : totalOk && entered > total ? say(`Current HP can't be higher than max HP (${total}).`, `現在のHPは最大HP（${total}）を超えられません。`)
-          : '';
-    showError(totalInput, $('totalValueError'), totalError);
-    showError(currentInput, $('currentValueError'), currentError);
-
-    if (totalError || currentError) {
-      $('timeFormatResult').textContent = '–';
-      $('timeFormat100Result').textContent = '–';
-      return;
-    }
-
-    const current = entered === 1 ? 0 : entered; // the lowest health the game shows is 1, but recovery starts from 0
-    const ready = current >= READY_SHARE * total;
-    $('timeFormatResult').textContent = ready ? say('Ready', '狩猟可能') : formatMinutes(minutesTo(READY_SHARE, total, current));
-    $('timeFormat100Result').textContent = current >= total ? say('Full', '満タン') : formatMinutes(minutesTo(1, total, current));
-
-    slider.max = total;
-    slider.value = entered;
-    slider.style.setProperty('--share', entered / total);
-    slider.classList.toggle('ready', ready);
-  }
-
-  function remember() {
-    if (totalInput.valueAsNumber > 0) {
-      try { localStorage.setItem(MAX_HP_KEY, totalInput.value); } catch (e) { /* only convenience is lost */ }
-    }
-  }
-
-  slider.addEventListener('input', () => {
-    currentInput.value = slider.value;
-    calculate();
-  });
-  currentInput.addEventListener('input', calculate);
-  totalInput.addEventListener('input', () => {
-    remember();
-    calculate();
-  });
-  [currentInput, totalInput].forEach(input => input.addEventListener('focus', () => input.select()));
-
-  document.querySelectorAll('.spinner-btn').forEach(button => button.addEventListener('click', () => {
-    const input = $(button.dataset.for);
-    const highest = input === currentInput && totalInput.valueAsNumber > 0 ? totalInput.valueAsNumber : Infinity;
-    const next = (input.valueAsNumber || 0) + Number(button.dataset.step);
-    input.value = Math.min(highest, Math.max(1, next));
-    if (input === totalInput) {
-      remember();
-    }
-    calculate();
-  }));
-
-  $('calculatorForm').addEventListener('submit', event => event.preventDefault());
-
-  // Codes
-  const copyButtons = document.querySelectorAll('.copy-btn');
-  const labelCopyButtons = () => copyButtons.forEach(button => { button.textContent = say('Copy', 'コピー'); });
-
-  copyButtons.forEach(button => button.addEventListener('click', async () => {
-    const code = $(button.dataset.copy);
-    try {
-      await navigator.clipboard.writeText(code.textContent.replace(/\s/g, ''));
-      button.textContent = say('Copied', 'コピー済み');
-      setTimeout(labelCopyButtons, 2000);
-    } catch (e) { // copying is blocked: select the code, so that it can be copied by hand
-      getSelection().selectAllChildren(code);
-    }
-  }));
-
-  document.addEventListener('site-settings', () => {
-    labelCopyButtons();
-    calculate();
-  });
-
-  try {
-    const saved = Number(localStorage.getItem(MAX_HP_KEY));
-    if (saved > 0) {
-      totalInput.value = saved;
-    }
-  } catch (e) { /* no storage: keep the default */ }
-
-  labelCopyButtons();
-  calculate();
-</script>
+<script type="module" src="assets/site.js"></script>
+<script type="module" src="assets/timer.js"></script>
 <script src="assets/visit-counter.js"></script>
-<script>
-  // Count that the calculator was used, the first time a value is changed.
-  (function () {
-    function markUsed() {
-      if (window.countEventOnce) { // Missing if an ad blocker stopped visit-counter.js.
-        window.countEventOnce('used-calculator', 'Used the calculator');
-      }
-    }
-
-    const form = document.getElementById('calculatorForm');
-    form.addEventListener('input', markUsed);
-    form.querySelectorAll('.spinner-btn').forEach(button => button.addEventListener('click', markUsed));
-  })();
-</script>
 </body>
 </html>

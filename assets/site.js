@@ -1,4 +1,4 @@
-/* Language and currency for every page, chosen once at the top and remembered in this browser.
+/* Language, currency and colors for every page, chosen once at the top and remembered in this browser.
  *
  * A page needs <div id="siteSettings"></div> in its header and
  *   <script type="module" src="assets/site.js"></script>
@@ -7,6 +7,7 @@
  */
 
 export const LANGUAGES = { en: 'English', ja: '日本語' };
+export const THEMES = { snow: ['Snow', 'スノー', 'sun'], volcano: ['Volcano', 'ボルケーノ', 'moon'] };   // [name, in Japanese, icon]
 export const CURRENCIES = { USD: 'USD $', EUR: 'EUR €', JPY: 'JPY ¥' };
 
 /** A first guess for a new visitor. The timezone tells more about someone's money than the language does. */
@@ -25,7 +26,7 @@ export function mergeSettings(guess, saved) {
 }
 
 const KEY = 'mhn-helper:settings';
-export const settings = { lang: 'en', currency: 'USD' };
+export const settings = { lang: 'en', currency: 'USD' };   // and theme, once the visitor has chosen one; until then it is Snow
 
 function readSaved() {
   try {
@@ -33,6 +34,10 @@ function readSaved() {
   } catch {
     return null;
   }
+}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* the choice lasts until the page closes */ }
 }
 
 function translatePage() {
@@ -53,34 +58,114 @@ function apply() {
   document.dispatchEvent(new CustomEvent('site-settings', { detail: { ...settings } }));
 }
 
+const SVG = 'http://www.w3.org/2000/svg';
+
+/** An icon from assets/icons/icons.svg, hidden from screen readers because text beside it says the same. */
+export function icon(name, className = 'icon') {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('class', className);
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(SVG, 'use');
+  use.setAttribute('href', `${new URL('icons/icons.svg', import.meta.url).href}#${name}`);
+  svg.append(use);
+  return svg;
+}
+
+const node = (tag, props = {}, ...children) => {
+  const made = Object.assign(document.createElement(tag), props);
+  made.append(...children);
+  return made;
+};
+const bilingual = (tag, text, ja, props = {}) => {
+  const made = node(tag, { textContent: text, ...props });
+  made.dataset.ja = ja;
+  return made;
+};
+
+/** Radio buttons drawn as one bar. options: {value: text} */
+function segments(name, legend, legendJa, options) {
+  const bar = node('div', { className: 'segments' }, ...Object.entries(options).map(([value, text]) => {
+    const input = node('input', { type: 'radio', name: `site-${name}`, value, checked: value === settings[name] });
+    input.addEventListener('change', () => {
+      settings[name] = value;
+      save();
+      apply();
+    });
+    return node('label', {}, input, node('span', { textContent: text }));
+  }));
+  return node('fieldset', {}, bilingual('legend', legend, legendJa), bar);
+}
+
+/** Buttons with data-sheet="id" open that <dialog>. A tap outside it, the close button and Esc close it. */
+function wireSheets() {
+  document.addEventListener('click', (event) => {
+    const { target } = event;
+    const opener = target.closest?.('[data-sheet]');
+    if (opener) document.getElementById(opener.dataset.sheet).showModal();
+    else if (target.closest?.('[data-close]') || target.matches?.('dialog.sheet')) {
+      const sheet = target.closest('dialog');
+      const box = sheet.getBoundingClientRect(), { clientX: x, clientY: y } = event;
+      if (target !== sheet || x < box.left || x > box.right || y < box.top || y > box.bottom) sheet.close();
+    }
+  });
+}
+
+const themeNow = () => document.documentElement.dataset.theme;
+
+/** Colors the phone's own status bar like the page. */
+function colorBrowser() {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue(themeNow() === 'snow' ? '--parchment' : '--ground').trim());
+}
+
+/** Fades every color at once where the browser can. */
+function setTheme(theme) {
+  const root = document.documentElement;
+  const change = () => { root.dataset.theme = theme; colorBrowser(); };
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+  root.classList.add('recolor');
+  document.startViewTransition(change).finished.finally(() => root.classList.remove('recolor'));
+}
+
+function themeChoice() {
+  const bar = node('div', { className: 'segments' }, ...Object.entries(THEMES).map(([value, [text, ja, image]]) => {
+    const input = node('input', { type: 'radio', name: 'site-theme', value, checked: value === themeNow() });
+    input.addEventListener('change', () => { settings.theme = value; save(); setTheme(value); });
+    return node('label', {}, input, node('span', {}, icon(image), bilingual('b', text, ja)));
+  }));
+  return node('fieldset', {}, bilingual('legend', 'Colors', '配色'), bar);
+}
+
 function buildControls() {
   const box = document.getElementById('siteSettings');
   if (!box) return;
-  const control = (name, label, labelJa, options) => {
-    const select = document.createElement('select');
-    select.id = `site-${name}`;
-    for (const [value, text] of Object.entries(options)) select.append(new Option(text, value, false, value === settings[name]));
-    select.addEventListener('change', () => {
-      settings[name] = select.value;
-      try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* the choice lasts until the page closes */ }
-      apply();
-    });
-    const caption = document.createElement('label');
-    caption.htmlFor = select.id;
-    caption.dataset.ja = labelJa;
-    caption.textContent = label;
-    const field = document.createElement('div');
-    field.append(caption, select);
-    return field;
+  const labelled = (props, label, labelJa, name) => {
+    const button = node('button', { type: 'button', className: 'round', ...props }, icon(name));
+    button.setAttribute('aria-label', label);
+    button.dataset.jaLabel = labelJa;
+    return button;
   };
-  box.replaceChildren(
-    control('currency', 'Currency', '通貨', CURRENCIES),
-    control('lang', 'Language', '言語', LANGUAGES));
+  const open = labelled({}, 'Settings', '設定', 'gear');
+  open.dataset.sheet = 'settingsSheet';
+  const close = labelled({}, 'Close', '閉じる', 'close');
+  close.dataset.close = '';
+  const title = bilingual('h2', 'Settings', '設定', { id: 'settingsTitle' });
+  const sheet = node('dialog', { className: 'sheet', id: 'settingsSheet' },
+    node('div', { className: 'sheet-head' }, title, close),
+    segments('currency', 'Currency', '通貨', CURRENCIES),
+    segments('lang', 'Language', '言語', LANGUAGES),
+    themeChoice());
+  sheet.setAttribute('aria-labelledby', 'settingsTitle');
+  box.replaceChildren(open);
+  document.body.append(sheet);
 }
 
 if (typeof document !== 'undefined') {
   Object.assign(settings, mergeSettings(
     guessSettings(navigator.language, Intl.DateTimeFormat().resolvedOptions().timeZone), readSaved()));
+  const { theme } = readSaved() ?? {};
+  if (Object.hasOwn(THEMES, theme ?? '')) settings.theme = theme;
+  colorBrowser();
   buildControls();
+  wireSheets();
   apply();
 }

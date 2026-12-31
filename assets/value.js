@@ -1,12 +1,12 @@
 /* Offer value page.
  *
  * The first half is plain arithmetic with no page access, tested by
- * tools/value.test.mjs. The second half draws the tables in value.html.
+ * tools/value.test.mjs. The second half draws the list and the tables in value.html.
  *
  * Text from the data files or typed by the person only ever reaches the page
  * through textContent, input values or a checked http(s) link.
  */
-import { settings } from './site.js';
+import { settings, icon } from './site.js';
 import { TEXT } from './value-text.js';
 
 /* ------------------------------------------------------------------ */
@@ -230,6 +230,13 @@ function initPage() {
 
   const money = (amount) => new Intl.NumberFormat('en', { style: 'currency', currency: settings.currency }).format(amount);
   const localPrice = (usd) => priceIn(settings.currency, usd, prices.tiers);
+  /** What the contents are worth, from the low to the high estimate, in whole dollars or euros. */
+  function worthText(sum) {
+    if (sum.gems === null) return '–';
+    const digits = { minimumFractionDigits: 0, maximumFractionDigits: 0 };
+    const write = (rate, style) => new Intl.NumberFormat('en', { ...digits, ...style }).format(sum.gems * rate.perGem);
+    return `${write(rates.low, { style: 'currency', currency: settings.currency })} – ${write(rates.high)}${sum.isMinimum ? '+' : ''}`;
+  }
   const priceText = (price) => (price ? `${price.estimated ? '≈' : ''}${money(price.amount)}` : t('notValued'));
   const currencyName = () => (settings.lang === 'ja' ? { EUR: 'ユーロ', JPY: '円' }[settings.currency] : settings.currency);
   const unitText = () => (settings.currency === 'JPY' ? '¥100' : money(1).replace(/[\d.,]/g, ''));
@@ -260,42 +267,52 @@ function initPage() {
     }));
   }
 
-  const worth = (gems, rate, isMinimum = false) => (gems === null ? '–' : `${money(gems * rate.perGem)}${isMinimum ? '+' : ''}`);
   const gemText = (gems, isMinimum = false) => (gems === null ? '–' : `${number(gems, 1)}${isMinimum ? '+' : ''}`);
 
   function contentsTable(sum) {
-    const quantity = (qty) => (qty === null ? '–' : number(qty));
-    const rows = sum.rows.map((r) => row([itemName(r.item), quantity(r.qty), gemText(r.gems), worth(r.gems, rates.low), worth(r.gems, rates.high)]));
-    rows.push(row([t('total'), '', gemText(sum.gems, sum.isMinimum), worth(sum.gems, rates.low, sum.isMinimum), worth(sum.gems, rates.high, sum.isMinimum)], 'total'));
-    return table(null, [t('item'), t('quantity'), t('gemCost'), t('low'), t('high')], rows);
+    const rows = sum.rows.map((r) => row([r.qty === null ? itemName(r.item) : `${itemName(r.item)} × ${number(r.qty)}`, gemText(r.gems), worthText(r)]));
+    rows.push(row([t('total'), gemText(sum.gems, sum.isMinimum), worthText(sum)], 'total'));
+    return table(null, [t('item'), t('gems'), t('value')], rows);
   }
 
   const limitText = ({ limit }) => (limit === 1 ? t('once') : limit ? t('times', { limit }) : '');
 
-  const verdictCell = (verdict) => [t(verdict), verdict];
+  /** The verdict as an icon, with its word for screen readers. */
+  const verdictMark = (verdict) => el('span', { className: `verdict ${verdict}` }, icon(verdict), el('span', { className: 'unseen' }, `${t('worth')} ${t(verdict)}. `));
 
-  function offerRows({ offer, sum, price, verdict }) {
-    const isOpen = open.has(offer.id);
+  /* The bar: the white line is the price, and the bar is what the contents are worth next to it. It ends at four times the price. */
+  const BAR_END = 4;
+  function worthBar(sum, price) {
+    const cut = (rate) => `inset(0 ${100 - Math.min(1, (sum.gems * rate.perGem) / price.amount / BAR_END) * 100}% 0 0 round 5px)`;
+    const bar = el('span', { className: 'bar', 'aria-hidden': 'true' }, el('i', { className: 'high' }), el('i', { className: 'low' }));
+    bar.children[0].style.clipPath = cut(rates.high);
+    bar.children[1].style.clipPath = cut(rates.low);
+    return bar;
+  }
+
+  function offerItem({ offer, sum, price, verdict }) {
     const detailsId = `contents-${offer.id}`;
-    const button = el('button', { type: 'button', className: 'open', id: `open-${offer.id}`, 'aria-expanded': String(isOpen), 'aria-controls': detailsId },
-      el('span', {}, nameOf(offer), offer.to ? el('span', { className: 'small' }, t('until', { date: endOf(offer.to) })) : null,
-        offer.limit > 1 ? el('span', { className: 'small' }, limitText(offer)) : null));
-    const details = el('tr', { className: 'details', id: detailsId, hidden: !isOpen },
-      el('td', { colSpan: 6 }, contentsTable(sum),
-        el('p', {}, [limitText(offer), offer.dailyGems ? t('dailyOffer', { gems: number(offer.dailyGems) }) : ''].filter(Boolean).join(settings.lang === 'ja' ? '' : ' '))));
+    const isOpen = open.has(offer.id);
+    const button = el('button', { type: 'button', className: 'offer-head', id: `open-${offer.id}`, 'aria-expanded': String(isOpen), 'aria-controls': detailsId },
+      verdictMark(verdict),
+      el('span', { className: 'title' }, nameOf(offer)),
+      el('b', { className: 'price number' }, priceText(price)),
+      price && worthBar(sum, price),
+      el('span', { className: 'worth number' }, t('worthRange', { range: worthText(sum) })),
+      el('span', { className: 'ends' }, offer.to ? t('until', { date: endOf(offer.to) }) : ''),
+      icon('down', 'icon turn'));
+    const more = [limitText(offer), offer.dailyGems ? t('dailyOffer', { gems: number(offer.dailyGems) }) : ''].filter(Boolean).join(settings.lang === 'ja' ? '' : ' ');
+    const contents = el('div', { className: 'fold', id: detailsId, inert: !isOpen }, el('div', {}, contentsTable(sum), more ? el('p', { className: 'quiet' }, more) : null));
     button.addEventListener('click', () => {
-      const show = details.hidden;
-      details.hidden = !show;
+      const show = contents.inert;
+      contents.inert = !show;
       button.setAttribute('aria-expanded', String(show));
       if (show) open.add(offer.id); else open.delete(offer.id);
     });
-    return [
-      row([button, priceText(price), [gemText(sum.gems, sum.isMinimum), 'wide'], worth(sum.gems, rates.low, sum.isMinimum), worth(sum.gems, rates.high, sum.isMinimum), verdictCell(verdict)]),
-      details,
-    ];
+    return el('li', { className: `offer ${verdict}` }, button, contents);
   }
 
-  const rateNote = () => t('rates', {
+  const rateFacts = () => ({
     lowGems: number(rates.low.gems), lowPrice: priceText(rates.low.price),
     highGems: number(rates.high.gems), highPrice: priceText(rates.high.price),
   });
@@ -310,16 +327,20 @@ function initPage() {
     const valued = entries.filter((e) => e.sum.gems !== null).sort((a, b) => ratio(b) - ratio(a));
     const rest = entries.filter((e) => e.sum.gems === null);
 
-    const nodes = [table(isStale ? t('offersOn', { date: data.checked }) : t('offers'),
-      [t('offer'), t('price'), [t('gems'), 'wide'], t('low'), t('high'), t('worth')],
-      valued.flatMap(offerRows),
-      [rateNote(),
-        settings.currency === 'USD' ? '' : t('localPrices', { currency: currencyName() }), shop === 'app' ? t('appOffers') : '']),
-    details('explain', t('explain'), el('p', {}, t('verdicts')), el('p', {}, t('minimum')))];
+    const nodes = [
+      isStale ? el('p', { className: 'quiet' }, t('offersOn', { date: data.checked })) : null,
+      el('p', { className: 'legend' }, el('i', { 'aria-hidden': 'true' }), t('legend')),
+      el('ul', { className: 'rows offers' }, ...valued.map(offerItem)),
+      shop === 'app' ? el('p', { className: 'quiet' }, t('appOffers')) : null,
+      details('explain', 'info', t('explain'), el('p', {}, t('rates', rateFacts())),
+        ...['yes', 'depends', 'no'].map((v) => el('p', { className: 'meaning' }, verdictMark(v), t(`${v}Means`))),
+        el('p', {}, t('minimum')), settings.currency === 'USD' ? null : el('p', {}, t('localPrices', { currency: currencyName() })))].filter(Boolean);
     if (rest.length) {
-      nodes.push(details('rest', t('withoutValue', { count: rest.length }), table(null, [t('offer'), t('price'), t('contents')], rest.map((e) => {
+      nodes.push(details('rest', 'unknown', t('withoutValue', { count: rest.length }), table(null, [t('offer'), t('price')], rest.map((e) => {
+        const [first, ...others] = e.offer.contents;
+        const sameAsName = !others.length && first && nameOf(e.offer).startsWith(itemName(first.item));   // "Rajang Premium Quest" holds one of just that
         const contents = e.offer.contents.map((c) => `${itemName(c.item)} × ${number(c.qty ?? 0)}`).join(settings.lang === 'ja' ? '、' : ', ');
-        return row([nameOf(e.offer), priceText(e.price), contents]);
+        return row([el('span', {}, nameOf(e.offer), sameAsName ? null : el('span', { className: 'small' }, contents)), priceText(e.price)]);
       }))));
     }
     return nodes;
@@ -329,7 +350,7 @@ function initPage() {
     const unit = moneyUnit(settings.currency);
     const packs = gemPacksIn(shop, data, prices).map((p) => ({ ...p, price: localPrice(p.usd) }))
       .map((p) => ({ ...p, per: (p.gems / p.price.amount) * unit })).sort((a, b) => b.per - a.per);
-    return details('packs', t('packs'), table(null, [t('pack'), t('gems'), t('price'), t('perMoney', { unit: unitText() })],
+    return details('packs', 'gem', t('packs'), table(null, [t('pack'), t('gems'), t('price'), t('perMoney', { unit: unitText() })],
       packs.map((p) => row([`${nameOf(p)}${p.first ? '*' : ''}${p.daily ? '**' : ''}`, number(p.gems), priceText(p.price), number(p.per, unit === 1 ? 0 : 1)])),
       [t('first'), t('daily')]));
   }
@@ -339,14 +360,14 @@ function initPage() {
     if (!extras.length) return '';
     const percent = Math.max(...extras.map((p) => Math.floor((p.extra / p.appGems) * 100)));
     const rows = extras.map((p) => row([nameOf(p), priceText(localPrice(p.usd)), number(p.appGems), number(p.gems),
-      [`+${number(p.extra)} (+${number((p.extra / p.appGems) * 100, 1)}%)`, 'yes']]));
-    return details('extra', t('extra', { percent }), table(null, [t('item'), t('price'), t('appGems'), t('webGems'), t('extraGems')], rows, [t('extraNote'), t('extraOnly')]));
+      [`+${number(p.extra)}`, 'gain']]));
+    return details('extra', 'gift', t('extra', { percent }), table(null, [t('item'), t('price'), t('appGems'), t('webGems'), t('extraGems')], rows, [t('extraNote'), t('extraOnly')]));
   }
 
   /** A folded section that stays open or closed when the tables are drawn again. */
   const unfolded = new Set();
-  function details(id, title, ...children) {
-    const node = el('details', { open: unfolded.has(id) }, el('summary', {}, title), ...children);
+  function details(id, image, title, ...children) {
+    const node = el('details', { open: unfolded.has(id) }, el('summary', {}, icon(image), el('span', { className: 'name' }, title), icon('down')), ...children);
     node.addEventListener('toggle', () => { if (node.open) unfolded.add(id); else unfolded.delete(id); });
     return node;
   }
@@ -378,13 +399,13 @@ function initPage() {
       const note = settings.lang === 'ja' ? item.noteJa : item.note;
       return row([el('span', {}, nameOf(item), note ? el('span', { className: 'small' }, note) : null), el('span', {}, input, mark, error)]);
     });
-    const reset = el('button', { type: 'button' }, t('reset'));
+    const reset = el('button', { type: 'button', className: 'button' }, icon('back'), t('reset'));
     reset.addEventListener('click', () => {
       values.clear();
       save(VALUES_KEY, []);
       draw();
     });
-    return details('values', t('itemValues', { count: data.items.length }), el('p', {}, t('itemValuesNote')), table(null, [t('item'), t('gemsEach')], rows), reset);
+    return details('values', 'edit', t('itemValues', { count: data.items.length }), el('p', {}, t('itemValuesNote')), table(null, [t('item'), t('gemsEach')], rows), reset);
   }
 
   function ownOffer() {
@@ -395,7 +416,7 @@ function initPage() {
       const select = el('select', { 'aria-label': t('item') }, ...options());
       select.value = entry.item;
       const qty = el('input', { type: 'text', inputMode: 'decimal', autocomplete: 'off', value: entry.qty, 'aria-label': t('quantity') });
-      const remove = el('button', { type: 'button' }, t('remove'));
+      const remove = el('button', { type: 'button', className: 'round', 'aria-label': t('remove') }, icon('close'));
       const line = row([select, qty, remove]);
       select.addEventListener('change', () => { entry.item = select.value; drawOwnResult(); });
       qty.addEventListener('input', () => { entry.qty = qty.value; readNumber(qty); drawOwnResult(); });
@@ -409,7 +430,7 @@ function initPage() {
       return select;
     };
 
-    const add = el('button', { type: 'button' }, t('addItem'));
+    const add = el('button', { type: 'button', className: 'button' }, icon('plus'), t('addItem'));
     add.addEventListener('click', () => {
       const entry = { item: '', qty: '1' };
       own.rows.push(entry);
@@ -424,8 +445,8 @@ function initPage() {
     unit.value = own.unit;
     unit.addEventListener('change', () => { own.unit = unit.value; drawOwnResult(); });
 
-    return details('own', t('own'), el('p', {}, t('ownNote')),
-      el('div', { className: 'own-price' }, el('label', {}, t('ownPrice'), price), el('label', {}, t('paidIn'), unit)),
+    return details('own', 'calculator', t('own'), el('p', {}, t('ownNote')),
+      el('div', { className: 'own-price' }, el('label', {}, el('span', {}, t('ownPrice')), price), el('label', {}, el('span', {}, t('paidIn')), unit)),
       el('table', {}, el('thead', {}, el('tr', {}, ...[t('item'), t('quantity'), ''].map((h) => el('th', { scope: 'col' }, h)))), body),
       add, el('div', { id: 'ownResult', 'aria-live': 'polite' }));
   }
@@ -444,7 +465,7 @@ function initPage() {
         const verdict = own.unit === 'money' ? judge(sum, value, rates)
           : sum.gems === null ? 'unknown' : sum.gems >= value ? 'yes' : sum.isMinimum ? 'unknown' : 'no';
         const paid = own.unit === 'money' ? money(value) : `${number(value, 1)} ${t('gems')}`;
-        nodes.push(table(null, [t('price'), t('worth')], [row([paid, verdictCell(verdict)])]));
+        nodes.push(el('p', { className: 'own-verdict' }, verdictMark(verdict), el('span', { 'aria-hidden': 'true' }, t(`${verdict}Short`)), el('b', { className: 'number' }, paid)));
       }
     }
     $('ownResult').replaceChildren(...nodes);
@@ -471,7 +492,13 @@ function initPage() {
     ];
     $('footer').replaceChildren(
       el('p', {}, [t('checked', { date: data.checked }), converted].join(settings.lang === 'ja' ? '' : ' ')),
-      details('sources', t('sources'), el('ul', {}, ...sources.map((s) => el('li', {}, s)))));
+      details('sources', 'links', t('sources'), el('ul', {}, ...sources.map((s) => el('li', {}, s)))));
+  }
+
+  /** Fades from the old list to the new one where the browser can. */
+  function smoothly(change) {
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(change);
+    else change();
   }
 
   let drawnCurrency = settings.currency;
@@ -503,10 +530,9 @@ function initPage() {
     values = restoreValues(load(VALUES_KEY), data.items);
     draw();
     $('loading').hidden = true;
-    $('shop').hidden = false;
     for (const radio of document.querySelectorAll('input[name="shop"]')) {
       radio.checked = radio.value === shop;
-      radio.addEventListener('change', () => { shop = radio.value; save(SHOP_KEY, shop); drawTables(); drawOwnResult(); });
+      radio.addEventListener('change', () => { shop = radio.value; save(SHOP_KEY, shop); smoothly(() => { drawTables(); drawOwnResult(); }); });
     }
     document.addEventListener('site-settings', draw);
   }).catch((error) => {

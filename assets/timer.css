@@ -1,0 +1,110 @@
+/* The health timer. The vessel is the health bar: its level is the current health, and the times sit on the lines they belong to. */
+
+.vessel {
+  --top: 76px;        /* the full health line, with its time above it */
+  position: relative;
+  height: clamp(330px, calc(100svh - 340px), 560px);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+  overflow: hidden;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.level {
+  position: absolute;
+  inset: var(--top) 0 0;
+  background: var(--low);
+  transform: scaleY(var(--share, 0));
+  transform-origin: bottom;
+  transition: transform 320ms var(--ease-out), background-color 240ms ease;
+}
+.vessel.ready .level { background: var(--health); }
+
+.mark { position: absolute; right: 20px; left: 20px; display: flex; align-items: baseline; justify-content: space-between; border-bottom: 3px dashed var(--health); pointer-events: none; }
+.mark b { font-weight: 700; line-height: 1; white-space: nowrap; }
+.mark span { color: var(--text-quiet); font-size: 17px; white-space: nowrap; }
+.mark.full { top: 0; height: var(--top); align-items: flex-end; padding-bottom: 14px; border-color: var(--line); }
+.mark.full b { font-size: 32px; }
+.mark.hunt { bottom: calc((100% - var(--top)) * 0.3); padding-bottom: 12px; transition: opacity 200ms ease; }
+.mark.hunt b { font-size: clamp(40px, 15vw, 68px); letter-spacing: -0.02em; }
+:lang(ja) .mark.hunt b { font-size: clamp(38px, 12vw, 60px); }
+.vessel.ready .mark.hunt { opacity: 0; }
+
+.ready-text {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--rise, 0px) + 10px);   /* above the level while the handle fills it */
+  left: 0;
+  color: var(--health);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 200ms ease, transform 240ms var(--ease-out);
+  pointer-events: none;
+}
+.vessel.roomy .ready-text { bottom: 14px; color: var(--ink); }
+.vessel.ready .ready-text { opacity: 1; transform: none; }
+
+/* The handle hangs below the level, so that it never covers a time. --drop is how far it is from the bottom. */
+.handle {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 6px;
+  border-radius: 28px;
+  background: var(--paper);
+  color: var(--ink);
+  transform: translate(-50%, calc(var(--drop, 10px) * -1));
+  transition: transform 320ms var(--ease-out);
+}
+.dragging .level { transition: background-color 240ms ease; }
+.dragging .handle { transition: none; }
+.dragging { cursor: grabbing; }
+.handle .step { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.handle .hp { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 132px; height: 56px; padding: 0 4px; border-radius: 18px; font-size: 20px; white-space: nowrap; cursor: inherit; }
+.handle .hp b { font-weight: 700; }
+.handle .hp .icon { width: 20px; height: 20px; opacity: 0.6; }
+.vessel:has(#healthSlider:focus-visible) .handle, .handle :focus-visible { outline: 3px solid var(--ink); outline-offset: -5px; }
+.vessel:has(#healthSlider:focus-visible) { outline: 3px solid var(--paper); outline-offset: 2px; }
+
+.vessel + .unseen { bottom: 0; }
+form + .row { margin-top: 10px; }
+
+/* Exact numbers */
+
+.stepper { display: flex; gap: 8px; }
+.stepper input { flex: 1; height: 56px; font-size: 24px; font-weight: 700; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper .step { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius); background: var(--raised-high); }
+.sheet .error:not(:empty) { margin-top: 6px; }
+#hpSheet details { margin-top: 24px; border: 0; }
+
+/* Codes: the whole row copies */
+
+.code b { display: block; font-size: 24px; font-weight: 700; line-height: 1.25; letter-spacing: 0.02em; white-space: nowrap; user-select: text; -webkit-user-select: text; }
+.code .quiet { font-size: 15px; }
+.code .icon:last-child { width: 24px; height: 24px; }
+#codesSheet .code { position: relative; }
+.copied { position: absolute; right: 34px; bottom: 14px; color: var(--health); font-size: 15px; font-weight: 600; opacity: 0; transform: translateX(6px); transition: opacity 200ms ease, transform 200ms var(--ease-out); }
+.code.done .copied { opacity: 1; transform: none; }
+.qr { display: block; width: min(240px, 100%); height: auto; margin: 16px auto 0; padding: 10px; border-radius: var(--radius); background: var(--paper); }
+
+@media (min-width: 800px) {
+  .vessel { height: clamp(330px, calc(100svh - 330px), 520px); }
+  .mark { right: 28px; left: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level { transition: background-color 160ms ease; }
+  .handle { transition: none; }
+  .ready-text, .copied { transform: none; transition: opacity 160ms ease; }
+}

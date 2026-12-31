@@ -5,15 +5,15 @@ One static site with a page per tool. No build step.
 - **Health timer** (`index.html`): described below.
 - **Offer value** (`value.html`): what each web store offer costs and what it is really worth. Prices come from `tools/update-offers.mjs`; euro and yen prices and the in-app packs are in `data/shop-prices.json`.
 
-The site name, page menu and community line are repeated in each page and styled by `assets/site.css`. `assets/site.js` adds the currency and language choice, which all pages share. A new page adds its link to the menu of every page.
+The page menu and community line are repeated in each page. `DESIGN.md` describes the look, `assets/site.css` holds its tokens and shared parts, and `assets/site.js` adds the choice of currency, language and colors, and the sheets. `assets/theme.js` sets the colors before the page is drawn. A new page adds its link to the menu of every page. Icon and font credits are in `assets/icons/CREDITS.md`.
 
 ## Health timer
 
 Shows how long your hunter needs to regenerate to 30% health, when you can hunt again, and to 100%.
 
-- Set the current HP with the health bar, the +/− buttons or the number field. The times update at once.
+- Drag the health level, tap + and −, or tap the number to type it. The times update at once.
 - The page remembers your max HP in the browser. It does not remember the current HP, because that changes with time.
-- The friend and referral codes have a copy button and a QR code.
+- The friend and referral codes, with a QR code, open from the row under the timer. Tap a code to copy it.
 
 The times, with `V` for max HP and `C` for current HP (1 HP counts as 0):
 
@@ -21,7 +21,7 @@ The times, with `V` for max HP and `C` for current HP (1 HP counts as 0):
 - **To 100%:** `60 × (1 − C/V)` minutes, or "Full"
 
 ## Development notes
-- The calculator is in `index.html`, and visit counting is in `assets/visit-counter.js`; open the page directly or host it with any static file server.
+- The calculator is in `assets/timer.js`, and visit counting is in `assets/visit-counter.js`; open the page directly or host it with any static file server.
 
 ## Visit statistics
 The site counts visits with [GoatCounter](https://www.goatcounter.com): page views, countries, browsers, screen sizes and referring sites, without cookies or identifying visitors. A `used-calculator` event is also counted the first time a visitor changes a value.

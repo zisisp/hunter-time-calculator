@@ -15,6 +15,12 @@ use crate::model::*;
 /// The size of the losses that are still kept now and then, at the start and the end of a run.
 const HOT: f64 = 0.02;
 const COLD: f64 = 0.002;
+/// What a missing level of a skill the hunter asked for costs: a factor on the damage. It is small
+/// at the start of a run, so that the search can move the skill to another piece, and grows during it.
+/// `HARD` holds everywhere else: a set without a missing level always beats one with.
+const EASY: f64 = 0.96;
+const STRICT: f64 = 0.4;
+const HARD: f64 = 1e-3;
 /// How many good sets to improve further. More of them keep more kinds of sets alive.
 const ELITE: usize = 3;
 /// Scores closer than this are the same; the difference is rounding.
@@ -30,6 +36,8 @@ pub struct State {
     pub piece: [u8; 5],
     stones: [u8; MAX_SLOTS],
     filled: usize,
+    pub missing: i32, // levels of the skills asked for
+    lack: f64,        // what each of them costs now
     levels: Levels,
     sums: Sums,
     fight: Fight,
@@ -82,6 +90,7 @@ impl Arena {
             if rows().any(|(_, v)| v.iter().any(|&x| x != 0.0)) {
                 room[s] = c.skills[s].max.saturating_sub(own[s]);
             }
+            room[s] = room[s].max(c.skills[s].want.saturating_sub(own[s]));
             if rows().any(|(sum, v)| TWO_SIDED >> sum & 1 == 1 || (1..6).any(|l| v[l] < v[l - 1])) {
                 mixed |= 1 << s;
             }
@@ -145,6 +154,8 @@ impl<'a> Search<'a> {
             piece,
             stones: [0; MAX_SLOTS],
             filled: stones.len(),
+            missing: 0,
+            lack: HARD,
             levels: [0; MAX_SKILLS],
             sums: [0.0; ROOM],
             fight: Fight::default(),
@@ -175,6 +186,10 @@ impl<'a> Search<'a> {
             s.stale = false;
         }
         s.score = if self.c.allowed(s.stance, &s.levels) { self.w.damage(self.c, s.value, &s.fight, &s.sums) } else { 0.0 };
+        if !self.c.wanted.is_empty() {
+            s.missing = self.c.missing(&s.levels);
+            s.score *= s.lack.powi(s.missing);
+        }
     }
 
     #[inline]
@@ -256,6 +271,7 @@ impl<'a> Search<'a> {
         let mut a = &self.arenas[start.stance];
         let mut s = start;
         let slots = self.slots(&s.piece);
+        s.lack = EASY;
         self.fit(&mut s, slots, r);
         self.rescore(&mut s);
         let mut best = start;
@@ -264,10 +280,11 @@ impl<'a> Search<'a> {
         for step in 0..steps {
             if step % 256 == 0 {
                 heat *= cool;
+                s.lack = EASY + (STRICT - EASY) * step as f64 / steps as f64;
                 self.refresh(&mut s);
             }
             // the change is made in place and taken back if the score falls below the floor
-            let (score, fight) = (s.score, s.fight);
+            let (score, fight, missing) = (s.score, s.fight, s.missing);
             let floor = score * (1.0 - heat * self.luck[r.below(256)]);
             match r.below(64) {
                 0 => {
@@ -365,9 +382,12 @@ impl<'a> Search<'a> {
                 }
             }
             if s.score <= floor {
-                (s.score, s.fight, s.stale) = (score, fight, false);
-            } else if s.score > best.score {
-                best = s;
+                (s.score, s.fight, s.stale, s.missing) = (score, fight, false, missing);
+            } else {
+                let strict = if s.missing == 0 { s.score } else { s.score * (HARD / s.lack).powi(s.missing) };
+                if strict > best.score {
+                    best = State { score: strict, lack: HARD, ..s };
+                }
             }
         }
         self.refresh(&mut best);
@@ -562,5 +582,8 @@ pub fn solve(c: &Ctx, w: &Weapon, plan: &Plan, known: &mut Vec<Known>) -> Option
         hits = 0;
     }
     s.tidy(&mut set);
+    if set.missing > 0 {
+        return None;
+    }
     Some(Answer { set, hits, fresh })
 }

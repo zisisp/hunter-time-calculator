@@ -26,8 +26,8 @@ Everything goes into this repo (static GitHub Pages site, no build step for visi
 | `tools/combos.mjs` | Turns the motion tables into combos per weapon type and style. |
 | `data/mhn.json` | 828 weapons, 400 armor pieces, 156 skills, 31 driftstones, 73 monsters. |
 | `data/effects.json` | Hand-written: what each damage skill does per level. New damage skills need a line here; the updater lists the ones it does not know. |
-| `value.html`, `assets/value.js`, `assets/value-text.js`, `assets/value.css`, `data/offers.json`, `data/shop-prices.json`, `tools/value.test.mjs` | The page works; checked in Chromium only. It looks like the user's spreadsheets on purpose. See B. |
-| `assets/site.css`, `assets/site.js` | The header every page repeats: site name (Monster Hunter Now Helper), currency and language, menu, community line. See "Shared header". `build.html` adds its "Best build" link to the menu of all three pages. |
+| `value.html`, `assets/value.js`, `assets/value-text.js`, `assets/value.css`, `data/offers.json`, `data/shop-prices.json`, `tools/value.test.mjs` | The page works; checked in Chromium only. It was made to look like the user's spreadsheets; since 2026-12-28 it follows `DESIGN.md`, which the user chose. See B. |
+| `assets/site.css`, `assets/site.js` | The look of every page (`DESIGN.md`) and what they share: menu, currency and language, sheets, icons, community line. See "Shared header". `build.html` adds its "Best build" link to the menu of all three pages. |
 | `tools/update-offers.mjs`, `tools/store-offers.mjs`, `data/item-values.json` | Read the store and write `data/offers.json`. Works, also live. Behind an HTTPS proxy: `NODE_USE_ENV_PROXY=1 node update-offers.mjs`. |
 | `build.html`, `assets/build*.js`, `engine/`, `tools/build.test.mjs` | Best build page. Works; see "As built" in A. |
 | `docs/research/` | Numbers collected for B; see B for how far each can be trusted. |
@@ -38,7 +38,7 @@ Run the updater from `tools/`: `npm install`, then `node update-db.mjs`. Behind 
 
 A new page copies the header from `value.html` and loads `assets/site.css` and `<script type="module" src="assets/site.js">`.
 
-- `site.js` puts the currency (USD, EUR, JPY) and language (English, Japanese) controls into `#siteSettings`, remembers both for all pages, and exports `settings` with `lang` and `currency`.
+- `site.js` puts the currency (USD, EUR, JPY) and language (English, Japanese) choices in a sheet, opened from `#siteSettings`, remembers both for all pages, and exports `settings` with `lang` and `currency`.
 - Text in the HTML gets its Japanese version from `data-ja`, or `data-ja-label` for an `aria-label`. Text a script writes is redrawn by the page on the document's `site-settings` event.
 - The Japanese page texts were written by Claude and nobody who speaks Japanese has checked them. Names of items and offers are the store's own.
 
@@ -86,6 +86,14 @@ mhn.quest has **no animation times for melee weapons**, only recoil and reload f
 - Stances: full health, after a hit, or low health; dodging with perfect evades, dodging without, or standing. The page offers full and low health.
 - Not counted, and listed on the page: the skills in `skillsLeftOut`. Hit zones are not applied.
 
+What the hunter can ask for, all remembered in the browser and passed to `createFinder().find` as options:
+
+- `want: {skill key: level}`: at least that level must be on the set. The engine treats a missing level as a loss of damage that grows during a run and is prohibitive at the end; if none has them all, there is no answer. One-level skills that change how a hunt is played (Lock On, Provoker, Guard Up, Piercing Gaze, Tail Partbreaker, Jump Master) are tick boxes, all others are in a list with their level. Piercing Gaze also asks for Lock On.
+- `skillsOut: [skill key]`: no piece and no driftstone with that skill. The weapon's own skill cannot be taken off: the page says so, and "best of all" skips such weapons. `exclude: ["part:set"]` leaves out a piece; the page also keeps `weapon:type:set` there and uses it for "best of all".
+- `uptime: {skill key: %}`: replaces the preset share of the hunt a skill is active. Presets come from mhn.quest per weapon type, with its higher or lower value against elder dragons (`elder` in `uptime`), or from `effects.json`. `partTimeSkills` lists them and says which can never work: Valor on a monster that does not roar, an exploit on a monster immune to the status, Heroics at full health.
+
+The breakdown (`parts` and `moves` in `evaluate`) always adds up to the damage. Status build-up is shown as a number per hit; no source publishes the damage of poison or blast, so it is not in the total.
+
 Judgement calls, all worth checking against real hunts. The weapon experts asked for most of them:
 
 - Bowguns fire for 85% of the hunt (`PACE.gunFiring`). A piercing shot counts 78 MV, the first line of its table; mhn.quest's own comparison uses 97.5. Cluster ammo assumes that every blast hits.
@@ -95,6 +103,8 @@ Judgement calls, all worth checking against real hunts. The weapon experts asked
 - Feral Demon Mode takes the place of the dual blades special, because the source starts it with the special button. The Awakened Kinsect attack is limited to the number of counters.
 - Axe Boost is renewed once every three axe loops. Hammer charge levels take one more beat each. Hunting horn melodies are not modelled.
 - Poison and Paralysis Exploit count only on a weapon with that status, or when the option for a teammate is on.
+- Reflection: ten attacks a hunt that could be guarded, each worth the monster's average attack strength (`power` in `mhn.json`, 36 where the site lists none) plus the skill's own value, and half of them guarded. It counts attack only, without critical hits. All of this is an estimate.
+- Valor's Special Gauge fill is not counted, only its attack.
 - Known and left: Offensive Guard counts on the charge blade's axe-only combo, and Timed Charger on rotations without charged moves (under 0.5%).
 
 ### Page
