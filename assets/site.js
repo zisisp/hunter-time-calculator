@@ -26,7 +26,7 @@ export function mergeSettings(guess, saved) {
 }
 
 const KEY = 'mhn-helper:settings';
-export const settings = { lang: 'en', currency: 'USD' };   // and theme, once the visitor has chosen one; until then it follows the device
+export const settings = { lang: 'en', currency: 'USD' };   // and theme, once the visitor has chosen one; until then it is Snow
 
 function readSaved() {
   try {
@@ -114,7 +114,7 @@ const themeNow = () => document.documentElement.dataset.theme;
 
 /** Colors the phone's own status bar like the page. */
 function colorBrowser() {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--ground').trim());
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue(themeNow() === 'snow' ? '--parchment' : '--ground').trim());
 }
 
 /** Fades every color at once where the browser can. */

@@ -3,7 +3,6 @@
 (function () {
   const root = document.documentElement;
   let saved = null;
-  try { saved = (JSON.parse(localStorage.getItem('mhn-helper:settings') || 'null') || {}).theme; } catch (e) { /* follow the device */ }
-  root.dataset.theme = saved === 'snow' || saved === 'volcano' ? saved
-    : matchMedia('(prefers-color-scheme: light)').matches ? 'snow' : 'volcano';
+  try { saved = (JSON.parse(localStorage.getItem('mhn-helper:settings') || 'null') || {}).theme; } catch (e) { /* Snow */ }
+  root.dataset.theme = saved === 'volcano' ? 'volcano' : 'snow';
 })();
