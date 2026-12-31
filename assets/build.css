@@ -6,7 +6,7 @@ h3 { margin: 18px 0 6px; font-size: 17px; font-weight: 600; }
 /* Picker: monsters on the left, the weapons made from the chosen one on the right */
 
 .panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 10px; height: clamp(340px, calc(100svh - 230px), 620px); margin-top: 14px; }
-.pane { display: flex; flex-direction: column; min-height: 0; border-radius: 18px; background: var(--ground-deep); overflow: hidden; }
+.pane { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--ground-deep); overflow: hidden; }
 .pane input { flex: none; width: calc(100% - 16px); margin: 8px; background-color: var(--ground); }
 .pane h3 { display: flex; flex: none; align-items: center; min-height: 64px; margin: 0; padding: 8px 14px; line-height: 1.2; }
 .pane ul { position: relative; flex: 1; min-height: 0; padding: 0 8px 8px; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
