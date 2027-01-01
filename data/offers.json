@@ -1,6 +1,7 @@
 {
  "updated": "2027-01-01",
  "checked": "2027-01-01",
+ "newestOffers": "2027-01-01",
  "country": "US",
  "gemPacks": [
   {"id":"web.gem.2470","name":"2,470 Gems","nameJa":"2,470 ジェム","gems":1400,"bonus":1070,"price":14.99,"currency":"USD","where":"web","firstPurchaseGems":850,"limit":1,"source":"https://store.monsterhunternow.com/","asOf":"2027-01-01"},

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { StoreError, buildOffers, checkCurrency, compareOffers, findSuspicious, keepJapaneseNames, lookUpText, newOffersSince, readCatalog, readJapaneseNames, readNextData, sameOffers } from './store-offers.mjs';
+import { StoreError, buildOffers, checkCurrency, compareOffers, findSuspicious, keepJapaneseNames, lookUpText, newOffersSince, newestOffersDay, readCatalog, readJapaneseNames, readNextData, sameOffers } from './store-offers.mjs';
 
 const readJson = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
 const itemFile = await readJson('../data/item-values.json');
@@ -208,6 +208,17 @@ test('a premium quest lists what it gives, and keeps its price when that cannot 
     assert.equal('rewards' in bad.quest, false);
     assert.equal(bad.warnings.length, 1);
   }
+});
+
+test('the day of the newest offers ignores the ticket that is renewed every day', () => {
+  const { data } = build();
+  const old = { ...data, newestOffers: '2026-12-20' };
+  const withNew = (offer) => ({ ...data, checked: '2026-12-28', offers: [...data.offers, { id: 'new', name: 'New', ...offer }] });
+  assert.equal(newestOffersDay(old, { ...data, checked: '2026-12-28' }), '2026-12-20');
+  assert.equal(newestOffersDay(old, withNew({ name: 'Ticket 12/28/2026' })), '2026-12-20');
+  assert.equal(newestOffersDay(old, withNew({ from: '2026-12-27T00:00Z' })), '2026-12-27');
+  assert.equal(newestOffersDay(old, withNew({})), '2026-12-28', 'without a start, the day it was first seen');
+  assert.equal(newestOffersDay(old, withNew({ from: '2026-12-01T00:00Z' })), '2026-12-20', 'the day never goes back');
 });
 
 test('after a failed update, the day since when the store has new offers is known', () => {

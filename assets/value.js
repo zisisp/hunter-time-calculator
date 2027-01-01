@@ -215,6 +215,7 @@ const PASS_PERKS = { 'prime-pass-perks': 'primePerks', 'extreme-pass-perks': 'ex
 const QUEST_KEY = 'mhn-offer-value:quest';
 const SHOP_KEY = 'mhn-offer-value:shop';
 const STALE_DAYS = 3;
+const APP_STALE_DAYS = 7;
 
 function initPage() {
   const $ = (id) => document.getElementById(id);
@@ -254,6 +255,8 @@ function initPage() {
   const endOf = (time) => new Date(time).toLocaleString(settings.lang === 'ja' ? 'ja' : 'en-GB', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
   const dayOf = (date, withYear = false) => new Date(date).toLocaleDateString(settings.lang === 'ja' ? 'ja' : 'en-GB', { ...(withYear ? { year: 'numeric' } : {}), month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+  const shortDay = (date) => new Date(date).toLocaleDateString(settings.lang === 'ja' ? 'ja' : 'en-GB', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
   const money = (amount) => new Intl.NumberFormat('en', { style: 'currency', currency: settings.currency }).format(amount);
   const localPrice = (usd) => priceIn(settings.currency, usd, prices.tiers);
@@ -426,7 +429,13 @@ function initPage() {
         q.rewards ? el('ul', { className: 'costs' }, ...costs(q)) : el('span', { className: 'quiet' }, t('questsBelow')))))) : null;
   }
 
-  function offersTable(isStale) {
+  function freshness() {
+    if (shop === 'web') return t('webFreshness', { newest: dayOf(data.newestOffers), checked: dayOf(data.checked) });
+    const days = daysSince(prices.appShopAsOf);
+    return t(days > APP_STALE_DAYS ? 'appMayBeOld' : 'appFreshness', { date: dayOf(prices.appShopAsOf), days });
+  }
+
+  function offersTable() {
     const judged = (list) => list.map((offer) => {
       const sum = addUp(offer.contents, valueOf);
       const price = offerPrice(offer);
@@ -440,7 +449,7 @@ function initPage() {
     const rest = entries.filter((e) => e.sum.gems === null);
 
     const nodes = [
-      isStale ? el('p', { className: 'quiet' }, t('offersOn', { date: data.checked })) : null,
+      el('p', { className: 'quiet intro' }, freshness()),
       limited.length || valued.length ? el('p', { className: 'quiet intro' }, t(shop === 'app' ? 'introApp' : 'intro', rateFacts())) : null,
       limited.length ? el('section', { className: 'limited', 'aria-labelledby': 'limitedTitle' }, el('h2', { id: 'limitedTitle' }, t('limitedTitle')),
         el('ul', { className: 'rows offers' }, ...limited.map(offerItem))) : null,
@@ -449,7 +458,7 @@ function initPage() {
       passesSection(),
       valued.length ? el('h2', {}, t('alwaysTitle')) : null,
       valued.length ? el('ul', { className: 'rows offers' }, ...valued.map(offerItem)) : null,
-      shop === 'app' ? el('p', { className: 'quiet' }, t('appOffers', { date: dayOf(prices.appShopAsOf, true) })) : null,
+      shop === 'app' ? el('p', { className: 'quiet' }, t('appOffers')) : null,
       details('explain', 'info', t('explain'), el('p', {}, t('rates', rateFacts())),
         el('p', {}, t('split')), el('p', {}, t('passApart')), el('p', {}, t('minimum')), settings.currency === 'USD' ? null : el('p', {}, t('localPrices', { currency: currencyName() })))].filter(Boolean);
     if (rest.length) {
@@ -657,10 +666,12 @@ function initPage() {
     shownEnds = endsNow();
     const age = daysSince(data.checked);
     const isStale = age > STALE_DAYS;
+    $('webDate').textContent = t('updatedOn', { date: shortDay(data.newestOffers) });
+    $('appDate').textContent = t('updatedOn', { date: shortDay(prices.appShopAsOf) });
     $('tables').replaceChildren(
       ...(isStale ? [el('p', { className: 'notice' }, t('stale', { days: age }))]
         : data.newSince ? [el('p', { className: 'notice' }, t('newOffers', { date: dayOf(data.newSince) }))] : []),
-      ...offersTable(isStale), questTable(), itemsTable(), extrasTable(), packsTable());
+      ...offersTable(), questTable(), itemsTable(), extrasTable(), packsTable());
   }
 
   function drawFooter() {
