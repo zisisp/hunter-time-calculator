@@ -215,6 +215,8 @@ export function restoreValues(saved, items) {
 const VALUES_KEY = 'mhn-offer-value:item-values';
 const COUNTED = new Set(['driftstone', 'driftgem', 'material-weapon-refining-parts', 'material-armor-refining-parts']);
 const MATERIAL_ICONS = { 2: 'plate', 3: 'plate', 4: 'shell', 6: 'bone', 7: 'tail', 8: 'claw', 9: 'scalp', 10: 'hide', 11: 'scale', 20: 'blood', 23: 'wing' };
+const MATERIAL_NAMES = [[/shell$/i, 'shell'], [/fur$|pelt$|mane$|locks$|whisker$/i, 'hide'], [/marrow$/i, 'bone'], [/spike$|stinger$/i, 'claw'], [/fin$/i, 'wing'], [/flux$/i, 'blood']];
+const materialIcon = (r) => `m-${MATERIAL_ICONS[r.kind] ?? MATERIAL_NAMES.find(([name]) => name.test(r.name))?.[1] ?? 'part'}`;
 const QUEST_KEY = 'mhn-offer-value:quest';
 const SHOP_KEY = 'mhn-offer-value:shop';
 const STALE_DAYS = 3;   // the prices are checked every day
@@ -400,7 +402,7 @@ function initPage() {
       const answer = web.amount < gems * rates.low.perGem ? 'questWeb' : web.amount > gems * rates.high.perGem ? 'questApp' : 'questDepends';
       const extras = offer.rewards.filter((r) => !r.rarity).map((r) => `${number(r.qty)} ${nameOf(r)}`).join(settings.lang === 'ja' ? '、' : ', ');
       const zenny = offer.rewards.find((r) => r.id === 'ZENNY')?.qty * valueOf('zenny');
-      const material = (r) => el('span', { className: `material r${Math.min(r.rarity, 6)}` }, icon(`m-${MATERIAL_ICONS[r.kind] ?? 'part'}`),
+      const material = (r) => el('span', { className: `material r${Math.min(r.rarity, 6)}` }, icon(materialIcon(r)),
         el('span', {}, materialName(r, offer), el('span', { className: 'small' }, el('b', {}, t('rarity', { rarity: r.rarity })), ` · ${t('inQuest', { qty: number(r.qty) })}`)));
       const rows = questMaterials(offer).map((r) => row([material(r), smallMoney(web.amount * r.share), gemsInMoney(gems * r.share), gemsInMoney(saleGems * r.share)]));
       rows.unshift(row([t('wholeQuest'), priceText(web), gemsInMoney(gems), gemsInMoney(saleGems)], 'whole'));
