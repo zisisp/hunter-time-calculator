@@ -20,6 +20,19 @@ colors:
   danger: "#FF9AAA"
   paper: "#FFFFFF"
   ink: "#2C1810"
+  rarity-1: "#93ABAB"
+  rarity-2: "#48B955"
+  rarity-3: "#4B8ACA"
+  rarity-4: "#C36BE2"
+  rarity-5: "#F0B83A"
+  rarity-6: "#FD6B6B"
+  on-rarity: "#2C1810"
+  rarity-1-text: "#93ABAB"
+  rarity-2-text: "#48B955"
+  rarity-3-text: "#6BA3DC"
+  rarity-4-text: "#CB7EE8"
+  rarity-5-text: "#F0B83A"
+  rarity-6-text: "#FD7B7B"
   snow:
     ground: "#FBF6F0"
     ground-deep: "#F4ECDD"
@@ -40,6 +53,12 @@ colors:
     ink: "#FFFFFF"
     rail: "#BCB196"
     parchment: "#F3E8C6"
+    rarity-1-text: "#56706F"
+    rarity-2-text: "#267A33"
+    rarity-3-text: "#2F6BA8"
+    rarity-4-text: "#9539B8"
+    rarity-5-text: "#8A6200"
+    rarity-6-text: "#C23333"
 typography:
   answer:
     fontFamily: Saira Semi Condensed
@@ -105,10 +124,11 @@ Two sets with the same roles. **Volcano** is the dark one: warm ash and lava ora
 - **Ground** is the page, **raised** a thing on it. Two layers only, with no shadows and no gradients, but for the parchment of Snow.
 - **Accent**, orange in Volcano and teal in Snow, means "you are here" or "this is the current choice".
 - **Low**, orange in Volcano and brick in Snow, is only the health that is not enough to hunt.
-- **Health green** means ready, or worth it. **Amber** means it depends.
+- **Health green** means ready, or worth it. **Amber** is for a warning.
 - **Paper** and **ink** are the strongest contrast pair: the handle and the price line. Ink is also the text on accent, low and health.
 - Colour never carries a meaning alone. A verdict has an icon and a text for screen readers too.
-- No purple or berry: Zed does not like it.
+- **Rarity 1 to 6** are the game's own colours for its materials, and only for that: behind the icon of a material, and in the `-text` shade, which is readable on the page, on the words "Rarity 6" next to it. The words are always there. Rarity 7 and above would use the last colour.
+- No purple or berry: Zed does not like it. Rarity 4 is the one exception, because it is purple in the game.
 
 ## Typography
 
