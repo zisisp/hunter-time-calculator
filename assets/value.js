@@ -226,7 +226,7 @@ function initPage() {
   const valueOf = (id) => values.get(id) ?? itemsById.get(id)?.gemsPerUnit ?? null;
   const endOf = (time) => new Date(time).toLocaleString(settings.lang === 'ja' ? 'ja' : 'en-GB', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-  const dayOf = (date) => new Date(date).toLocaleDateString(settings.lang === 'ja' ? 'ja' : 'en-GB', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+  const dayOf = (date, withYear = false) => new Date(date).toLocaleDateString(settings.lang === 'ja' ? 'ja' : 'en-GB', { ...(withYear ? { year: 'numeric' } : {}), month: 'long', day: 'numeric', timeZone: 'UTC' });
 
   const money = (amount) => new Intl.NumberFormat('en', { style: 'currency', currency: settings.currency }).format(amount);
   const localPrice = (usd) => priceIn(settings.currency, usd, prices.tiers);
@@ -373,10 +373,10 @@ function initPage() {
       body.replaceChildren(
         offer.to ? el('p', { className: 'ends' }, icon('timer'), el('span', {}, endText(offer))) : '',
         el('p', { className: 'answer' }, [saleGems * rate.perGem < web.amount ? t('questSale') : '', t(answer)].filter(Boolean).join(settings.lang === 'ja' ? '' : ' ')),
-        table(null, [t('costEach'), t('webShort'), twoLines('appShort', gems), twoLines('saleShort', saleGems)], rows, [t('questEstimate', { date: prices.appQuest.asOf })]),
+        table(null, [t('costEach'), t('webShort'), twoLines('appShort', gems), twoLines('saleShort', saleGems)], rows, [t('questEstimate', { date: dayOf(prices.appQuest.asOf, true) })]),
         details('questHow', 'info', t('questHow'), el('p', {}, t('questSplit')), el('p', {}, t('questRange', rateFacts())),
           el('p', {}, t('questExtras', { extras }) + (zenny > 0 ? ` ${t('questZenny', { gems: number(zenny) })}` : '')),
-          el('p', {}, t('questAppPrice', { date: prices.appQuest.asOf }))));
+          el('p', {}, t('questAppPrice', { date: dayOf(prices.appQuest.asOf, true) }))));
     };
     if (quests.some((o) => o.id === quest)) select.value = quest;
     select.addEventListener('change', () => { quest = select.value; save(QUEST_KEY, quest); show(); });
