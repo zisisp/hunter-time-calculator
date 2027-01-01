@@ -7,6 +7,10 @@ One static site with a page per tool. No build step.
 
 The page menu and community line are repeated in each page. `DESIGN.md` describes the look, `assets/site.css` holds its tokens and shared parts, and `assets/site.js` adds the choice of currency, language and colors, and the sheets. `assets/theme.js` sets the colors before the page is drawn. A new page adds its link to the menu of every page. Icon and font credits are in `assets/icons/CREDITS.md`.
 
+## Accounts
+
+Signing in with Google is optional and makes a visitor's choices follow them to other devices. It runs on Firebase, straight from the browser, and the button hides if `assets/account-config.js` is set to `null`. Setup, stored data and tests: `docs/ACCOUNTS.md`.
+
 ## Bugs and ideas
 
 Every page ends with two links, built by `buildContact` in `assets/site.js`: **Report a bug** opens the form in `.github/ISSUE_TEMPLATE/bug.yml` with the page already filled in, and **Forum** opens the repository's Discussions. Anyone can read both; writing needs a GitHub account. What agents find goes to a private board instead, and a daily refinement recommends what to do: `.claude/skills/refine-board/SKILL.md`.

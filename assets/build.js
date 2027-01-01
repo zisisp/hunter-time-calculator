@@ -1,10 +1,11 @@
 import { settings, icon } from './site.js';
+import { CHOICES, remember } from './storage.js';
 import { combobox, narrow } from './combobox.js';
 import { TEXT } from './build-text.js';
 import { PARTS, SITUATIONAL, levelsAt, partTimeSkills, skillsLeftOut } from './build-model.js';
 
 const $ = (id) => document.getElementById(id);
-const KEY = 'mhn-helper:build';
+const KEY = CHOICES.build;
 const DEFAULTS = {
   pickBy: 'monster',
   type: 'shield-sword', weapon: '', from: '', count: 5, grade: 10, level: 5, sc: 20, monster: '', armorGrade: 10, counters: 5,
@@ -25,9 +26,7 @@ let gearSet = '';
 function read() {
   try { return JSON.parse(localStorage.getItem(KEY) || '{}') ?? {}; } catch { return {}; }
 }
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(choice)); } catch {}
-}
+const save = () => remember(KEY, JSON.stringify(choice));
 
 const T = () => TEXT[settings.lang] ?? TEXT.en;
 const say = (name) => (settings.lang === 'ja' && japanese[name]) || name;

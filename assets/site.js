@@ -1,3 +1,4 @@
+import { CHOICES, remember } from './storage.js';
 import { buildSectionMenu } from './sections.js';
 
 export const LANGUAGES = { en: 'English', ja: '日本語' };
@@ -29,7 +30,7 @@ export function versionText({ version, updated }) {
   return { en: `Version ${version}, updated ${day('en-GB')}`, ja: `バージョン${version}（${day('ja')}更新）` };
 }
 
-const KEY = 'mhn-helper:settings';
+const KEY = CHOICES.settings;
 export const settings = { lang: 'en', currency: 'USD' };
 
 function readSaved() {
@@ -40,11 +41,9 @@ function readSaved() {
   }
 }
 
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {}
-}
+const save = () => remember(KEY, JSON.stringify(settings));
 
-function translatePage() {
+export function translatePage() {
   document.documentElement.lang = settings.lang;
   const swap = (selector, attribute, get, set) => {
     for (const node of document.querySelectorAll(selector)) {
@@ -74,12 +73,12 @@ export function icon(name, className = 'icon') {
   return svg;
 }
 
-const node = (tag, props = {}, ...children) => {
+export const node = (tag, props = {}, ...children) => {
   const made = Object.assign(document.createElement(tag), props);
   made.append(...children);
   return made;
 };
-const bilingual = (tag, text, ja, props = {}) => {
+export const bilingual = (tag, text, ja, props = {}) => {
   const made = node(tag, { textContent: text, ...props });
   made.dataset.ja = ja;
   return made;
@@ -134,18 +133,19 @@ function themeChoice() {
   return node('fieldset', {}, bilingual('legend', 'Colors', '配色'), bar);
 }
 
+export function roundButton(label, labelJa, image) {
+  const button = node('button', { type: 'button', className: 'round' }, icon(image));
+  button.setAttribute('aria-label', label);
+  button.dataset.jaLabel = labelJa;
+  return button;
+}
+
 function buildControls() {
   const box = document.getElementById('siteSettings');
   if (!box) return;
-  const labelled = (props, label, labelJa, name) => {
-    const button = node('button', { type: 'button', className: 'round', ...props }, icon(name));
-    button.setAttribute('aria-label', label);
-    button.dataset.jaLabel = labelJa;
-    return button;
-  };
-  const open = labelled({}, 'Settings', '設定', 'gear');
+  const open = roundButton('Settings', '設定', 'gear');
   open.dataset.sheet = 'settingsSheet';
-  const close = labelled({}, 'Close', '閉じる', 'close');
+  const close = roundButton('Close', '閉じる', 'close');
   close.dataset.close = '';
   const title = bilingual('h2', 'Settings', '設定', { id: 'settingsTitle' });
   const sheet = node('dialog', { className: 'sheet', id: 'settingsSheet' },

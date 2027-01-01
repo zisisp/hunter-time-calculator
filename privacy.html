@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title data-ja="プライバシー | Monster Hunter Now Helper">Privacy | Monster Hunter Now Helper</title>
+  <meta name="description" content="What Monster Hunter Now Helper stores about you, and how to delete it.">
+  <meta name="theme-color" content="#f3e8c6">
+  <script src="assets/theme.js"></script>
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/saira-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site-bar">
+  <p class="site-name">Monster Hunter Now Helper</p>
+  <nav class="tabs" aria-label="Pages" data-ja-label="ページ">
+    <ul>
+      <li><a href="index.html"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#timer"/></svg><span data-ja="タイマー">Timer</span></a></li>
+      <li><a href="build.html"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#sword"/></svg><span data-ja="最強装備">Best build</span></a></li>
+      <li><a href="value.html"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#tag"/></svg><span data-ja="お得度">Offers</span></a></li>
+    </ul>
+  </nav>
+  <div id="siteSettings" class="site-settings"></div>
+</header>
+
+<main class="page prose">
+  <h1 data-ja="プライバシー">Privacy</h1>
+  <section>
+    <h2 data-ja="アカウントなしの場合">Without an account</h2>
+    <p data-ja="ログインしなくてもすべて使えます。言語、通貨、最大HP、装備の条件などの設定は、お使いのブラウザにだけ保存されます。">Everything works without signing in. Your choices, such as language, currency, max HP and build options, stay in your own browser.</p>
+    <p data-ja="訪問数はGoatCounterで数えています（ページ、国、ブラウザ、画面サイズ、参照元）。Cookieは使わず、個人を特定しません。">Visits are counted with GoatCounter: page, country, browser, screen size and the site you came from. It uses no cookies and does not identify you.</p>
+  </section>
+  <section>
+    <h2 data-ja="アカウントありの場合">With an account</h2>
+    <p data-ja="ログインと保存にはGoogleのFirebaseを使います。Googleからこのサイトに、名前、メールアドレス、プロフィール画像のリンクが渡されます。Firebase Authenticationがこれらをログイン日時とともに保管し、IPアドレスも一定期間保管します。">Sign-in and storage run on Firebase, a Google service. Google gives the site your name, email address and profile picture link. Firebase Authentication keeps them with the dates you signed in, and the IP address for a limited time.</p>
+    <p data-ja="上記の設定はアカウントに保存され、ほかの端末でも使えます。ほかの訪問者は見られませんが、サイトの管理者は見ることができます。">The choices listed above are saved under your account, so that they follow you to your other devices. Other visitors cannot read them. The owner of this site can.</p>
+    <p data-ja="Googleのパスワードがこのサイトに渡ることはなく、メール、ファイル、連絡先にもアクセスしません。データの販売、共有、広告利用はしません。">The site never sees your Google password and has no access to your mail, files or contacts. Nothing is sold, shared or used for advertising.</p>
+  </section>
+  <section>
+    <h2 data-ja="データの削除">Delete your data</h2>
+    <p data-ja="ページ上部のアカウントから「アカウントを削除」を選ぶと、アカウントと保存データがすぐに削除されます。Googleのバックアップには一定期間残ることがあります。">Open your account at the top of any page and choose “Delete my account”. Your account and everything saved in it are deleted at once. Google may keep backup copies for a limited time.</p>
+    <p data-ja="ブラウザに残る設定は、ブラウザの設定でこのサイトのデータを消去すると削除できます。">To remove the choices kept in your browser, clear the data of this site in the browser settings.</p>
+  </section>
+  <p><span data-ja="ご質問は">Questions?</span> <a href="https://github.com/zisisp/hunter-time-calculator/discussions" target="_blank" rel="noopener" data-ja="フォーラムへどうぞ">Ask in the forum</a></p>
+
+  <footer class="page-foot"><span class="site-name">Monster Hunter Now Helper</span></footer>
+</main>
+
+<script type="module" src="assets/site.js"></script>
+<script type="module" src="assets/account.js"></script>
+<script src="assets/visit-counter.js"></script>
+</body>
+</html>

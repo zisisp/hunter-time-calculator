@@ -1,4 +1,5 @@
 import { settings, icon } from './site.js';
+import { CHOICES, remember } from './storage.js';
 import { combobox } from './combobox.js';
 import { MENU, TEXT } from './value-text.js';
 
@@ -202,7 +203,7 @@ export function restoreValues(saved, items) {
     .map((e) => [e.id, e.gems]));
 }
 
-const VALUES_KEY = 'mhn-offer-value:item-values';
+const VALUES_KEY = CHOICES.itemValues;
 const COUNTED = new Set(['outfit', 'driftstone', 'driftgem', 'material-weapon-refining-parts', 'material-armor-refining-parts']);
 const MATERIAL_ICONS = { 2: 'plate', 3: 'plate', 4: 'shell', 6: 'bone', 7: 'tail', 8: 'claw', 9: 'scalp', 10: 'hide', 11: 'scale', 20: 'blood', 23: 'wing' };
 const MATERIAL_NAMES = [[/shell$/i, 'shell'], [/fur$|pelt$|mane$|locks$|whisker$/i, 'hide'], [/marrow$/i, 'bone'], [/spike$|stinger$/i, 'claw'], [/fin$/i, 'wing'], [/flux$/i, 'blood']];
@@ -212,8 +213,8 @@ const MORE_PLACES = 2;
 const GEM_LOT = 100;
 const LOTS = { gem: GEM_LOT, 'item-box-slot': 100, zenny: 1000 };
 const PASS_PERKS = { 'prime-pass-perks': 'primePerks', 'extreme-pass-perks': 'extremePerks' };
-const QUEST_KEY = 'mhn-offer-value:quest';
-const SHOP_KEY = 'mhn-offer-value:shop';
+const QUEST_KEY = CHOICES.quest;
+const SHOP_KEY = CHOICES.shop;
 const STALE_DAYS = 3;
 const APP_STALE_DAYS = 7;
 
@@ -232,9 +233,7 @@ function initPage() {
     try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; }
   }
 
-  function save(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
-  }
+  const save = (key, value) => remember(key, JSON.stringify(value));
 
   function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);
