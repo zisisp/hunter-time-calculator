@@ -85,6 +85,43 @@ function readPassText(item, texts) {
   return found ?? null;
 }
 
+function readFields(bytes) {
+  const fields = [];
+  let at = 0;
+  const number = () => {
+    let n = 0;
+    for (let scale = 1; ; scale *= 128) {
+      if (at >= bytes.length || scale > 2 ** 49) throw new RangeError('broken number');
+      const byte = bytes[at++];
+      n += (byte & 127) * scale;
+      if (byte < 128) return n;
+    }
+  };
+  while (at < bytes.length) {
+    const key = number();
+    if ((key & 7) === 0) fields.push([key >> 3, number()]);
+    else if ((key & 7) === 2) {
+      const length = number();
+      if (at + length > bytes.length) throw new RangeError('broken length');
+      fields.push([key >> 3, bytes.subarray(at, at += length)]);
+    } else throw new RangeError('unknown field type');
+  }
+  return fields;
+}
+
+export function readRewards(item) {
+  try {
+    const rewards = readFields(Uint8Array.from(item.gameValues.data)).filter(([field]) => field === 1).map(([, bytes]) => {
+      const reward = Object.fromEntries(readFields(bytes));
+      return { id: new TextDecoder('utf-8', { fatal: true }).decode(reward[1]), qty: reward[2], ...(reward[3] ? { rarity: reward[3] } : {}) };
+    });
+    const good = rewards.some((r) => r.rarity) && rewards.every((r) => /^\w+$/.test(r.id) && Number.isInteger(r.qty) && r.qty > 0);
+    return good ? rewards : null;
+  } catch {
+    return null;
+  }
+}
+
 const firstPurchaseTag = (currency) => currency.contentTags?.find((t) => t.key === 'CURRENCY_TYPE_GEM_FIRST_PURCHASE_BONUS')?.value ?? 0;
 
 /** The catalogue as a flat list, in the same form as docs/research/store-2026-12-25.json. */
@@ -120,6 +157,7 @@ export function readCatalog(nextData) {
           qty: readQuantity(c.quantity, sku) || stop(`${sku} contains 0 of ${c.itemId}`),
         })),
         passText: readPassText(item, texts),
+        ...(category === 'PREMIUM_QUESTS' ? { rewards: readRewards(item)?.map((r) => ({ ...r, name: lookUpText(texts, `item.name.${r.id}`)?.trim() || null })) ?? null } : {}),
         limit: limit === null ? null : String(limit),
         from: readTime(item.webstoreLimitInfo?.startTimeMs, sku),
         to: readTime(item.webstoreLimitInfo?.endTimeMs, sku),
@@ -143,6 +181,7 @@ export function readJapaneseNames(nextData) {
   for (const item of categories.flatMap((c) => c.items ?? [])) {
     add(item.skuId, item.localizationNameKey);
     for (const { itemId } of item.bundledItem ?? []) add(itemId, `sku.name.${itemId}`);
+    for (const { id } of readRewards(item) ?? []) add(id, `item.name.${id}`);
   }
   return names;
 }
@@ -153,6 +192,9 @@ export function keepJapaneseNames(data, old) {
     const names = new Map((old[key] ?? []).map((r) => [r.id, r.nameJa]));
     for (const record of data[key]) if (!record.nameJa && names.get(record.id)) record.nameJa = names.get(record.id);
   }
+  const rewards = (file) => (file.offers ?? []).flatMap((o) => o.rewards ?? []);
+  const names = new Map(rewards(old).map((r) => [r.id, r.nameJa]));
+  for (const reward of rewards(data)) if (!reward.nameJa && names.get(reward.id)) reward.nameJa = names.get(reward.id);
 }
 
 /* ----- 2. entries -> offers.json ----- */
@@ -227,9 +269,14 @@ export function buildOffers(catalog, itemFile, asOf, namesJa = {}) {
         warnings.push(`${entry.sku}: the pass text no longer matches its gems, so the total is left blank.`);
       }
     }
+    let rewards = {};
+    if (entry.category === 'PREMIUM_QUESTS' && entry.rewards !== undefined) {
+      if (entry.rewards?.every((r) => r.name)) rewards = { rewards: entry.rewards.map(({ id, name, qty, rarity }) => ({ id, name, ...inJapanese(id), qty, ...(rarity ? { rarity } : {}) })) };
+      else warnings.push(`${entry.sku}: what the quest gives can no longer be read, so it is left out.`);
+    }
     offers.push({
       id: entry.sku, name: entry.name, ...inJapanese(entry.sku), category: entry.category, price: { money: amount, currency },
-      contents: [...contents].map(([item, qty]) => ({ item, qty })), ...(dailyGems ? { dailyGems } : {}), ...terms,
+      contents: [...contents].map(([item, qty]) => ({ item, qty })), ...(dailyGems ? { dailyGems } : {}), ...rewards, ...terms,
     });
   }
 
@@ -245,6 +292,23 @@ export function checkOffers({ gemPacks, offers }) {
   if (ids.size !== all.length) stop('two offers have the same sku');
   const currencies = new Set(all.map((o) => o.currency ?? o.price.currency));
   if (currencies.size > 1) stop(`prices came in more than one currency: ${[...currencies].join(', ')}`);
+}
+
+export function newOffersSince(nextData, old, now = new Date()) {
+  const categories = nextData?.props?.pageProps?.catalog?.webstoreCategories;
+  if (!Array.isArray(categories)) return null;
+  const known = new Set([...old.gemPacks, ...old.offers].map((o) => o.id));
+  const today = now.toISOString().slice(0, 10);
+  const days = old.newSince ? [old.newSince] : [];
+  let found = false;
+  for (const item of categories.filter((c) => !NOT_FOR_SALE.has(c?.category)).flatMap((c) => c?.items ?? [])) {
+    const start = new Date(Number(item?.webstoreLimitInfo?.startTimeMs) || 0);
+    if (!item?.skuId || known.has(item.skuId) || Number.isNaN(start.getTime()) || start > now) continue;
+    found = true;
+    const day = start.toISOString().slice(0, 10);
+    days.push(day >= old.checked ? day : today);
+  }
+  return found ? days.sort()[0] : null;
 }
 
 /* ----- 3. old file against new ----- */

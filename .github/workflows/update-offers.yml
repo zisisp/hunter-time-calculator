@@ -60,6 +60,15 @@ jobs:
       - name: Publish
         id: publish
         run: bash tools/publish-offers.sh 2>&1 | tee -a "$LOG"
+      - name: Tell visitors about new offers
+        if: failure()
+        continue-on-error: true
+        run: |
+          git fetch origin main
+          git checkout origin/main -- data/offers.json data/offers.previous.json
+          node tools/update-offers.mjs --notice-only
+          bash tools/publish-offers.sh
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
       - name: Rebuild GitHub Pages # A push made with the workflow's own token does not start one.
         if: steps.publish.outputs.pushed == 'true'
         run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
