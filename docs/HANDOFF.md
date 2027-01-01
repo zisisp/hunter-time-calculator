@@ -161,8 +161,9 @@ No gem value was found for refining parts (the store sells 10 for $14.99), Wyver
 
 The larger gem amounts of the regular packs (2,470, 4,950, 8,250, 16,500) are for the first purchase only, says the help page `2381-how-to-get-gems`.
 
-**The page** reads `data/offers.json`: `{updated, checked, country, gemPacks[], items[], offers[]}`. The script writes it; do not edit it by hand. Item values come from the hand-written `data/item-values.json`.
+**The page** reads `data/offers.json`: `{updated, checked, newestOffers, country, gemPacks[], items[], offers[]}`. The script writes it; do not edit it by hand. Item values come from the hand-written `data/item-values.json`.
 
+- `newestOffers` is the day the newest offer appeared in the store (`newestOffersDay`). It ignores the paintballing ticket, which is replaced every day and therefore changes `updated` every day. The app's date is `appShopAsOf` in `data/shop-prices.json`: **change it by hand whenever the app's offers are read again.** The page shows both dates in the shop switch, and after seven days it says that the app may have newer offers.
 - `gemPacks`: `{id, name, gems, bonus, price, currency, where: "app"|"web", source, asOf}`. `gems` must **exclude** `bonus`, the page adds them. The store's `quantity` includes the bonus, so subtract `webstoreBonus`.
 - All three lists have `nameJa`. Without the Japanese page the script keeps the names it has.
 - `firstPurchaseGems` on a pack: how many of its gems come with the first purchase only. `dailyGems` on a pass: how many are claimed day by day.

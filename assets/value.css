@@ -91,3 +91,6 @@ tr:has(input[aria-expanded='true']) > * { vertical-align: top; }
   .offer-head { grid-template: 'times title price' auto 'times worth worth' auto / 68px minmax(0, 1fr) auto; }
   .offer-head .ends { grid-area: worth; justify-self: end; }
 }
+
+#shop span { flex-direction: column; gap: 0; }
+#shop small { font-size: 14px; font-weight: 400; }
