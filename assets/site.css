@@ -196,6 +196,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* The community line, at the end of every page */
 
 .community { margin-top: 4px; }
+.community + .community { margin-top: 18px; }
 .community > p { color: var(--text-quiet); font-size: 15px; }
 .community ul { display: flex; gap: 6px; margin-top: 8px; list-style: none; }
 .community li { flex: 1 1 auto; }
