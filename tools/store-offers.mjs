@@ -113,7 +113,9 @@ export function readRewards(item) {
   try {
     const rewards = readFields(Uint8Array.from(item.gameValues.data)).filter(([field]) => field === 1).map(([, bytes]) => {
       const reward = Object.fromEntries(readFields(bytes));
-      return { id: new TextDecoder('utf-8', { fatal: true }).decode(reward[1]), qty: reward[2], ...(reward[3] ? { rarity: reward[3] } : {}) };
+      const text = (bytes) => new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      const kind = reward[4] ? Number.parseInt(text(reward[4]), 10) : 0;
+      return { id: text(reward[1]), qty: reward[2], ...(reward[3] ? { rarity: reward[3] } : {}), ...(kind > 0 ? { kind } : {}) };
     });
     const good = rewards.some((r) => r.rarity) && rewards.every((r) => /^\w+$/.test(r.id) && Number.isInteger(r.qty) && r.qty > 0);
     return good ? rewards : null;
@@ -271,7 +273,7 @@ export function buildOffers(catalog, itemFile, asOf, namesJa = {}) {
     }
     let rewards = {};
     if (entry.category === 'PREMIUM_QUESTS' && entry.rewards !== undefined) {
-      if (entry.rewards?.every((r) => r.name)) rewards = { rewards: entry.rewards.map(({ id, name, qty, rarity }) => ({ id, name, ...inJapanese(id), qty, ...(rarity ? { rarity } : {}) })) };
+      if (entry.rewards?.every((r) => r.name)) rewards = { rewards: entry.rewards.map(({ id, name, qty, rarity, kind }) => ({ id, name, ...inJapanese(id), qty, ...(rarity ? { rarity } : {}), ...(kind ? { kind } : {}) })) };
       else warnings.push(`${entry.sku}: what the quest gives can no longer be read, so it is left out.`);
     }
     offers.push({

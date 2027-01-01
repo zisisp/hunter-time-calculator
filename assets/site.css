@@ -27,6 +27,20 @@
   --veil: rgb(20 11 8 / 0.7);
   --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%23d3beb5'%3E%3Cpath d='M216.5 104.5l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.5-71.5a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");
 
+  --rarity-1: #93abab;
+  --rarity-2: #48b955;
+  --rarity-3: #4b8aca;
+  --rarity-4: #c36be2;
+  --rarity-5: #f0b83a;
+  --rarity-6: #fd6b6b;
+  --on-rarity: #2c1810;
+  --rarity-1-text: #93abab;
+  --rarity-2-text: #48b955;
+  --rarity-3-text: #6ba3dc;
+  --rarity-4-text: #cb7ee8;
+  --rarity-5-text: #f0b83a;
+  --rarity-6-text: #fd7b7b;
+
   --font: 'Saira Semi Condensed', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic', Meiryo, sans-serif;
   --radius-sm: 10px;
   --radius: 14px;
@@ -62,6 +76,12 @@
   --parchment: #f3e8c6;  /* the top of the page */
   --veil: rgb(58 45 37 / 0.5);
   --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%233b2f23'%3E%3Cpath d='M216.5 104.5l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.5-71.5a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");
+  --rarity-1-text: #56706f;
+  --rarity-2-text: #267a33;
+  --rarity-3-text: #2f6ba8;
+  --rarity-4-text: #9539b8;
+  --rarity-5-text: #8a6200;
+  --rarity-6-text: #c23333;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -288,6 +308,15 @@ details[open]::details-content { height: auto; opacity: 1; }
 .segments b { font-weight: 600; }
 .segments input:checked + span { background: var(--accent); color: var(--ink); }
 .segments input:focus-visible + span { outline: 3px solid var(--paper); outline-offset: 2px; }
+
+.check { display: flex; align-items: center; gap: 12px; min-height: 44px; line-height: 1.2; cursor: pointer; }
+.check input { flex: none; width: 26px; height: 26px; border: 2px solid var(--text-quiet); border-radius: 8px; appearance: none; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+.check input::after { content: ''; display: block; width: 7px; height: 13px; margin: 2px auto 0; border: solid var(--ink); border-width: 0 3px 3px 0; opacity: 0; transform: rotate(45deg) scale(0.6); transition: opacity 160ms ease, transform 160ms var(--ease-out); }
+.check input:checked { border-color: var(--accent); background: var(--accent); }
+.check input:checked::after { opacity: 1; transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) {
+  .check input::after { transition: opacity 160ms ease; }
+}
 
 /* Fields */
 

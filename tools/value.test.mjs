@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  addUp, daysSince, gemPacksIn, gemRates, hasEnded, hasStarted, itemPrices, judge, offersIn, parseAmount, priceIn, questMaterials, restoreValues, splitPrice, toInputText, webExtras,
+  addUp, daysSince, gemPacksIn, gemRates, hasEnded, hasStarted, itemPrices, judge, limitedOffers, offersIn, parseAmount, priceIn, questMaterials, restoreValues, splitPrice, timeLeft, toInputText, webExtras,
 } from '../assets/value.js';
 import { guessSettings, mergeSettings } from '../assets/site.js';
 import { TEXT } from '../assets/value-text.js';
@@ -72,11 +72,12 @@ test('contents add up, and a missing value makes the total a minimum', () => {
   assert.equal(addUp([], valueOf).gems, null);
 });
 
-test('the verdict compares the price with both rates', () => {
+test('the verdict compares the price with the rate the visitor pays for gems', () => {
   const rates = { low: { perGem: 0.004 }, high: { perGem: 0.01 } };
-  const worth = (gems, isMinimum = false) => judge({ gems, isMinimum }, 10, rates);
+  const worth = (gems, isMinimum = false) => judge({ gems, isMinimum }, 10, rates.low);
   assert.equal(worth(2500), 'yes');
-  assert.equal(worth(1000), 'depends');
+  assert.equal(worth(1000), 'no');
+  assert.equal(judge({ gems: 1000, isMinimum: false }, 10, rates.high), 'yes');
   assert.equal(worth(999), 'no');
   assert.equal(worth(999, true), 'unknown', 'the missing part could still make it worth it');
   assert.equal(worth(null), 'unknown');
@@ -175,4 +176,27 @@ test('the materials of a quest pay its whole price together, rarest first', () =
   near(materials.reduce((sum, m) => sum + m.share * m.qty, 0), 1);
   for (const quest of offersFile.offers.filter((o) => o.rewards)) near(questMaterials(quest).reduce((sum, m) => sum + m.share * m.qty, 0), 1);
   assert.ok(pricesFile.appQuest.gems > pricesFile.appQuest.saleGems && pricesFile.appQuest.source.startsWith('https://'));
+});
+
+test('limited offers: packs and offers on sale now, the one that ends first on top, without the quests', () => {
+  const now = new Date('2027-01-05T00:00Z');
+  const file = {
+    gemPacks: [{ id: 'always', gems: 1, bonus: 0, price: 1 }, { id: 'pack', gems: 100, bonus: 20, price: 5, to: '2027-01-09T00:00Z' }],
+    offers: [
+      { id: 'no-end', category: 'LIMITED_TIME', contents: [] }, { id: 'first', to: '2027-01-06T00:00Z', contents: [] },
+      { id: 'ended', to: '2027-01-04T00:00Z', contents: [] }, { id: 'later', from: '2027-01-06T00:00Z', to: '2027-01-07T00:00Z', contents: [] },
+      { id: 'quest', to: '2027-01-08T00:00Z', rewards: [], contents: [] }, { id: 'pass', category: 'PASSES', contents: [] },
+    ],
+  };
+  const list = limitedOffers(file, now);
+  assert.deepEqual(list.map((o) => o.id), ['first', 'pack', 'no-end']);
+  assert.deepEqual(list[1].contents, [{ item: 'gem', qty: 120 }]);
+  assert.equal(list[1].price.money, 5);
+});
+
+test('time left is given in the largest whole unit', () => {
+  const left = (to) => Object.values(timeLeft(to, new Date('2027-01-05T00:00Z'))).join(' ');
+  assert.equal(left('2027-01-07T23:59Z'), 'day 2');
+  assert.equal(left('2027-01-05T23:59Z'), 'hour 23');
+  assert.equal(left('2027-01-05T00:30Z'), 'minute 30');
 });
