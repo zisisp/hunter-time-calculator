@@ -96,7 +96,7 @@ for (const c of Object.values(combos)) for (const x of Object.values(c.ammo ?? {
 combos.gunlance.fixed = (d['shelling-coeff'] ?? []).slice(1);
 const db = {
   source: { site: SITE, files: { ...files, en: enFile } },
-  elements: d.elements, types: d.weaponType.map(k => ({ key: k, name: en.parts['weapon-type'][k], styles: combos[k].styles, stylesListed: d['sc-weapons'].includes(k) })),
+  elements: d.elements, types: d.weaponType.map(k => ({ key: k, name: en.parts['weapon-type'][k], styles: combos[k].styles })),
   skills, sets, weapons, armor, driftstones: drift, monsters, uptime, combos, sc: d.sc,
   frames: { recoil: d.recoilSpeeds, reload: d.reloadSpeeds },
 };
@@ -113,8 +113,10 @@ return { db, namesJa };
 
 let quest = null, lost = null;
 try { quest = await readMhnQuest(); } catch (e) { if (!old) throw e; lost = e.message; }
+const styles = JSON.parse(fs.readFileSync(path.join(root, 'data/styles.json'), 'utf8')).styles;
 const db = quest?.db ?? structuredClone(old), namesJa = quest?.namesJa ?? JSON.parse(fs.readFileSync(JA, 'utf8'));
 for (const w of db.weapons) delete w.suspect;
+for (const t of db.types) { t.styles = styles[t.key].names; delete t.stylesListed; t.styles.forEach((s, i) => { namesJa[s] ??= styles[t.key].namesJa[i]; }); }
 const official = Object.fromEntries(await Promise.all(PAGES.map(async p => [p, await officialPage(p, 'en')])));
 const { corrected, notes } = overlay(db, official, new Set(Object.keys(effects)), Object.fromEntries((old?.skills ?? []).filter(s => s.kind).map(s => [s.kind, s.key])));
 db.source = { ...db.source, official: pageUrl('weapons') };
@@ -125,7 +127,7 @@ if ([...db.skills, ...db.monsters].some(x => !namesJa[x.name])) {
 }
 const { weapons, armor, skills, sets, monsters, driftstones: drift, combos } = db, title = k => sets.find(s => s.key === k)?.name ?? k;
 
-const problems = [];
+const problems = db.types.filter(t => combos[t.key].styles.length && combos[t.key].styles.length !== t.styles.length).map(t => `${t.key} does not have the styles in data/styles.json`);
 const need = (n, min, what) => n >= min || problems.push(`only ${n} ${what}`);
 need(weapons.length, 700, 'weapons'); need(drift.length, 7, 'driftstones'); need(skills.length, 120, 'skills'); need(monsters.length, 50, 'monsters');
 Object.keys(armor).forEach(p => need(armor[p].length, 60, p));

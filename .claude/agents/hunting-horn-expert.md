@@ -18,4 +18,4 @@ These notes were written from the database of 2026-12-25 and `tools/combos.mjs`,
 - Blunt Force raises the Echo Attack here, not charged moves. The effects file applies it to all damage with the listed uptime; check that uptime against the echo share of the rotation.
 - No move of this type is marked charged or aerial, so Charge Stock, Charge Master and Skyward Striker do nothing.
 - Focus has uptime 0 although its text names the horn's gauge. Treat its value as unknown, not as zero.
-- The database has no styles for this type.
+- Styles: Fleeting Melody and Shockwave. The styles are on the official help page (`source` in `data/styles.json`), which gives no damage for their moves, so the calculation leaves them out.

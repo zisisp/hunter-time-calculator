@@ -19,10 +19,10 @@ export function buildCombos(motions) {
   const out = {};
   for (const [type, rows] of Object.entries(motions)) {
     if (type === 'bowgun' || type === 'bow') continue;
-    const hits = {}, groups = {}, types = {}, styles = [];
+    const hits = {}, styled = {}, groups = {}, types = {}, styles = [];
     rows.forEach((r, i) => {
       if (!Array.isArray(r)) return;
-      for (const m of r) if (m.name && m.hits && m.name !== 'no-name') hits[m.name] ??= m.hits;
+      for (const m of r) if (m.name && m.hits && m.name !== 'no-name') { hits[m.name] ??= m.hits; if (m.style) styled[m.name] ??= m.hits; }
       const h = rows[i - 1];
       if (h && !Array.isArray(h)) { if (h.group && !groups[h.group]) groups[h.group] = r; if (h.type) types[h.type] ??= r; }
     });
@@ -57,7 +57,7 @@ export function buildCombos(motions) {
           if (m.name === 'any-attack') { if (hits['right-swing']) sum(hits['right-swing'], a); n++; steps.push(m.name); return; }
           if (COUNTER.test(m.name) || /^(lv-1|charge-up-to-2-levels)$/.test(m.note ?? '')) counter = true;
           if (isSp(m) || [].concat(m.cmd ?? []).includes('sp')) sp = true;
-          const h = m.hits ?? (m.name === 'no-name' ? null : hits[m.name]);
+          const h = m.hits ?? (m.name === 'no-name' ? null : (m.style && styled[m.name]) || hits[m.name]);
           if (h) sum(h, a);
           if (m.name !== 'monster-attack' && !/^(phial-|explosion|implant)/.test(m.name)) n += beats(m.cmd, m.name);
           if (m.name !== 'no-name') steps.push(m.name);
@@ -114,7 +114,15 @@ export function buildCombos(motions) {
   if (M['dual-blades']['feral-demon-mode-start']) { const a = zero(); sum(M['dual-blades']['feral-demon-mode-start'], a); out['dual-blades'].sp.push({ style: 1, v: null, steps: ['feral-demon-mode-start'], n: 1, counter: false, ...a, sp: 0 }); }
   { const i = motions['hunting-horn'].findIndex(r => r.type === 'echo-sp'), l = i < 0 ? [] : motions['hunting-horn'][i + 1];
     const mv = Math.min(...(Array.isArray(l) ? l : []).filter(m => m.hits).map(mvOf)); if (Number.isFinite(mv)) for (const c of out['hunting-horn'].sp) c.mv += 4 * mv; }
-  for (const c of out['insect-glaive'].combos) if (c.steps.includes('awakened-kinsect-attack-approach')) { c.counter = true; c.limited = true; }
+  for (const c of out['insect-glaive'].combos) if (c.steps.includes('awakened-kinsect-attack-approach')) { c.style = 2; c.counter = true; c.limited = true; }
+  const seal = M['insect-glaive']?.['tetraseal-slash'];
+  if (seal) {
+    out['insect-glaive'].styles = ['kinsect-slash', 'awakened-kinsect-attack'];
+    const a = zero(); sum(seal, a);
+    for (const c of out['insect-glaive'].combos) if (c.steps.includes('tetraseal-slash')) { for (const k in a) c[k] -= a[k]; c.n--; c.steps = c.steps.filter((s) => s !== 'tetraseal-slash'); }
+    out['insect-glaive'].combos.push(...out['insect-glaive'].combos.filter((c) => !c.style).map((c) => ({ ...c, style: 1 })));
+    chain('insect-glaive', 1, null, ['strong-double-slash', 'strong-rising-slash-combo', 'strong-wide-sweep', 'strong-thrust', 'tetraseal-slash'], 5);
+  }
   drop('hammer', c => c.steps[0] === 'big-bang');
 
   const spin = motions.hammer?.find(r => r.table)?.data;

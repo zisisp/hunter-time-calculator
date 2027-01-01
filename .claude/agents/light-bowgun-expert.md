@@ -19,4 +19,4 @@ These notes were written from the database of 2026-12-25 and `tools/combos.mjs`,
 - Ammo boosts reach one ammo type only. Artillery counts for sticky and wyvern ammo. `ranged` in the effects file, for Critical Range Boost, is not a listed ammo type: say which ones you apply it to.
 - Pierce and wyvern use the first line of a falloff table, the source's own convention. It is a best case, and the rest of the table is not in the database.
 - The special is a counter, so when it can be used depends on the monster.
-- Evading Reload, Final Shot, Spare Shot and Ballistics are not modelled. No styles in the database.
+- Evading Reload, Final Shot, Spare Shot and Ballistics are not modelled. Styles: Stepping Shot and Sliding Reload. The styles are on the official help page (`source` in `data/styles.json`), which gives no damage for their moves, so the calculation leaves them out.
