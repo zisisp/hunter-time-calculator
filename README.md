@@ -30,6 +30,7 @@ Shows how long your hunter needs to regenerate to 30% health, when you can hunt 
 The times, with `V` for max HP and `C` for current HP (1 HP counts as 0):
 
 - **To 30%:** `60 × (0.3 − C/V)` minutes, or "Ready" from 30% on
+- **HP at 30%:** `0.3 × V`, rounded up to a whole HP (36 of 120)
 - **To 100%:** `60 × (1 − C/V)` minutes, or "Full"
 
 ## Development notes
