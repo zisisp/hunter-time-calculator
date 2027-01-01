@@ -411,7 +411,7 @@ function fillChoices() {
   fill('level', range(5, 1).map((l) => new Option(l, l)));
   fill('sc', range(20, 0).map((l) => new Option(t.styleLevel(l), l)));
   fill('armorGrade', range(10, 1).map((g) => new Option(g, g)));
-  fill('counters', [0, 3, 5, 8, 12].map((n) => new Option(n, n)));
+  fill('counters', Object.entries(t.counters).map(([n, often]) => new Option(`${n} · ${often}`, n)));
   CHECKS.forEach((id) => { $(id).checked = choice[id]; });
   drawPicker();
   drawWeapon();
