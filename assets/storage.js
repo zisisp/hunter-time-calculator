@@ -5,6 +5,7 @@ export const CHOICES = {
   itemValues: 'mhn-offer-value:item-values',
   quest: 'mhn-offer-value:quest',
   shop: 'mhn-offer-value:shop',
+  primePass: 'mhn-offer-value:prime-pass',
 };
 
 export function remember(key, text) {
