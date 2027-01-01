@@ -1,7 +1,3 @@
-/* Best build search, off the page's own thread.
- * In:  {id, index, options, effort}, or with `count` for the best builds of one style
- * Out: {id, index, results: [summary per style]} or {id, error}
- */
 import { loadEngine, createFinder } from './build-engine.js';
 import { evaluate, levelsAt } from './build-model.js';
 
@@ -17,9 +13,8 @@ const ready = (async () => {
   db = data;
   return createFinder(data, effects, await loadEngine(wasm));
 })();
-ready.catch(() => {}); // reported with the first question
+ready.catch(() => {});
 
-/* The skills that raise a status weapon's build-up, by the same steps, and those that raise damage while the status lasts. */
 const BUILD_UP = { poison: '毒屬性強化', paralysis: '麻痺屬性強化', sleep: '睡眠攻擊強化', blast: '爆破屬性強化' }, STEPS = [0, 50, 75, 100, 125, 150];
 const EXPLOITS = ['追擊【毒】', '追擊【麻痺】'];
 
@@ -34,7 +29,6 @@ function status(r, damage, armorGrade) {
   return out;
 }
 
-/** Only what the page shows: plain numbers and names. */
 function summary(r, armorGrade) {
   const e = evaluate(db, r.context, r.values, r.rotation, r.stance, r.levels);
   return {

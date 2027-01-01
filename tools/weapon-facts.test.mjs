@@ -1,4 +1,3 @@
-// Run with: node --test tools/weapon-facts.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -30,7 +29,6 @@ test('conditions on a skill are printed', () => {
   const text = facts(db, effects, 'great-sword');
   assert.match(text, /- Reckless: .*rules out perfect evades/);
   assert.match(text, /- Offensive Dodger: .*needs a perfect evade/);
-  // a new kind of condition in effects.json has to be added to the report as well
   const shown = ['k', 'v', 'e', 'ammo', 'need', 'hp', 'play', 'roar', 'ailment', 'perfectEvade', 'noPerfectEvade', 'gaugeFull', 'late', 'note', 'types', 'id', 'uptime', 'uptimeOf', 'preset', 'group'];
   assert.deepEqual([...new Set(Object.values(effects.skills).flat().flatMap(Object.keys))].filter(k => !shown.includes(k)), []);
 });

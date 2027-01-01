@@ -34,4 +34,6 @@ Scrapers break. Design for the repair: small named steps, an error that says whi
 
 `frontend-architect` and `algorithm-engineer` read your files: tell them about a change of shape before you make it. The weapon experts can say whether a combo or an effect in `data/effects.json` makes sense for their weapon.
 
-Code, comments and docs are in English. When you review, lead with what could publish wrong data, with file and line. When a request is unsafe or needlessly complex, say so and offer the simpler design.
+Code and docs are in English. Never write a comment in code, in a fix or an update either: the only one allowed is a bare link to the pull request or action run that solves the problem there. What a comment would say goes in names, the commit message or `docs/CODE_NOTES.md`. `CLAUDE.md` has the full rule.
+
+When you review, lead with what could publish wrong data, with file and line. When a request is unsafe or needlessly complex, say so and offer the simpler design.

@@ -1,4 +1,3 @@
-/* Every text that assets/value.js writes, in both languages. {name} is filled in by the page. */
 export const TEXT = {
   en: {
     localPrices: '{currency} prices are App Store prices, so the web store may differ a little. ≈ is an estimate.',

@@ -1,4 +1,3 @@
-/* Runs the search in engine.wasm for one weapon at a time. Used by the worker and the tests. */
 import { buildContext, packContext, packWeapon, unpack, weaponValues, rotations, stylesOf, levelsAt, playable } from './build-model.js';
 
 export async function loadEngine(bytes) {
@@ -7,9 +6,7 @@ export async function loadEngine(bytes) {
   const write = (data) => { const at = input(data.length); new Float64Array(memory.buffer, at, data.length).set(data); return at; };
   return {
     context(data) { write(data); context(); },
-    /** Damage of one set: a weapon from packWeapon, then stance, values, rotation, number of skills, and skill and level of each. For the tests. */
     score(data) { write(data); return score(); },
-    /** The best sets that differ in armor: one Float64Array each, laid out like the answer of `best` without the last two numbers. */
     list(data, count) {
       const at = write(data), n = list(count), all = new Float64Array(memory.buffer, at, n).slice(), out = [];
       for (let i = 0; i < n; i += 10 + all[i + 9]) out.push(all.subarray(i, i + 10 + all[i + 9]));
@@ -19,7 +16,6 @@ export async function loadEngine(bytes) {
   };
 }
 
-/** @param options the choices on the page, see DEFAULTS in build.js */
 export function createFinder(db, effects, engine) {
   let current = null, key = '';
   const idOf = new Map(db.skills.map((s, i) => [s.key, i])), ids = (keys) => new Set(keys.map((k) => idOf.get(k)));
@@ -35,18 +31,9 @@ export function createFinder(db, effects, engine) {
   };
   return {
     contextFor,
-    /**
-     * The best set found for each requested style: [{style, damage, stance, values, rotation, pieces, levels, ...}].
-     * effort 0 is for ranking: fast, and quicker still when weapons of one type and element follow each other,
-     * because each starts from the sets of those before it. effort 1 is for one weapon; its answer does not
-     * depend on what was asked before.
-     * gap: 0 = proven best, a fraction = proven to be within that, null = not proven. The search proves nothing,
-     * so it is always null; `hits` of `runs` independent runs ended at this damage, which is evidence only.
-     */
     find(index, o, effort) {
       return solve(index, o, (packed) => { const r = engine.best(packed, effort); return r ? [r] : []; }).map(({ raw, ...r }) => ({ ...r, gap: null, hits: raw[10 + raw[9]], runs: raw[11 + raw[9]] }));
     },
-    /** The best sets for one style (o.style) that differ in armor, best first: at most `count`, in the form of `find`. */
     builds(index, o, count) {
       return solve(index, o, (packed) => engine.list(packed, count)).map(({ raw, ...r }) => r);
     },

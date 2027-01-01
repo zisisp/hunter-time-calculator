@@ -18,7 +18,6 @@ const item = (n, over = {}) => ({
   ...over,
 });
 
-/** A store page with ten plain packs, the given extra items, and one prize wheel reward. */
 function page(extra = [], count = 10) {
   const items = [...Array.from({ length: count }, (_, i) => item(i)), ...extra];
   const names = Object.fromEntries(items.map((i) => [`title.${i.skuId}`, `Pack ${i.skuId}`]));

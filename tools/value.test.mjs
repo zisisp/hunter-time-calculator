@@ -1,4 +1,3 @@
-// Run with: node --test tools/value.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -13,7 +12,6 @@ const offersFile = await readJson('../data/offers.json');
 const pricesFile = await readJson('../data/shop-prices.json');
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 
-// Made-up numbers, not game prices.
 const prices = {
   tiers: [{ USD: 1, EUR: 1.2, JPY: 140 }, { USD: 10, EUR: 12, JPY: 1400 }, { USD: 30, EUR: 36 }],
   appPacks: [{ gems: 100, USD: 1, first: true, web: 'web.pack' }, { gems: 3000, USD: 30 }],
@@ -122,7 +120,6 @@ test('both languages have the same texts with the same blanks', () => {
   for (const key of Object.keys(TEXT.en)) assert.deepEqual(blanks(TEXT.ja[key]), blanks(TEXT.en[key]), key);
 });
 
-// The two files below change on their own: offers come and go every week, so nothing here may name a certain offer.
 test('data/offers.json: every offer refers to a known item and every number has a source and a date', () => {
   const ids = new Set(offersFile.items.map((i) => i.id));
   for (const offer of offersFile.offers) for (const { item } of offer.contents) assert.ok(ids.has(item), `${offer.id}: unknown item ${item}`);

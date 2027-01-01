@@ -45,7 +45,7 @@ Propose an item once. Bring it up again only when something about it has changed
 
 ## Zed decides
 
-- **Go ahead:** write Zed's choice and the way to solve it in the private issue, label it `approved`, then do the work in a pull request that says `Closes zisisp/mhn-helper-board#<n>`. Do not describe private entries in the public pull request beyond what the change itself shows.
+- **Go ahead:** write Zed's choice and the way to solve it in the private issue, label it `approved`, then do the work in a pull request that says `Closes zisisp/mhn-helper-board#<n>`. The code has no comments (`CLAUDE.md`). Do not describe private entries in the public pull request beyond what the change itself shows.
 - **Leave it:** label it `declined`, with Zed's reason if there is one, and close it.
 - **No answer:** it stays `proposed`. Silence is not a yes.
 

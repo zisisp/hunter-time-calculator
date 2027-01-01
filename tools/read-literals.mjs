@@ -1,5 +1,3 @@
-// Reads a JavaScript module as TEXT and returns the plain data it exports.
-// Nothing from the downloaded file is ever executed: only literals are evaluated from its syntax tree.
 import { parse } from 'acorn';
 
 export function readLiterals(source, { all = false } = {}) {
@@ -36,10 +34,10 @@ export function readLiterals(source, { all = false } = {}) {
   const out = {};
   for (const s of ast.body) {
     if (s.type === 'VariableDeclaration') {
-      for (const d of s.declarations) { try { vars.set(d.id.name, value(d.init)); } catch { /* not plain data */ } }
+      for (const d of s.declarations) { try { vars.set(d.id.name, value(d.init)); } catch {} }
     } else if (s.type === 'ExportNamedDeclaration') {
       for (const x of s.specifiers) if (vars.has(x.local.name)) out[x.exported.name ?? x.exported.value] = vars.get(x.local.name);
     }
   }
-  return all ? [...vars.values()] : out; // all: every plain value at the top level, for tables that are not exported
+  return all ? [...vars.values()] : out;
 }

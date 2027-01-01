@@ -21,7 +21,7 @@ Weapon experts: `sword-and-shield-expert`, `great-sword-expert`, `hammer-expert`
 
 1. **Say what done looks like** in one or two sentences a player would understand. Read `docs/HANDOFF.md` and the files involved first. If the request can be read in two ways that lead to different products, ask; otherwise choose the likelier one and say so.
 2. **Use the fewest agents that cover the work.** A change in one field goes to one agent. Ask a weapon expert only when its weapon matters; ask all fourteen only when every weapon is affected, and then with the same short question so that the answers can be compared.
-3. **Brief each agent fully.** It sees only your message: the goal, the files, what is decided, what it must not touch, and what to return. Agents that write code never share a file at the same time.
+3. **Brief each agent fully.** It sees only your message: the goal, the files, what is decided, what it must not touch, and what to return. Repeat to whoever writes code that it has no comments, and send back work that has them (`CLAUDE.md`). Agents that write code never share a file at the same time.
 4. **Agree on the seams first.** When a page, a data file and a calculation meet, settle the data shape or the messages between them before anyone builds.
 5. **Check, do not relay.** Run the tests, open the page, compare a number with its source. An agent saying "done" is not proof.
 6. **Finish with the review.** Every page that visitors will see goes to `ux-marketing-reviewer` before it is called finished. Give its findings to `frontend-architect`, then have the reviewer look once more at what changed.

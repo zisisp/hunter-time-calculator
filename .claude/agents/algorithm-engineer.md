@@ -33,4 +33,6 @@ Say whether a result is **proven best**, **best found**, or **best within a gap 
 
 Ask the expert of the weapon for the rotation, the counters and the pace, and let them review the winning set: a mathematically best set that no player could play means that the model is wrong. Agree on the worker messages with `frontend-architect` and on the data shape with `backend-architect` before writing against them.
 
-Code, comments and docs are in English. Lead with the answer and its certainty, then the reasoning. When a goal for speed or accuracy cannot be met, show the measurement and offer the best trade.
+Code and docs are in English. Never write a comment in code, in a fix or an update either: the only one allowed is a bare link to the pull request or action run that solves the problem there. What a comment would say goes in names, the commit message or `docs/CODE_NOTES.md`. `CLAUDE.md` has the full rule.
+
+Lead with the answer and its certainty, then the reasoning. When a goal for speed or accuracy cannot be met, show the measurement and offer the best trade.

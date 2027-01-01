@@ -1,25 +1,12 @@
-/* Best build: turns the database into numbers.
- *
- * Everything here is plain JavaScript with no page access. It is used by the
- * worker, by build.html and by tools/build.test.mjs. The search itself is in
- * engine/src/lib.rs; `evaluate` below is a separate, readable version of the
- * same damage formula, used to show results and to test the engine.
- */
-
 export const PARTS = ['helm', 'mail', 'gloves', 'belt', 'greaves'];
 export const FIGHT_SECONDS = 75;
-export const GAUGE = 230; // points in a full Special Gauge
+export const GAUGE = 230;
 const DAMAGE_ELEMENTS = ['fire', 'water', 'thunder', 'ice', 'dragon'];
 
-/* mhn.quest has no animation times for melee weapons, so these are estimates.
- * About 3600 motion values in 75 s with two specials fits the site's own uptimes. */
 export const PACE = { mvPerSecond: 44.3, specialSeconds: 5, counters: 5, gunFiring: 0.85, redBladeSeconds: 9.5, redBladeRate: 36 };
-/* gunFiring: share of the hunt a bowgun fires or reloads; the rest goes on moving and aiming.
- * redBlade*: Spirit Reckoning needs the red spirit gauge first, built up with the plain combo. */
-const ATTACKS = 10, POWER = 36; // estimates: attacks of the monster that could be guarded in a hunt, and their strength if no monster is chosen
-const LASTS = 20; // seconds Elemental Release lasts after each special
+const ATTACKS = 10, POWER = 36;
+const LASTS = 20;
 
-/* Sums the engine keeps for a set. The order is shared with engine/src/lib.rs. */
 export const SUMS = ['atkBase', 'atk', 'atkAll', 'ele', 'elePct', 'dmg', 'dmgAir', 'dmgChg', 'dmgArt', 'dmgSp', 'elePctChg',
   'aff', 'affWeak', 'affLate', 'fill', 'fillLate', 'speed', 'critDmg', 'critEle', 'lateUp', 'hp', 'eleHp', 'eleAtk', 'atkPerAff',
   'ferocity', 'recoil', 'reload', 'noSpFill', 'resuscitate', 'coalescence', 'bubble', 'hellfire', 'bleeding', 'blood', 'spMv',
@@ -27,32 +14,20 @@ export const SUMS = ['atkBase', 'atk', 'atkAll', 'ele', 'elePct', 'dmg', 'dmgAir
 const SUM = Object.fromEntries(SUMS.map((k, i) => [k, i]));
 const STATUS = { 泡: 'bubble', 鬼: 'hellfire', 堅: 'bleeding', 劫: 'blood' };
 
-/* How the hunter stands in the fight. A stance decides which skills can be active together. */
 export const HEALTH = ['full', 'hit', 'low'];
 const PLAY = ['evade', 'reckless', 'stand'];
 export const STANCES = PLAY.flatMap((play) => HEALTH.map((hp) => ({ hp, play })));
 
-/* ------------------------------------------------------------------ */
-/* Skills                                                              */
-/* ------------------------------------------------------------------ */
-
 const listed = (db, key, type, monster) => { const u = db.uptime[key]; return u && ((monster?.elder && (u.elder?.[type] ?? u.elder?.weight)) ?? u[type] ?? u.weight); };
 
-/** Share of the hunt a skill is active, in %: the site's value, unless effects.json knows better. null if nobody lists one. */
 export function presetUptime(db, effects, key, type, monster) {
   const e = (effects.skills[key] ?? []).find((x) => x.uptime?.[type] !== undefined || x.uptimeOf || x.preset !== undefined);
   return (e?.uptime?.[type] !== undefined ? e.uptime[type] * 100 : listed(db, e?.uptimeOf ?? key, type, monster) ?? e?.preset) ?? null;
 }
-/** The same as a factor. What the hunter set on the page goes first. */
 const uptimeOf = (db, effects, key, ctx) => (ctx.uptime?.[key] ?? presetUptime(db, effects, key, ctx.type, ctx.monster) ?? 100) / 100;
 
-/* Moves and blights decide how much these count, so there is no percentage to set for them. */
 const BY_MOVES = new Set(['dmgAir', 'dmgChg', 'elePctChg', 'dmgArt', 'dmgSp', 'dmgAmmo', 'status', 'recoil', 'reload', 'noSpFill', 'spMv', 'spFill', 'hp']);
 
-/**
- * The skills that are active only part of the hunt for a weapon: [{key, preset, never}].
- * `never` says why a skill does nothing here: 'roar', 'health', or the status the monster is immune to.
- */
 export function partTimeSkills(db, effects, weapon, monster, health, ailments = []) {
   const out = [];
   for (const [key, all] of Object.entries(effects.skills)) {
@@ -69,7 +44,6 @@ export function partTimeSkills(db, effects, weapon, monster, health, ailments = 
 
 export const SITUATIONAL = ['火場怪力', '無傷', '怨恨', '死裡逃生', '轉禍為福', '奇襲', '勇猛', '屹立不倒'];
 
-/** What each level of a skill adds to the sums, or null if it does nothing here. */
 function skillEntries(db, effects, key, ctx, stance) {
   if (ctx.ignore?.has(key)) return null;
   const rows = [];
@@ -81,7 +55,7 @@ function skillEntries(db, effects, key, ctx, stance) {
     if (e.ailment && ctx.monster?.immune?.includes(e.ailment)) continue;
     if (e.ailment && e.ailment !== ctx.ailment && !ctx.ailments.includes(e.ailment)) continue;
     if (e.hp && !e.hp.includes(stance.hp)) continue;
-    if (e.k === 'eleHp' && stance.hp !== 'full') continue; // counts the health that is left
+    if (e.k === 'eleHp' && stance.hp !== 'full') continue;
     if (e.play === 'stand' && stance.play !== 'stand') continue;
     if (e.play === 'evade' && stance.play === 'stand') continue;
     if (e.perfectEvade && stance.play !== 'evade') continue;
@@ -100,21 +74,18 @@ function skillEntries(db, effects, key, ctx, stance) {
       case 'spFill': add(e.late ? 'fillLate' : 'fill'); break;
       case 'status': add(STATUS[e.id]); break;
       case 'statusDmg': add(key === '死裡逃生' ? 'resuscitate' : 'coalescence'); break;
-      // moves of the rotation or states of the formula: the share comes from the fight itself
       default: if (e.k in SUM) add(e.k);
     }
   }
   return rows.length && rows.some(([, v]) => v.some((x) => x)) ? rows : null;
 }
 
-/** Skill keys of effects.json that this page leaves out although they mention damage. */
 export function skillsLeftOut(db, effects) {
   return db.skills.filter((s) => !effects.skills[s.key]
     && /damage|attack power|affinity|element value/i.test(s.desc.join(' '))
     && !/^(Decreases|Reduces) damage|chance of reducing damage|damage received|Reflection/i.test(s.desc[0] ?? '')).map((s) => s.name);
 }
 
-/** Skill levels a piece or weapon gives at a grade. */
 export function levelsAt(skills, grade, sc = 0) {
   const out = [];
   for (const k of skills) {
@@ -126,23 +97,14 @@ export function levelsAt(skills, grade, sc = 0) {
   return out;
 }
 
-/* ------------------------------------------------------------------ */
-/* What one weapon type and element can wear                           */
-/* ------------------------------------------------------------------ */
-
-/**
- * @param ctx {type, ele, ailment, monster, group, ailments[], armorGrade, events, exclude:Set("part:set"), uptime:{skill key: % set by the hunter}, skillsOut:Set(skill id) that must not be on the set, want:Map(skill id -> level) it must have, hp, keepAll: keep pieces that others beat, for the tests}
- */
 export function buildContext(db, effects, ctx) {
   const guards = (ctx.uptime?.['屹立不倒'] ?? listed(db, '屹立不倒', ctx.type)) > 0;
   const reckless = db.skills.findIndex((s) => s.key === '果敢');
   const stances = STANCES.filter((s) => (ctx.hp === 'any' || s.hp === ctx.hp) && (s.play !== 'stand' || guards));
   const tables = db.skills.map((s) => stances.map((st) => skillEntries(db, effects, s.key, ctx, st)));
-  const used = db.skills.map((s, i) => i).filter((i) => tables[i].some(Boolean) || ctx.want?.has(i) || i === reckless); // Reckless rules out perfect evades even if its damage is set to 0%
+  const used = db.skills.map((s, i) => i).filter((i) => tables[i].some(Boolean) || ctx.want?.has(i) || i === reckless);
   const local = new Map(used.map((id, i) => [id, i]));
   const need = used.map((id) => { const n = effects.skills[db.skills[id].key]?.find((e) => e.need)?.need; return n ? local.get(db.skills.findIndex((s) => s.key === n)) ?? -2 : -1; });
-  // More of these is not always better, so they never count towards one piece beating another: affinity
-  // works against Critical Ferocity, and a special can be slower than the combo it replaces.
   const twoSided = new Set(['aff', 'affWeak', 'affLate', 'lateUp', 'fill', 'fillLate', 'noSpFill'].map((k) => SUM[k]));
   const mixed = new Set(used.filter((id) => id === reckless || tables[id].some((rows) => rows?.some(([sum, v]) => twoSided.has(sum) || v.some((x, l) => x < (v[l - 1] ?? 0))))));
 
@@ -167,8 +129,6 @@ export function buildContext(db, effects, ctx) {
     return ctx.keepAll ? all : all.filter((b, i) => !all.some((a, j) => i !== j && beats(a, b) && (!beats(b, a) || j < i)));
   });
   const share = (key) => uptimeOf(db, effects, key, ctx);
-  // shares of the hunt that the formula itself needs. Elemental Release's value assumes about two specials;
-  // with fewer it is active for less of the hunt, unless the hunter says how much it is
   const shares = {
     weakSpot: share('弱點特效'), late: share('力量解放'), perSpecial: ctx.uptime?.['屬性攻擊強化【SP】'] === undefined ? LASTS / FIGHT_SECONDS / share('屬性攻擊強化【SP】') : 1e6,
     blights: ['死裡逃生', '轉禍為福'].map((key) => (ctx.uptime?.[key] === undefined ? blightUptimes(db, key) : Array.from({ length: 16 }, (_, m) => (m ? ctx.uptime[key] / 100 : 0)))),
@@ -176,18 +136,12 @@ export function buildContext(db, effects, ctx) {
   return { ctx, shares, stances, used, local, need, tables, parts, stones, reckless, elemental: DAMAGE_ELEMENTS.includes(ctx.ele) };
 }
 
-/* Uptime of Resuscitate and Coalescence for every combination of the four blights. */
 function blightUptimes(db, key) {
   const u = db.uptime[key], ids = Object.keys(STATUS);
   const own = Array.from({ length: 16 }, (_, m) => (u[ids.filter((_, i) => m >> i & 1).join('')]
     ?? u[['泡', '鬼', '劫', '堅'].filter((c) => m >> ids.indexOf(c) & 1).join('')] ?? null));
-  // the site lists no value for some combinations; the best part of them is a safe floor
   return own.map((v, m) => (m === 0 ? 0 : (v ?? Math.max(...own.map((x, k) => (k && (k & m) === k ? x ?? 0 : 0)))) / 100));
 }
-
-/* ------------------------------------------------------------------ */
-/* The fight                                                           */
-/* ------------------------------------------------------------------ */
 
 const RECOIL_STEPS = [4, 4, 4, 4, 3, 3, 3, 2, 2, 1, 0, 0, 0, 0];
 const STEP_START = [10, 9, 7, 4, 0];
@@ -198,15 +152,10 @@ export function gunStep(step, level, what, type, ammo) {
   return RECOIL_STEPS[STEP_START[step] + level];
 }
 
-/* The hammer's Water Strike lists every spin as a beat of its own; about four fit in one. */
 const beatsOf = (c) => { const spins = Number(/^spin ×(\d+)$/.exec(c.steps.find((s) => /^spin ×/.test(s)) ?? '')?.[1] ?? 0); return c.n - spins + spins / 4; };
 const EVADES = /^(evade|back-?step|quickstep|perfect-evade)/;
 const shares = (c, ammo) => [c.air, c.chg, c.art, ammo === 'normal' ? c.mv : 0, ammo === 'slicing' ? c.mv : 0, ['normal', 'pierce', 'spread'].includes(ammo) ? c.mv : 0];
 
-/**
- * The ways to fight with a weapon in one style: a combo to repeat, an optional counter, and the special.
- * `moves` names them for the page. Rates are per second.
- */
 export function rotations(db, weapon, style, options = {}) {
   const pace = { ...PACE, ...options }, m = db.combos[weapon.type];
   const fits = (c) => c.v == null || c.v === weapon.v;
@@ -226,14 +175,13 @@ export function rotations(db, weapon, style, options = {}) {
   const best = Math.max(...m.combos.filter((c) => !c.style && !c.counter).map((c) => c.mv / beatsOf(c)));
   const inStyle = (n) => m.combos.filter((c) => (weapon.arrow ? weapon.arrow.includes(c.v) : c.style === n && fits(c)));
   const list = inStyle(style);
-  if (!list.some((c) => !c.counter)) list.push(...inStyle(0).filter((c) => !c.counter)); // the style only adds a counter
+  if (!list.some((c) => !c.counter)) list.push(...inStyle(0).filter((c) => !c.counter));
   const timed = list.map((c) => {
     let rate = pace.mvPerSecond * Math.sqrt(c.mv / beatsOf(c) / best);
     if (weapon.type === 'long-sword' && style === 2 && !c.counter) rate += (pace.redBladeRate - rate) * pace.redBladeSeconds / FIGHT_SECONDS;
     const t = c.mv / rate;
     return { c, rate, t, gauge: c.sp / t, cat: shares(c, weapon.type === 'bow' ? 'bow' : null).map((x) => x / t), name: c.names.join(' → '), evades: c.steps.some((s) => EVADES.test(s)), perfect: c.steps.some((s) => /^(perfect-evade|quickstep-evade)/.test(s)) };
   });
-  // a move that is slower in every respect than another is never worth using
   const keep = (l) => l.filter((a, i) => !l.some((b, j) => i !== j && (!b.evades || a.evades) && (!b.perfect || a.perfect) && b.rate >= a.rate && b.gauge >= a.gauge && b.cat.every((x, k) => x >= a.cat[k])
     && (b.rate > a.rate || b.gauge > a.gauge || b.cat.some((x, k) => x > a.cat[k]) || j < i)));
   const mains = keep(timed.filter((x) => !x.c.counter));
@@ -250,14 +198,8 @@ export function rotations(db, weapon, style, options = {}) {
   return out;
 }
 
-/** Whether the rotation can be played in the stance. */
 export const playable = (rot, stance) => !(stance.play === 'stand' && rot.evades) && !(stance.play !== 'evade' && rot.perfect);
 
-/* ------------------------------------------------------------------ */
-/* The weapon                                                          */
-/* ------------------------------------------------------------------ */
-
-/** Attack, element and affinity for every choice of Style Customization bonuses up to a level. */
 export function weaponValues(db, weapon, grade, level, sc, fixed = []) {
   const i = (grade - 1) * 5 + level - 1;
   const base = { atk: weapon.atk[i], ele: weapon.eleVal?.[i] ?? 0, crit: weapon.aff?.[i] ?? 0, choices: [] };
@@ -275,17 +217,8 @@ export function weaponValues(db, weapon, grade, level, sc, fixed = []) {
   return list.filter((v) => { const k = `${v.atk}|${v.ele}|${v.crit}`; return !seen.has(k) && seen.add(k); });
 }
 
-/** Styles the weapon can use: 0 is no style. Weapons without Style Customization have none. */
 export const stylesOf = (db, weapon, sc) => [0, ...(weapon.sc && sc >= 5 && db.sc[weapon.sc]?.[5] ? db.combos[weapon.type].styles.map((_, i) => i + 1) : [])];
 
-/* ------------------------------------------------------------------ */
-/* The damage of one set, written out                                  */
-/* ------------------------------------------------------------------ */
-
-/**
- * Damage of a set in one fight.
- * @param levels Map of skill id (in db.skills) to level
- */
 export function evaluate(db, context, values, rot, stance, levels) {
   const t = context.stances.indexOf(stance), S = Object.fromEntries(SUMS.map((k) => [k, 0]));
   const lv = (id) => Math.min(levels.get(id) ?? 0, db.skills[id].max);
@@ -298,7 +231,6 @@ export function evaluate(db, context, values, rot, stance, levels) {
   const weak = !context.elemental ? 0 : context.ctx.monster ? (context.ctx.monster.weak[context.ctx.ele] ?? 0) / 100 : 1;
   const noFill = S.noSpFill > 0, late = Math.min(1, context.shares.late + S.lateUp);
 
-  // the fight: how many motion values land, and of what kind
   const gun = rot.gun[Math.min(3, S.recoil) * 4 + Math.min(3, S.reload)], fill = 1 + S.fill + S.fillLate * late;
   const c = rot.counter ?? { count: 0, seconds: 0, mv: 0, sp: 0, cat: Array(6).fill(0) };
   const free = FIGHT_SECONDS - c.count * c.seconds, spSeconds = context.ctx.specialSeconds ?? PACE.specialSeconds;
@@ -309,13 +241,11 @@ export function evaluate(db, context, values, rot, stance, levels) {
   const mv = c.count * c.mv + seconds * rot.main.rate + spMv;
   const chg = c.count * c.cat[1] + seconds * rot.main.cat[1] + specials * rot.special.cat[1];
 
-  // attack and element
   const attack = (values.atk * (1 + S.atkBase) + S.atk + S.atkPerAff * Math.max(0, values.crit)) * (1 + S.atkAll);
   const pct = 1 + S.elePct + S.elePctSp * Math.min(1, specials * context.shares.perSpecial) + S.elePctChg * chg / mv;
   const base = context.elemental ? values.ele : 0;
   const element = base ? (base * pct + S.ele + S.eleHp * (100 + S.hp) + S.eleAtk * values.atk) * weak : 0;
 
-  // critical hits, averaged over the skills that are only sometimes active
   const onWeak = context.shares.weakSpot;
   let plus = 0, minus = 0, fierce = 0, critEle = 0, affinity = 0;
   for (const w of [0, 1]) for (const l of [0, 1]) {
@@ -327,7 +257,6 @@ export function evaluate(db, context, values, rot, stance, levels) {
     else minus += p * r * 0.25;
   }
 
-  // damage bonuses add up; those for one kind of move count for that share of the fight
   const mask = (S.bubble > 0) | (S.hellfire > 0) << 1 | (S.bleeding > 0) << 2 | (S.blood > 0) << 3, [re, co] = context.shares.blights;
   const bonus = S.dmg + S.dmgFull * (noFill ? 0.5 : 1) + S.resuscitate * re[mask] + S.coalescence * co[mask];
   const kinds = [S.dmgAir, S.dmgChg, S.dmgArt, S.dmgNormal, S.dmgSlicing, S.dmgRanged];
@@ -338,17 +267,12 @@ export function evaluate(db, context, values, rot, stance, levels) {
     special: land(spMv, rot.special.cat, specials) + S.dmgSp * spMv,
   };
   const landed = moves.combo + moves.counter + moves.special, scale = landed * (1 + S.speed) / 100, both = (attack + element) * scale;
-  // where the damage comes from; the parts add up to the whole, and so do the moves
   const parts = { attack: attack * scale, element: element * scale, critical: both * plus + base * weak * pct * critEle * scale, negative: both * minus, ferocity: both * fierce, reflection: attack * S.guardMv / 100 };
   const damage = Object.values(parts).reduce((a, b) => a + b, 0);
   for (const k of Object.keys(moves)) moves[k] *= (damage - parts.reflection) / landed;
   moves.reflection = parts.reflection;
   return { damage, parts, moves, attack, element, affinity, specials, mv, noFill };
 }
-
-/* ------------------------------------------------------------------ */
-/* Packing for the engine                                              */
-/* ------------------------------------------------------------------ */
 
 export function packContext(db, context) {
   const { used, stances, tables, need, parts, stones, ctx } = context, out = [];
@@ -383,7 +307,6 @@ export function packWeapon(context, levels, values, rots) {
   return Float64Array.from(out);
 }
 
-/** Reads the engine's answer back into database terms. */
 export function unpack(db, context, values, rots, r, weaponLevels) {
   const pieces = PARTS.map((part, i) => { const p = context.parts[i][r[4 + i]]; return p && { part, piece: db.armor[part][p.index], slots: p.slots, skills: p.skills, stones: [] }; });
   const fill = Array.from(r.slice(10, 10 + r[9]), (i) => context.used[i]).sort((a, b) => a - b);

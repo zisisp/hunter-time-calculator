@@ -1,23 +1,13 @@
-/* Language, currency and colors for every page, chosen once at the top and remembered in this browser.
- *
- * A page needs <div id="siteSettings"></div> in its header and
- *   <script type="module" src="assets/site.js"></script>
- * Text: put the Japanese beside the English, <p data-ja="日本語">English</p>. For an aria-label use data-ja-label.
- * Everything else: listen for "site-settings" on document. event.detail is {lang, currency}; <html lang> is set too.
- */
-
 export const LANGUAGES = { en: 'English', ja: '日本語' };
-export const THEMES = { snow: ['Snow', 'スノー', 'sun'], volcano: ['Volcano', 'ボルケーノ', 'moon'] };   // [name, in Japanese, icon]
+export const THEMES = { snow: ['Snow', 'スノー', 'sun'], volcano: ['Volcano', 'ボルケーノ', 'moon'] };
 export const CURRENCIES = { USD: 'USD $', EUR: 'EUR €', JPY: 'JPY ¥' };
 
-/** A first guess for a new visitor. The timezone tells more about someone's money than the language does. */
 export function guessSettings(language = 'en', timeZone = '') {
   const lang = /^ja\b/i.test(language) ? 'ja' : 'en';
   const euro = /^Europe\//.test(timeZone) && !/London|Belfast|Jersey|Guernsey|Isle_of_Man/.test(timeZone);
   return { lang, currency: timeZone === 'Asia/Tokyo' || lang === 'ja' ? 'JPY' : euro ? 'EUR' : 'USD' };
 }
 
-/** Saved choices win over the guess, as long as they are choices the site still has. */
 export function mergeSettings(guess, saved) {
   return {
     lang: Object.hasOwn(LANGUAGES, saved?.lang ?? '') ? saved.lang : guess.lang,
@@ -38,7 +28,7 @@ export function versionText({ version, updated }) {
 }
 
 const KEY = 'mhn-helper:settings';
-export const settings = { lang: 'en', currency: 'USD' };   // and theme, once the visitor has chosen one; until then it is Snow
+export const settings = { lang: 'en', currency: 'USD' };
 
 function readSaved() {
   try {
@@ -49,7 +39,7 @@ function readSaved() {
 }
 
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* the choice lasts until the page closes */ }
+  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {}
 }
 
 function translatePage() {
@@ -72,7 +62,6 @@ function apply() {
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-/** An icon from assets/icons/icons.svg, hidden from screen readers because text beside it says the same. */
 export function icon(name, className = 'icon') {
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('class', className);
@@ -94,7 +83,6 @@ const bilingual = (tag, text, ja, props = {}) => {
   return made;
 };
 
-/** Radio buttons drawn as one bar. options: {value: text} */
 function segments(name, legend, legendJa, options) {
   const bar = node('div', { className: 'segments' }, ...Object.entries(options).map(([value, text]) => {
     const input = node('input', { type: 'radio', name: `site-${name}`, value, checked: value === settings[name] });
@@ -108,7 +96,6 @@ function segments(name, legend, legendJa, options) {
   return node('fieldset', {}, bilingual('legend', legend, legendJa), bar);
 }
 
-/** Buttons with data-sheet="id" open that <dialog>. A tap outside it, the close button and Esc close it. */
 function wireSheets() {
   document.addEventListener('click', (event) => {
     const { target } = event;
@@ -124,12 +111,10 @@ function wireSheets() {
 
 const themeNow = () => document.documentElement.dataset.theme;
 
-/** Colors the phone's own status bar like the page. */
 function colorBrowser() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue(themeNow() === 'snow' ? '--parchment' : '--ground').trim());
 }
 
-/** Fades every color at once where the browser can. */
 function setTheme(theme) {
   const root = document.documentElement;
   const change = () => { root.dataset.theme = theme; colorBrowser(); };

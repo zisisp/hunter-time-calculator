@@ -1,5 +1,3 @@
-// Prints the web store's visible text, to compare a few prices with data/offers.json by eye.
-// Needs Playwright, which cloud sessions have: node .claude/skills/update-offers/store-text.cjs [word to look for]
 const { chromium } = require('playwright');
 
 const STORE_URL = 'https://store.monsterhunternow.com/';
