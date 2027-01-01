@@ -165,15 +165,18 @@ export function rotations(db, weapon, style, options = {}) {
   const spShells = shellsOf(special, weapon.type), spRest = thrustsOf(special, spShells);
   const sp = { mv: spRest.mv, cat: shares(spRest), shells: spShells[0], name: special.names.join(', ') };
   if (weapon.ammo) {
-    return weapon.ammo.map((a) => {
+    const magazines = weapon.ammo.map((a) => {
       const shot = m.ammo[m.ammo[a.cat] ? a.cat : 'status'];
       const cat = ['sleep', 'poison', 'paralysis'].includes(a.cat) ? 'status' : a.cat;
       const mag = { mv: shot.mv * a.n, sp: shot.sp * a.n, air: 0, chg: 0, art: shot.art * a.n };
       const seconds = (rec, rel) => (db.frames.reload[gunStep(a.rel, rel, 'reload', weapon.type, a)] + a.n * db.frames.recoil[gunStep(a.rec, rec, 'recoil', weapon.type, a)]) / 60 / pace.gunFiring;
-      const t = seconds(0, 0), gun = [];
-      for (let rec = 0; rec < 4; rec++) for (let rel = 0; rel < 4; rel++) gun.push(t / seconds(rec, rel));
-      return { main: { rate: mag.mv / t, gauge: mag.sp / t, cat: shares(mag, cat).map((x) => x / t), shells: [0, 0, 0], name: a.name }, counter: null, special: sp, gun, evades: false, perfect: false };
+      return { mv: mag.mv, sp: mag.sp, cat: shares(mag, cat), seconds };
     });
+    const sum = (of) => magazines.reduce((total, x) => total + of(x), 0);
+    const cycle = (rec, rel) => sum((x) => x.seconds(rec, rel)), t = cycle(0, 0), gun = [];
+    for (let rec = 0; rec < 4; rec++) for (let rel = 0; rel < 4; rel++) gun.push(t / cycle(rec, rel));
+    const main = { rate: sum((x) => x.mv) / t, gauge: sum((x) => x.sp) / t, cat: magazines[0].cat.map((_, i) => sum((x) => x.cat[i]) / t), shells: [0, 0, 0], name: [...new Set(weapon.ammo.map((a) => a.name))].join(' → ') };
+    return [{ main, counter: null, special: sp, gun, evades: false, perfect: false }];
   }
   const best = Math.max(...m.combos.filter((c) => !c.style && !c.counter).map((c) => c.mv / beatsOf(c)));
   const inStyle = (n) => m.combos.filter((c) => (weapon.arrow ? weapon.arrow.includes(c.v) : c.style === n && fits(c)));

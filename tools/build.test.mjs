@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  PARTS, SITUATIONAL, buildContext, evaluate, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, stylesOf, unpack, weaponValues,
+  PACE, PARTS, SITUATIONAL, buildContext, evaluate, gunStep, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, stylesOf, unpack, weaponValues,
 } from '../assets/build-model.js';
 import { narrow } from '../assets/combobox.js';
 import { loadEngine, createFinder } from '../assets/build-engine.js';
@@ -313,4 +313,15 @@ test('without driftstones no piece has one, and situational skills are not count
   for (const key of SITUATIONAL) assert.ok(db.skills.some((s) => s.key === key) && effects.skills[key], key);
   for (const r of finder.find(index, { ...base, ignore: SITUATIONAL }, 1)) assert.ok(![...r.levels.keys()].some((s) => r.context.local.has(s) && ignored.has(db.skills[s].key)));
   assert.ok(best({ ignore: SITUATIONAL }) <= best({}));
+});
+
+test('a bowgun fires every ammo type in turn, because a reload loads the next one', () => {
+  const gun = db.weapons.find((w) => w.type === 'light-gun' && w.set === 'baze'), all = rotations(db, gun, 0);
+  assert.equal(all.length, 1);
+  const shots = db.combos['light-gun'].ammo, { recoil, reload } = db.frames;
+  const mv = gun.ammo.reduce((sum, a) => sum + a.n * shots[a.cat].mv, 0);
+  const at = (rec, rel) => gun.ammo.reduce((sum, a) => sum + reload[gunStep(a.rel, rel, 'reload', gun.type, a)] + a.n * recoil[gunStep(a.rec, rec, 'recoil', gun.type, a)], 0) / 60 / PACE.gunFiring;
+  near(all[0].main.rate, mv / at(0, 0), 'motion values per second');
+  near(all[0].gun[3 * 4 + 3], at(0, 0) / at(3, 3), 'speed with both skills at level 3');
+  assert.equal(all[0].main.name, gun.ammo.map((a) => a.name).join(' → '));
 });
