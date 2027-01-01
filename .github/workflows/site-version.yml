@@ -1,0 +1,51 @@
+name: Update site version
+
+on:
+  push:
+    branches: [main]
+    paths: ['*.html', 'assets/**', 'data/**']
+  workflow_run:
+    workflows: ['Update offers', 'Update game data']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-site-version
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    if: github.event_name == 'push' || github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pages: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Publish
+        id: publish
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" != push ]; then bash tools/publish-site-version.sh data
+          elif git diff --quiet "$BEFORE" "$AFTER" -- data/site.json; then bash tools/publish-site-version.sh release
+          else bash tools/publish-site-version.sh release chosen-by-hand
+          fi
+      - name: Rebuild GitHub Pages
+        if: steps.publish.outputs.pushed == 'true'
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
