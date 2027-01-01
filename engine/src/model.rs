@@ -107,19 +107,22 @@ pub struct Rotation {
     rate: f64,
     fill: f64,
     cat: [f64; 6],
+    shells: [f64; 3],
     count: f64,
     count_seconds: f64,
     count_mv: f64,
     count_fill: f64,
     count_cat: [f64; 6],
+    count_shells: [f64; 3],
     sp_mv: f64,
     sp_cat: [f64; 6],
+    sp_shells: f64,
     gun: [f64; 16],
 }
 
 pub struct Weapon {
     pub own: Vec<(u8, u8)>,
-    pub values: Vec<[f64; 3]>,
+    pub values: Vec<[f64; 5]>,
     pub rotations: Vec<Rotation>,
 }
 
@@ -132,6 +135,8 @@ pub struct Fight {
     sp_mv: f64,
     cat: [f64; 6],
     charged: f64,
+    shells: [f64; 3],
+    sp_shells: f64,
 }
 
 pub const FIGHT_SUMS: u64 =
@@ -286,13 +291,16 @@ impl Weapon {
                 rate: r.f(),
                 fill: r.f(),
                 cat: r.arr(),
+                shells: r.arr(),
                 count: r.f(),
                 count_seconds: r.f(),
                 count_mv: r.f(),
                 count_fill: r.f(),
                 count_cat: r.arr(),
+                count_shells: r.arr(),
                 sp_mv: r.f(),
                 sp_cat: r.arr(),
+                sp_shells: r.f(),
                 gun: r.arr(),
             })
             .collect();
@@ -306,6 +314,12 @@ impl Weapon {
         for (i, sum) in [DMG_AIR, DMG_CHG, DMG_ART, DMG_NORMAL, DMG_SLICING, DMG_RANGED].into_iter().enumerate() {
             drop(sum, any(&|r| r.cat[i] > 0.0 || r.count_cat[i] > 0.0 || r.sp_cat[i] > 0.0));
         }
+        for (i, sum) in [DMG_ART, DMG_AIR, DMG_CHG].into_iter().enumerate() {
+            if any(&|r| r.shells[i] > 0.0 || r.count_shells[i] > 0.0 || i == 0 && r.sp_shells > 0.0) {
+                bits |= 1 << sum;
+            }
+        }
+        let mut drop = |sum: usize, used: bool| if !used { bits &= !(1u64 << sum) };
         drop(ELE_PCT_CHG, any(&|r| r.cat[1] > 0.0 || r.count_cat[1] > 0.0 || r.sp_cat[1] > 0.0));
         let element = self.values.iter().any(|v| v[1] > 0.0);
         [ELE, ELE_PCT, ELE_PCT_CHG, CRIT_ELE, ELE_HP, HP, ELE_ATK, ELE_PCT_SP].into_iter().for_each(|sum| drop(sum, element));
@@ -330,12 +344,14 @@ impl Weapon {
         let sp_mv = specials * (r.sp_mv + s[SP_MV]);
         let mv = r.count * r.count_mv + time * r.rate + sp_mv;
         let cat: [f64; 6] = std::array::from_fn(|i| r.count * r.count_cat[i] + time * r.cat[i] + specials * r.sp_cat[i]);
-        Fight { no_fill, after_special: (specials * c.after_special).min(1.0), late, sp_mv, mv, cat, charged: cat[1] / mv }
+        let charged = if mv > 0.0 { cat[1] / mv } else { 0.0 };
+        let shells = std::array::from_fn(|i| r.count * r.count_shells[i] + time * r.shells[i]);
+        Fight { no_fill, after_special: (specials * c.after_special).min(1.0), late, sp_mv, mv, cat, charged, shells, sp_shells: specials * r.sp_shells }
     }
 
     #[inline]
     pub fn damage(&self, c: &Ctx, value: usize, f: &Fight, s: &Sums) -> f64 {
-        let [atk, ele, crit] = self.values[value];
+        let [atk, ele, crit, shell, sp_shell] = self.values[value];
         let attack = (atk * (1.0 + s[ATK_BASE]) + s[ATK] + s[ATK_PER_AFF] * crit.max(0.0)) * (1.0 + s[ATK_ALL]);
         let (mut own, mut element) = (0.0, 0.0);
         if ele > 0.0 {
@@ -376,7 +392,9 @@ impl Weapon {
             + s[DMG_NORMAL] * f.cat[3]
             + s[DMG_SLICING] * f.cat[4]
             + s[DMG_RANGED] * f.cat[5];
-        ((attack + element) * hits + own * plus * (1.0 + bonus) * s[CRIT_ELE]) * landed * (1.0 + s[SPEED]) / 100.0
+        let burst = shell * (f.shells[0] * (1.0 + all + s[DMG_ART]) + s[DMG_AIR] * f.shells[1] + s[DMG_CHG] * f.shells[2])
+            + sp_shell * f.sp_shells * (1.0 + all + s[DMG_ART] + s[DMG_SP]);
+        (((attack + element) * hits + own * plus * (1.0 + bonus) * s[CRIT_ELE]) * landed + burst) * (1.0 + s[SPEED]) / 100.0
             + attack * s[GUARD_MV] / 100.0
     }
 
