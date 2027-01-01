@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  addUp, daysSince, gemPacksIn, gemRate, hasEnded, hasStarted, itemPrices, limitedOffers, offersIn, parseAmount, priceIn, questMaterials, restoreValues, splitPrice, timeLeft, timesYourMoney, toInputText, webExtras,
+  addUp, daysSince, gemPacksIn, gemRate, groupOutfits, outfitValue, hasEnded, hasStarted, itemPrices, limitedOffers, offersIn, parseAmount, priceIn, questMaterials, restoreValues, splitPrice, timeLeft, timesYourMoney, toInputText, webExtras,
 } from '../assets/value.js';
 import { guessSettings, mergeSettings } from '../assets/site.js';
 import { TEXT } from '../assets/value-text.js';
@@ -188,4 +188,18 @@ test('time left is given in the largest whole unit', () => {
   assert.equal(left('2027-01-07T23:59Z'), 'day 2');
   assert.equal(left('2027-01-05T23:59Z'), 'hour 23');
   assert.equal(left('2027-01-05T00:30Z'), 'minute 30');
+});
+
+test('the parts of an outfit count as one thing, so its price can be worked out', () => {
+  const contents = [{ item: 'gem', qty: 100 }, { item: 'layered-armor-x-b-layered-chest', qty: 1 }, { item: 'layered-armor-x-b-layered-legs', qty: 1 }];
+  const grouped = groupOutfits(contents);
+  assert.deepEqual(grouped.map((c) => [c.item, c.qty, c.parts?.length]), [['gem', 100, undefined], ['outfit-x-b', 1, 2]]);
+  assert.deepEqual(splitPrice(grouped, 10, (id) => (id === 'gem' ? 1 : null), 0.04).map((r) => r.each), [0.04, 6]);
+});
+
+test('an outfit is worth what the visitor says its parts are worth, and unknown while one is', () => {
+  const values = { chest: 1000, legs: 500, arms: null };
+  const valueOf = (id) => values[id];
+  assert.equal(outfitValue(['chest', 'legs'], valueOf), 1500);
+  assert.equal(outfitValue(['chest', 'arms'], valueOf), null);
 });
