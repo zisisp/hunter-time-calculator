@@ -6,6 +6,7 @@ import { PARTS, SITUATIONAL, levelsAt, partTimeSkills, skillsLeftOut } from './b
 const $ = (id) => document.getElementById(id);
 const KEY = 'mhn-helper:build';
 const DEFAULTS = {
+  pickBy: 'monster',
   type: 'shield-sword', weapon: '', from: '', count: 5, grade: 10, level: 5, sc: 20, monster: '', armorGrade: 10, counters: 5,
   eventGear: true, driftstones: true, events: false, situational: false, group: false, poison: false, paralysis: false, health: 'full', exclude: [], skillsOut: [], want: {}, uptime: {},
 };
@@ -329,7 +330,7 @@ function drawRankChoices() {
   const t = T(), type = rankedType(), monster = db.monsters.find((m) => m.key === choice.monster), focus = document.activeElement?.dataset?.rank;
   const button = (key, name, on, pick, ...inside) => el('button', { type: 'button', 'data-rank': key, title: name, 'aria-label': name, 'aria-pressed': String(on), onclick: () => { pick(); startRanking(); } }, ...inside);
   $('rankTypes').replaceChildren(button('type:', t.everyType, !type, () => { rankType = ''; }, t.all),
-    ...db.types.map(({ key }) => button(`type:${key}`, typeName(key), type === key, () => { rankType = key; }, icon(`w-${key}`))));
+    ...db.types.map(({ key }) => button(`type:${key}`, typeName(key), type === key, () => { rankType = key; if (picked() < 0) { choice.type = key; save(); drawPicker(); } }, icon(`w-${key}`))));
   $('rankWeak').replaceChildren(...['', ...DAMAGE_ELEMENTS].map((e) => button(`weak:${e}`, e ? t.elements[e] : t.anyWeakness, rankWeak === e, () => { rankWeak = e; }, e ? t.elements[e] : t.anyWeakness)));
   const foe = rankWeak ? t.weakTo(t.elements[rankWeak]) : monster ? say(monster.name) : '';
   $('rankTitle').textContent = t.rankTitle(type ? t.oneType(typeName(type)) : t.everyType, foe);
@@ -365,27 +366,56 @@ function weaponSets() {
     .sort((a, b) => b.hunted - a.hunted || a.text.localeCompare(b.text, settings.lang));
 }
 
-function drawPicker() {
-  const t = T(), all = weaponSets(), found = narrow(all, $('monsterFilter').value), typed = $('monsterFilter').value.trim();
-  if (!all.some((s) => s.value === choice.from)) choice.from = all[0].value;
-  const from = found.some((s) => s.value === choice.from) || !found.length ? choice.from : found[0].value;
-  $('monsterFilter').placeholder = t.findMonster;
-  const focus = document.activeElement?.dataset?.set, rows = [];
+function withGroups(list, grouped, row) {
+  const rows = [];
   let group;
-  for (const s of found) {
-    if (!typed && s.group !== group) { group = s.group; rows.push(el('li', { className: 'combo-group', textContent: group })); }
-    rows.push(el('li', {}, el('button', { type: 'button', 'data-set': s.value, 'aria-pressed': String(s.value === from), textContent: s.text, onclick: () => { choice.from = s.value; save(); drawPicker(); $('weaponList').scrollTop = 0; } })));
+  for (const s of list) {
+    if (grouped && s.group !== group) { group = s.group; rows.push(el('li', { className: 'combo-group', textContent: group })); }
+    rows.push(row(s));
   }
-  if (!rows.length) rows.push(el('li', { className: 'combo-none', textContent: t.noMatch }));
-  const place = $('monsterList').scrollTop;
+  return rows.length ? rows : [el('li', { className: 'combo-none', textContent: T().noMatch })];
+}
+
+function fillLeft(rows) {
+  const focus = document.activeElement?.dataset?.left, place = $('monsterList').scrollTop;
   $('monsterList').replaceChildren(...rows);
   $('monsterList').scrollTop = place;
-  if (focus) $('monsterList').querySelector(`[data-set="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
-  const i = (choice.grade - 1) * 5 + choice.level - 1;
+  if (focus) $('monsterList').querySelector(`[data-left="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
+}
+const leftButton = (key, on, pick, ...inside) => el('li', {}, el('button', { type: 'button', 'data-left': key, 'aria-pressed': String(on), onclick: () => { pick(); save(); drawPicker(); $('weaponList').scrollTop = 0; } }, ...inside));
+
+function weaponFacts(w) {
+  const t = T(), atk = w.atk[(choice.grade - 1) * 5 + choice.level - 1];
+  return [w.ele ? t.elements[w.ele] ?? w.ele : t.none, atk > 0 ? `${t.stats} ${atk.toLocaleString()}` : null].filter(Boolean).join(', ');
+}
+const weaponButton = (w, name, image) => el('li', {}, el('button', { type: 'button', 'aria-current': String(keyOf(w) === choice.weapon), onclick: () => { choice.from = w.set; go(w); } }, image, el('span', {}, el('b', { textContent: name }), el('small', { textContent: weaponFacts(w) }))));
+
+function drawPicker() {
+  const t = T(), byWeapon = choice.pickBy === 'weapon', filter = $('monsterFilter'), typed = filter.value.trim();
+  const at = [...$('pickBy').children].indexOf(document.activeElement);
+  $('pickBy').replaceChildren(...['monster', 'weapon'].map((by) => pressed(t.pickBy[by], null, choice.pickBy === by, () => { choice.pickBy = by; filter.value = ''; save(); drawPicker(); showPicked(); })));
+  $('pickBy').children[at]?.focus({ preventScroll: true });
+  filter.placeholder = t.findMonster;
+  const pane = $(byWeapon ? 'weaponList' : 'monsterList').parentElement;
+  if (filter.parentElement !== pane) pane.prepend(filter);
+  $('weaponsOf').hidden = byWeapon;
+  if (byWeapon) {
+    fillLeft(db.types.map(({ key }) => leftButton(key, key === choice.type, () => { choice.type = key; if (rankedType() !== key || rankType === null) { rankType = key; if ($('rankBox').open) startRanking(); else { ranks = []; drawRanking(); } } }, icon(`w-${key}`), typeName(key))));
+    const made = new Map(db.weapons.filter((w) => w.type === choice.type).map((w) => [w.set, w]));
+    $('weaponList').replaceChildren(...withGroups(narrow(weaponSets().filter((s) => made.has(s.value)), filter.value), !typed, (s) => weaponButton(made.get(s.value), s.text)));
+    return;
+  }
+  const all = weaponSets(), found = narrow(all, filter.value);
+  if (!all.some((s) => s.value === choice.from)) choice.from = all[0].value;
+  const from = found.some((s) => s.value === choice.from) || !found.length ? choice.from : found[0].value;
+  fillLeft(withGroups(found, !typed, (s) => leftButton(s.value, s.value === from, () => { choice.from = s.value; }, s.text)));
   $('weaponsOf').textContent = setName(from);
-  $('weaponList').replaceChildren(...db.types.flatMap((type) => db.weapons.filter((w) => w.set === from && w.type === type.key)).map((w) => el('li', {},
-    el('button', { type: 'button', 'aria-current': String(keyOf(w) === choice.weapon), onclick: () => { choice.from = from; go(w); } }, icon(`w-${w.type}`),
-      el('span', {}, el('b', { textContent: typeName(w.type) }), el('small', { textContent: [w.ele ? t.elements[w.ele] ?? w.ele : t.none, w.atk[i] > 0 ? `${t.stats} ${w.atk[i].toLocaleString()}` : null].filter(Boolean).join(', ') }))))));
+  $('weaponList').replaceChildren(...db.types.flatMap((type) => db.weapons.filter((w) => w.set === from && w.type === type.key)).map((w) => weaponButton(w, typeName(w.type), icon(`w-${w.type}`))));
+}
+function showPicked() {
+  for (const node of [$('monsterList').querySelector('[aria-pressed=true]'), $('weaponList').querySelector('[aria-current=true]')]) {
+    if (node) { const list = node.closest('ul'); list.scrollTop = node.parentElement.offsetTop - list.clientHeight / 2; }
+  }
 }
 
 function drawWeapon() {
@@ -403,7 +433,7 @@ function route() {
   $('made').hidden = !w;
   if (w && rankType) rankType = w.type;
   again();
-  if (!w) $('monsterList').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
+  if (!w) showPicked();
   if (moved) scrollTo(0, 0);
 }
 
@@ -546,6 +576,7 @@ function tidy() {
   choice.want = Object.fromEntries(Object.entries(choice.want && !Array.isArray(choice.want) ? choice.want : {}).filter(([k, l]) => skillOf(k) && Number.isInteger(l) && l >= 1 && l <= skillOf(k).max));
   if (!db.types.some((t) => t.key === choice.type)) choice.type = DEFAULTS.type;
   if (!db.weapons.some((w) => keyOf(w) === choice.weapon)) choice.weapon = '';
+  if (!['monster', 'weapon'].includes(choice.pickBy)) choice.pickBy = DEFAULTS.pickBy;
   if (!COUNTS.includes(choice.count)) choice.count = DEFAULTS.count;
   if (!db.monsters.some((m) => m.key === choice.monster)) choice.monster = '';
   if (!['full', 'low'].includes(choice.health)) choice.health = 'full';

@@ -1,6 +1,6 @@
 export const TEXT = {
   en: {
-    findMonster: 'Find a monster', monsters: 'Monsters', otherGear: 'Other gear', noMatch: 'No match', changeWeapon: 'Change', howMany: 'Builds to show', same: 'same',
+    pickBy: { monster: 'Start from a monster', weapon: 'Start from a weapon' }, findMonster: 'Find a monster', monsters: 'Monsters', otherGear: 'Other gear', noMatch: 'No match', changeWeapon: 'Change', howMany: 'Builds to show', same: 'same',
     onlySome: (n) => (n === 1 ? 'Only one build fits these choices.' : `Only ${n} builds fit these choices.`), addSkill: 'Type to find a skill', typeSkill: 'Type a skill', oftenAsked: 'Often asked for', allSkills: 'All skills',
     none: 'No element', anyMonster: 'Any monster', team: (l) => `Assumes a teammate ${l.map((a) => ({ poison: 'poisons', paralysis: 'paralyses' })[a]).join(' and ')} the monster.`, ownSituational: (l) => `The weapon itself has ${l.join(', ')}. Situational skills are not counted unless you turn them on under Options.`,
     styleLevel: (l) => (l ? `Level ${l}` : 'None'),
@@ -29,7 +29,7 @@ export const TEXT = {
     updated: (d) => `Data from mhn.quest, ${d}.`,
   },
   ja: {
-    findMonster: 'モンスターを探す', monsters: 'モンスター', otherGear: 'その他の装備', noMatch: '該当なし', changeWeapon: '変更', howMany: '表示する装備の数', same: '同じ',
+    pickBy: { monster: 'モンスターから選ぶ', weapon: '武器から選ぶ' }, findMonster: 'モンスターを探す', monsters: 'モンスター', otherGear: 'その他の装備', noMatch: '該当なし', changeWeapon: '変更', howMany: '表示する装備の数', same: '同じ',
     onlySome: (n) => `この条件に合う装備は${n}件のみです。`, addSkill: 'スキル名を入力', typeSkill: 'スキル名を入力', oftenAsked: 'よく使う指定', allSkills: 'すべてのスキル',
     none: '無属性', anyMonster: '指定なし', team: (l) => `味方がモンスターを${l.map((a) => ({ poison: '毒', paralysis: '麻痺' })[a]).join('と')}にする前提です。`, ownSituational: (l) => `武器自体に${l.join('、')}があります。限定的なスキルは、詳細設定でオンにしない限り計算に含まれません。`,
     styleLevel: (l) => (l ? `レベル${l}` : 'なし'),

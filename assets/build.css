@@ -1,7 +1,7 @@
 fieldset { border: 0; min-width: 0; }
 h3 { margin: 18px 0 6px; font-size: 17px; font-weight: 600; }
 
-.panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 10px; height: clamp(340px, calc(100svh - 230px), 620px); margin-top: 14px; }
+.panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 10px; height: clamp(340px, calc(100svh - 300px), 620px); margin-top: 14px; }
 .pane { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--ground-deep); overflow: hidden; }
 .pane input { flex: none; width: calc(100% - 16px); margin: 8px; background-color: var(--ground); }
 .pane h3 { display: flex; flex: none; align-items: center; min-height: 64px; margin: 0; padding: 8px 14px; line-height: 1.2; }
@@ -14,6 +14,9 @@ h3 { margin: 18px 0 6px; font-size: 17px; font-weight: 600; }
 #weaponList [aria-current='true'] .icon { color: var(--accent); }
 #weaponList b { display: block; font-weight: 600; }
 #weaponList small { display: block; color: var(--text-quiet); font-size: 14px; }
+#monsterList button { display: flex; align-items: center; gap: 8px; }
+#monsterList .icon { flex: none; width: 30px; height: 30px; }
+.pane h3[hidden] { display: none; }
 .combo-group { padding: 12px 10px 4px; color: var(--text-quiet); font-size: 14px; }
 .combo-none { padding: 12px 10px; color: var(--text-quiet); }
 #pick + #made + .status { margin-bottom: 20px; }
@@ -158,6 +161,7 @@ input::placeholder { color: var(--text-quiet); opacity: 1; }
   #rankTypes { grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px; }
   #weaponList { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 6px; }
   #weaponList button { margin: 0; height: 100%; }
+  #weaponList .combo-group { grid-column: 1 / -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
