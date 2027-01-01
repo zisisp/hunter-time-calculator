@@ -101,6 +101,8 @@
     <div class="field" id="scField"><label for="sc" data-ja="スタイル強化">Style level</label><select id="sc"></select></div>
     <div class="field" id="monsterField"><label for="monster" data-ja="狩るモンスター">Monster you hunt</label><input type="text" id="monster"></div>
   </div>
+  <div class="switch" id="driftstones" role="group" aria-label="Driftstones" data-ja-label="漂流石"></div>
+  <label class="check" id="eventsField"><input type="checkbox" id="events"> <span data-ja="なぞの漂流石（イベント限定）も含める">Include Mysterious driftstones (event only)</span></label>
   <details>
     <summary><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#exclude"/></svg><span class="name" data-ja="使わないもの">Leave out</span><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#down"/></svg></summary>
     <div class="options">
@@ -118,7 +120,7 @@
       <label class="check"><input type="checkbox" id="poison"> <span data-ja="味方が毒にする">A teammate poisons it</span></label>
       <label class="check"><input type="checkbox" id="paralysis"> <span data-ja="味方が麻痺にする">A teammate paralyses it</span></label>
       <label class="check"><input type="checkbox" id="eventGear" checked> <span data-ja="イベント装備を含める">Event weapons and armor</span></label>
-      <label class="check"><input type="checkbox" id="events"> <span data-ja="なぞの漂流石（イベント限定）のスキルも使う">Use skills from Mysterious driftstones (event only)</span></label>
+      <label class="check"><input type="checkbox" id="situational" aria-describedby="situationalList"> <span><span data-ja="限定的なスキルも使う">Use situational skills</span><small class="small" id="situationalList"></small></span></label>
     </div>
   </details>
   <details id="uptimeBox">

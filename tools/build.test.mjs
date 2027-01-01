@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  PARTS, buildContext, evaluate, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, stylesOf, unpack, weaponValues,
+  PARTS, SITUATIONAL, buildContext, evaluate, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, stylesOf, unpack, weaponValues,
 } from '../assets/build-model.js';
 import { narrow } from '../assets/combobox.js';
 import { loadEngine, createFinder } from '../assets/build-engine.js';
@@ -292,4 +292,16 @@ test('results fit the contract, whatever is excluded', () => {
     assert.ok(bare.damage <= best.damage * (1 + 1e-9) && !fullLevels(bare).has(out), `${db.skills[out].name} is still there`);
   }
   assert.equal(PARTS.length, 5);
+});
+
+test('without driftstones no piece has one, and situational skills are not counted until they are allowed', () => {
+  const finder = createFinder(db, effects, engine), base = { ...OPTIONS, hp: 'full' };
+  const index = weapons.find((i) => db.weapons[i].ele === 'fire'), best = (o) => Math.max(...finder.find(index, { ...base, ...o }, 1).map((r) => r.damage));
+  const bare = finder.find(index, { ...base, driftstones: false }, 1);
+  assert.ok(bare.length && bare.every((r) => r.pieces.every((p) => !p.stones.length)));
+  assert.ok(Math.max(...bare.map((r) => r.damage)) < best({}));
+  const ignored = new Set(SITUATIONAL);
+  for (const key of SITUATIONAL) assert.ok(db.skills.some((s) => s.key === key) && effects.skills[key], key);
+  for (const r of finder.find(index, { ...base, ignore: SITUATIONAL }, 1)) assert.ok(![...r.levels.keys()].some((s) => r.context.local.has(s) && ignored.has(db.skills[s].key)));
+  assert.ok(best({ ignore: SITUATIONAL }) <= best({}));
 });
