@@ -90,7 +90,7 @@ const label = (type, k) => { const t = en.motion[['light-gun', 'heavy-gun'].incl
 const combos = buildCombos(motions.default);
 for (const [type, c] of Object.entries(combos)) {
   c.styles = c.styles.map(s => label(type, s).replace(/ Style$/, ''));
-  for (const x of [...c.combos, ...c.sp]) { x.names = x.steps.map(s => label(type, s)); for (const k of ['mv', 'sp', 'air', 'art', 'chg', 'shield', 'morph', 'stun', 'hits']) x[k] = Math.round(x[k] * 10) / 10; for (const k of ['artAir', 'artChg']) if (type !== 'gunlance' || !x[k]) delete x[k]; for (const k of ['shield', 'morph', 'stun', 'last', 'parry', 'dodge']) if (!x[k]) delete x[k]; }
+  for (const x of [...c.combos, ...c.sp]) { x.names = x.steps.map(s => label(type, s)); for (const k of ['mv', 'sp', 'air', 'art', 'chg', 'shield', 'morph', 'stun', 'hits']) x[k] = Math.round(x[k] * 10) / 10; for (const k of ['artAir', 'artChg']) if (type !== 'gunlance' || !x[k]) delete x[k]; for (const k of ['shield', 'morph', 'stun', 'last', 'parry', 'dodge']) if (!x[k]) delete x[k]; if (x.pace) x.pace = Math.round(x.pace * 1000) / 1000; }
 }
 for (const c of Object.values(combos)) for (const x of Object.values(c.ammo ?? {})) for (const k of ['artAir', 'artChg', 'shield', 'morph', 'stun']) if (!x[k] || /^art/.test(k)) delete x[k];
 const everyMove = listMoves(motions.default), GUN_SPECIALS = { 'light-gun': /-501$/, 'heavy-gun': /-50[34]/ };

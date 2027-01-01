@@ -31,7 +31,7 @@ export const TEXT = {
       gauge: 'nobody has published how often you can trigger them in a hunt', buildUp: 'they make the status come sooner; the damage it brings through them is not in the number', ammo: 'how much faster they let you attack is not known', zone: 'this page counts with a hit zone of 100', unknown: 'new, and not looked at yet',
     },
     partly: {
-      重盾擊: 'hits with the shield: sword & shield, lance (Shield Tackle style) and gunlance (Blast Dash style)', 最後一擊: 'the last shell, shot or phial before a reload: gunlance, charge blade and both bowguns', 完美巧擊: 'the first hit after each perfect evade, and you never miss one: up to as many evades as the counters per hunt under Options',
+      重盾擊: 'hits with the shield: sword & shield, lance (Shield Tackle style, where it changes the best combo to shield hits only) and gunlance (Blast Dash style)', 最後一擊: 'the last shell, shot or phial before a reload: gunlance, charge blade and both bowguns', 完美巧擊: 'the first hit after each perfect evade, and you never miss one: up to as many evades as the counters per hunt under Options',
       變形攻擊強化: 'morph attacks of the switch axe and charge blade', 以牙還牙: 'parries of the long sword, hammer and switch axe', 雙重打擊: 'weapons that stun. Estimate: half of those hits land on the head', '追擊【爆破】': 'blast weapons. Estimate from how often they cause a blast', '蓄力【麻痺】': 'paralysis, as often as your weapon causes it. Estimate', 覺醒一擊: 'sleep weapons: the first hit on the sleeping monster. Estimate from how often they put it to sleep', 累積狀態異常時威力UP: 'the third of the hits of a status weapon that builds up its status',
     },
   },
@@ -67,7 +67,7 @@ export const TEXT = {
       gauge: '1回の狩猟で何回発動できるか公開されていません', buildUp: '状態異常になりやすくなりますが、その分のダメージは含みません', ammo: '攻撃がどれだけ速くなるか公開されていません', zone: 'このページは肉質100で計算しています', unknown: '新しいスキルで、まだ確認していません',
     },
     partly: {
-      重盾擊: '盾での攻撃：片手剣、ランス（シールドタックル）、ガンランス（ブラストダッシュ）', 最後一擊: 'リロード前の最後の砲撃、弾、ビン：ガンランス、チャージアックス、ボウガン', 完美巧擊: 'ジャスト回避後の最初の一撃。詳細設定の反撃回数だけ、毎回成功する前提です',
+      重盾擊: '盾での攻撃：片手剣、ランス（シールドタックル。最適なコンボが盾だけの攻撃に変わります）、ガンランス（ブラストダッシュ）', 最後一擊: 'リロード前の最後の砲撃、弾、ビン：ガンランス、チャージアックス、ボウガン', 完美巧擊: 'ジャスト回避後の最初の一撃。詳細設定の反撃回数だけ、毎回成功する前提です',
       變形攻擊強化: 'スラッシュアックスとチャージアックスの変形攻撃', 以牙還牙: '太刀、ハンマー、スラッシュアックスの受け流し', 雙重打擊: 'スタン値のある武器。その攻撃の半分が頭に当たると推定', '追擊【爆破】': '爆破属性の武器。爆破の回数から推定', '蓄力【麻痺】': '麻痺させた時。武器で麻痺させられる回数から推定', 覺醒一擊: '睡眠属性の武器：眠ったモンスターへの最初の一撃。眠らせられる回数から推定', 累積狀態異常時威力UP: '状態異常武器の攻撃のうち、蓄積が起きる3分の1',
     },
   },

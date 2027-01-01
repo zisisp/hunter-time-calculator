@@ -6,15 +6,15 @@ const $ = (id) => document.getElementById(id);
 const TEXT = {
   en: {
     basic: 'Basic moves', move: 'Move', hits: 'Hits', total: 'Total', after: (x) => `after ${x}`, times: (n) => (n === 1 ? '1 spin' : `${n} spins`), number: (n) => `part ${n}`,
-    kinds: { normal: 'Normal', long: 'Long', wide: 'Wide', element: 'Element phial', impact: 'Impact phial', 'lv-0': 'No melody', 'lv-1': '1 melody', 'lv-2': '2 melodies', 'lv-3': '3 melodies' },
-    combos: 'Combos the calculator counts with', combo: 'Combo', seconds: 'Seconds', guessed: 'The seconds are our estimate, because nobody has published them. If you have timed a combo, tell us in the forum.', counter: 'after a dodge, block or parry', basicStyle: 'No style',
-    shells: 'Shells and explosions do fixed damage by weapon grade, so attack and element do not change them.', gun: 'The calculator fires every ammo type of the gun in turn, timed by its real recoil and reload.', noStyles: (l) => `Nobody has published the moves of the styles ${l.join(' and ')}.`, failed: 'The data could not be loaded.',
+    kinds: { normal: 'Normal', long: 'Long', wide: 'Wide', element: 'Element phial', impact: 'Impact phial', 'lv-0': 'No melody', 'lv-1': '1 melody', 'lv-2': '2 melodies', 'lv-3': '3 melodies', 'charge-1': 'Short charge', 'charge-2': 'Full charge' },
+    combos: 'Combos the calculator counts with', combo: 'Combo', seconds: 'Seconds', measured: 'speed compared with the others measured by a player', guessed: 'The seconds are our estimate, because nobody has published them. If you have timed a combo, tell us in the forum.', counter: 'after a dodge, block or parry', basicStyle: 'No style',
+    lance: 'Combo speeds of the lance: measured by the player tsukka,', shells: 'Shells and explosions do fixed damage by weapon grade, so attack and element do not change them.', gun: 'The calculator fires every ammo type of the gun in turn, timed by its real recoil and reload.', noStyles: (l) => `Nobody has published the moves of the styles ${l.join(' and ')}.`, failed: 'The data could not be loaded.',
   },
   ja: {
     basic: '基本の技', move: '技', hits: 'ヒット', total: '合計', after: (x) => `${x}の後`, times: (n) => `${n}回転`, number: (n) => `${n}段目`,
-    kinds: { normal: '通常型', long: '放射型', wide: '拡散型', element: '強属性ビン', impact: '榴弾ビン', 'lv-0': '旋律なし', 'lv-1': '旋律1つ', 'lv-2': '旋律2つ', 'lv-3': '旋律3つ' },
-    combos: '計算に使うコンボ', combo: 'コンボ', seconds: '秒', guessed: '秒数は公開されていないため、推定値です。実際に計測した方は、フォーラムで教えてください。', counter: '回避、ガード、受け流しの後', basicStyle: 'スタイルなし',
-    shells: '砲撃と爆発は武器グレードごとの固定ダメージで、攻撃力と属性値の影響を受けません。', gun: '銃の全弾種を順に撃ち、実際の反動とリロードの時間で計算します。', noStyles: (l) => `スタイル「${l.join('」「')}」の技は公開されていません。`, failed: 'データを読み込めませんでした。',
+    kinds: { normal: '通常型', long: '放射型', wide: '拡散型', element: '強属性ビン', impact: '榴弾ビン', 'lv-0': '旋律なし', 'lv-1': '旋律1つ', 'lv-2': '旋律2つ', 'lv-3': '旋律3つ', 'charge-1': '溜め途中', 'charge-2': '最大溜め' },
+    combos: '計算に使うコンボ', combo: 'コンボ', seconds: '秒', measured: '他のコンボとの速さの比はプレイヤーの計測値', guessed: '秒数は公開されていないため、推定値です。実際に計測した方は、フォーラムで教えてください。', counter: '回避、ガード、受け流しの後', basicStyle: 'スタイルなし',
+    lance: 'ランスのコンボの速さ：tsukkaさんの計測', shells: '砲撃と爆発は武器グレードごとの固定ダメージで、攻撃力と属性値の影響を受けません。', gun: '銃の全弾種を順に撃ち、実際の反動とリロードの時間で計算します。', noStyles: (l) => `スタイル「${l.join('」「')}」の技は公開されていません。`, failed: 'データを読み込めませんでした。',
   },
 };
 let db, japanese = {}, type = null, open = false;
@@ -38,7 +38,7 @@ function moveRows(moves) {
 
 function comboRows(combos) {
   const t = T(), styles = db.types.find((x) => x.key === type).styles;
-  return combos.map((c) => node('tr', {}, node('td', {}, c.names.map(say).join(' → '), ...small([c.style ? say(styles[c.style - 1]) : t.basicStyle, t.kinds[c.v], c.counter && t.counter].filter(Boolean).join(', '))),
+  return combos.map((c) => node('tr', {}, node('td', {}, c.names.map(say).join(' → '), ...small([c.style ? say(styles[c.style - 1]) : t.basicStyle, t.kinds[c.v], c.counter && t.counter, c.pace && t.measured].filter(Boolean).join(', '))),
     node('td', { textContent: Math.round(c.mv) }), node('td', { textContent: `≈ ${comboSeconds(db, type, c).toFixed(1)}` })));
 }
 
@@ -58,6 +58,7 @@ function draw() {
     const own = moves.filter((m) => m.style === style);
     if (own.length) out.push(node('h3', { textContent: style ? say(styles[style - 1]) : t.basic }), table([t.move, t.hits, t.total], moveRows(own)));
   }
+  if (type === 'lance') out.push(node('p', { className: 'note' }, `${t.lance} `, node('a', { href: 'https://note.com/tsukka_mh_lance/n/n377190a31b16', target: '_blank', rel: 'noopener', textContent: 'note.com' })));
   if (type === 'gunlance') out.push(node('p', { className: 'note', textContent: t.shells }));
   if (!moves.some((m) => m.style)) out.push(node('p', { className: 'note', textContent: t.noStyles(styles.map(say)) }));
   if (combos.length) {
