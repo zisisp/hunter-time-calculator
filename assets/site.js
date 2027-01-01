@@ -175,7 +175,7 @@ function buildContact() {
   const chip = (href, image, text, ja) => node('li', {},
     node('a', { className: 'chip', href, target: '_blank', rel: 'noopener' }, icon(image), bilingual('span', text, ja)));
   community.after(node('aside', { className: 'community contact' },
-    bilingual('p', 'Found a bug or have an idea? Writing needs a free GitHub account.', '不具合やアイデアはこちらへ。投稿には無料のGitHubアカウントが必要です。'),
+    bilingual('p', 'Found a bug or have an idea? Posting needs a free GitHub account.', '不具合・アイデアはこちら（要GitHubアカウント、無料）'),
     node('ul', {},
       chip(links.bug, 'bug', 'Report a bug', '不具合を報告'),
       chip(links.forum, 'chat', 'Forum', 'フォーラム'))));

@@ -6,7 +6,7 @@ body:
     id: what
     attributes:
       label: What went wrong? / 何が起きましたか？
-      description: What you did, what you saw, and what you expected. You can paste a screenshot here. This page is public.
+      description: What you did, what you saw, and what you expected. You can paste a screenshot here. This page is public. 何をしたか、何が表示されたか、本来どうなるはずかを書いてください。スクリーンショットも貼れます。この投稿は公開されます。
     validations:
       required: true
   - type: input
