@@ -318,8 +318,8 @@ function initPage() {
 
   const outfitName = ([part]) => itemName(part).replace(/\s+Layered\s+\w+$|・[^・]$/, '');
 
-  function costRow(label, each, usual, lot = 1) {
-    const unit = lot > 1 ? t('perLot', { lot: number(lot) }) : t('each');
+  function costRow(label, each, usual, lot = 1, one = t('each')) {
+    const unit = lot > 1 ? t('perLot', { lot: number(lot) }) : one;
     return el('li', { className: usual === null ? 'no-usual' : '' }, el('span', {}, label),
       each === null ? null : el('b', { className: 'number' }, each === 0 ? t('free') : smallMoney(each * lot) + unit),
       usual === null ? null : el('span', { className: 'usual number' }, t('usually', { price: smallMoney(usual * lot) })));
@@ -330,10 +330,11 @@ function initPage() {
     const outfits = new Map(contents.filter((c) => c.parts).map((c) => [c.item, outfitValue(c.parts, valueOf)]));
     const worthOf = (item) => (outfits.has(item) ? outfits.get(item) : valueOf(item));
     const costs = new Map(splitPrice(contents, price?.amount, worthOf, rate.perGem).map((r) => [r.item, r.each]));
+    const isNamedByItem = !offer.name && contents.length === 1;
     return el('ul', { className: 'costs' }, ...contents.map(({ item, qty, parts }) => {
-      const label = parts ? t('outfit', { name: outfitName(parts), parts: parts.length }) : contentText({ item, qty });
+      const label = isNamedByItem ? t('oneCosts') : parts ? t('outfit', { name: outfitName(parts), parts: parts.length }) : contentText({ item, qty });
       const usual = worthOf(item);
-      return costRow(label, costs.get(item) ?? null, usual === null ? null : usual * rate.perGem, LOTS[item] ?? 1);
+      return costRow(label, costs.get(item) ?? null, usual === null ? null : usual * rate.perGem, LOTS[item] ?? 1, isNamedByItem ? '' : t('each'));
     }));
   }
 
@@ -379,26 +380,35 @@ function initPage() {
     const looks = prices.looks.filter((look) => look.sold || !hasEnded(look));
     const monthOf = (month) => new Date(`${month}-01`).toLocaleDateString(settings.lang === 'ja' ? 'ja' : 'en-GB', { year: 'numeric', month: 'long', timeZone: 'UTC' });
     const extras = ({ with: gifts }) => (gifts ? t('lookWith', { items: gifts.map(contentText).join(settings.lang === 'ja' ? '、' : ', '), worth: gemsInMoney(addUp(gifts, valueOf).gems) }) : '');
-    const rows = looks.sort((a, b) => Boolean(a.other) - Boolean(b.other) || a.gems - b.gems).map((look) => row([
+    const rows = looks.sort((a, b) => a.gems - b.gems).map((look) => ({ look, line: row([
       el('span', {}, nameOf(look), ...[extras(look), look.sold ? t('lookSold', { date: monthOf(look.sold) }) : endText(look)].filter(Boolean).map((text) => el('span', { className: 'small' }, text))),
-      el('span', {}, el('b', {}, gemsInMoney(look.gems)), el('span', { className: 'small' }, t('gemsPrice', { gems: number(look.gems) })))]));
+      el('span', {}, el(look.sold ? 'span' : 'b', { className: look.sold ? 'quiet' : '' }, gemsInMoney(look.gems)), el('span', { className: 'small' }, t('gemsPrice', { gems: number(look.gems) })))]) }));
+    const linesOf = (wanted) => rows.filter(({ look }) => wanted(look)).map(({ line }) => line);
     const withGems = offersIn('web', data, prices).flatMap((offer) => groupOutfits(offer.contents).filter((c) => c.parts).map((outfit) => ({ offer, outfit })));
-    const webRows = withGems.map(({ offer, outfit }) => row([
-      el('span', {}, t('outfit', { name: outfitName(outfit.parts), parts: outfit.parts.length }), el('span', { className: 'small' }, t('lookWeb', { gems: number(gemsIn(offer) ?? 0), price: priceText(offerPrice(offer)) }))),
-      el('b', {}, outfitCost(offer, outfit))]));
-    return rows.length + webRows.length ? el('section', { className: 'looks', 'aria-labelledby': 'looksTitle' }, el('h2', { id: 'looksTitle' }, t('looksTitle')), table(null, [t('item'), t('price')], [...webRows, ...rows])) : null;
+    const webRows = withGems.map(({ offer, outfit }) => {
+      const isFree = outfitCost(offer, outfit) === 0;
+      const gems = number(gemsIn(offer) ?? 0);
+      return row([
+      el('span', {}, t('outfit', { name: outfitName(outfit.parts), parts: outfit.parts.length }), el('span', { className: 'small' }, t(isFree ? 'lookWebFree' : 'lookWeb', { gems, price: priceText(offerPrice(offer)) }))),
+        isFree ? el('span', {}, el('b', {}, priceText(offerPrice(offer))), el('span', { className: 'small' }, t('gemsIncluded', { gems }))) : el('b', {}, outfitText(offer, outfit))]);
+    });
+    return rows.length + webRows.length ? el('section', { className: 'looks', 'aria-labelledby': 'looksTitle' }, el('h2', { id: 'looksTitle' }, t('looksTitle')), table(null, [t('item'), t('price')], [...linesOf((look) => !look.sold && !look.other), ...webRows, ...linesOf((look) => look.other), ...linesOf((look) => look.sold)])) : null;
   }
 
   function outfitCost(offer, outfit) {
-    const { each } = splitPrice(groupOutfits(offer.contents), offerPrice(offer)?.amount, (id) => valueOf(id), rate.perGem).find((r) => r.item === outfit.item);
-    return each === null ? '–' : each === 0 ? t('free') : smallMoney(each);
+    return splitPrice(groupOutfits(offer.contents), offerPrice(offer)?.amount, valueOf, rate.perGem).find((r) => r.item === outfit.item).each;
+  }
+
+  function outfitText(offer, outfit) {
+    const cost = outfitCost(offer, outfit);
+    return cost === null ? '–' : smallMoney(cost);
   }
 
   function appQuestsNow() {
     const now = (prices.appQuestsNow ?? []).filter((q) => !hasEnded(q));
     return now.length ? el('section', { className: 'looks', 'aria-labelledby': 'questsNowTitle' }, el('h2', { id: 'questsNowTitle' }, t('questsNow')), table(null, [t('item'), t('price')], now.map((q) => row([
       el('span', {}, settings.lang === 'ja' && q.namesJa ? q.namesJa.join('、') : q.names.join(', '), el('span', { className: 'small' }, endText(q))),
-      el('span', {}, el('b', {}, gemsInMoney(q.gems)), el('span', { className: 'small' }, t('gemsPrice', { gems: number(q.gems) })))])))) : null;
+      el('span', {}, el('b', {}, gemsInMoney(q.gems) + (q.names.length > 1 ? t('eachQuest') : '')), el('span', { className: 'small' }, t('gemsPrice', { gems: number(q.gems) })))])))) : null;
   }
 
   function offersTable(isStale) {
@@ -489,9 +499,9 @@ function initPage() {
     const rows = list.map(({ item, places: [best, ...others] }) => {
       const lot = LOTS[item] ?? 1;
       return row([
-      el('span', {}, contentText({ item, qty: lot }), el('span', { className: 'small' }, placeName(best.offer)),
-        ...others.slice(0, MORE_PLACES).map((p) => el('span', { className: 'small' }, `${placeName(p.offer)}: ${smallMoney(p.each * lot)}`))),
-      [smallMoney(best.each * lot), 'gain'], valueOf(item) === null ? '–' : gemsInMoney(valueOf(item) * lot)]);
+        el('span', {}, contentText({ item, qty: lot }), el('span', { className: 'small' }, placeName(best.offer)),
+          ...others.slice(0, MORE_PLACES).map((p) => el('span', { className: 'small' }, `${placeName(p.offer)}: ${smallMoney(p.each * lot)}`))),
+        [smallMoney(best.each * lot), 'gain'], valueOf(item) === null ? '–' : gemsInMoney(valueOf(item) * lot)]);
     });
     return details('items', 'tag', t('itemPrices'), table(null, [t('item'), t('cheapest'), t('withGems')], rows, [t('itemPricesNote')]));
   }

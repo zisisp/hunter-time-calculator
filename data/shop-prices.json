@@ -66,6 +66,6 @@
  "appQuestsNow": [
   {"names":["Seregios","Velkhana"],"namesJa":["セルレギオス","イヴェルカーナ"],"gems":2250,"to":"2027-01-10T23:59Z"},
   {"names":["Riftborne Coral Pukei-Pukei","Azure Rathalos","Zinogre","Legiana","Deviljho","Black Diablos"],"namesJa":["次元変異プケプケ亜種","リオレウス亜種","ジンオウガ","レイギエナ","イビルジョー","ディアブロス亜種"],"gems":2500,"to":"2027-01-10T23:59Z"},
-  {"names":["Wyvern Gem Shard"],"gems":900,"to":"2027-01-10T23:59Z"}
+  {"names":["Wyvern Gem Shard quest"],"gems":900,"to":"2027-01-10T23:59Z"}
  ]
 }
