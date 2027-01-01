@@ -7,7 +7,8 @@
   {"name":"App Store, Japan","nameJa":"App Store（日本）","url":"https://apps.apple.com/jp/app/monster-hunter-now/id6445906110"},
   {"name":"App Store, United States","nameJa":"App Store（アメリカ）","url":"https://apps.apple.com/us/app/monster-hunter-now/id6445906110"},
   {"name":"How to get Gems, official help page","nameJa":"公式ヘルプ「ジェムの入手方法」","url":"https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2381-how-to-get-gems/"},
-  {"name":"Premium quest prices in the app, official news","nameJa":"公式ニュース「アプリ内プレミアムクエストの価格」","url":"https://monsterhunternow.com/en/news/2-and-a-half-anniversary"}
+  {"name":"Premium quest prices in the app, official news","nameJa":"公式ニュース「アプリ内プレミアムクエストの価格」","url":"https://monsterhunternow.com/en/news/2-and-a-half-anniversary"},
+  {"name":"Price of the Seaside A outfit in 2024, Dexerto","nameJa":"Dexerto「2024年の【シーサイドA】衣装の価格」","url":"https://www.dexerto.com/monster-hunter-now/monster-hunter-now-players-angered-by-swimsuit-skin-price-that-costs-more-than-mh-world-2829517/"}
  ],
  "tiers": [
   {"USD":1.99,"EUR":2.49,"JPY":280},
@@ -18,7 +19,7 @@
   {"USD":19.99,"EUR":23.99},
   {"USD":29.99,"EUR":35.99,"JPY":4200},
   {"USD":49.99,"EUR":58.99,"JPY":7000},
-  {"USD":99.99,"JPY":14000}
+  {"USD":99.99,"EUR":119.99,"JPY":14000}
  ],
  "appPacks": [
   {"gems":300,"USD":1.99,"first":true},
@@ -37,5 +38,34 @@
   {"web":"web.prime_hunter_pass","gems":2000},
   {"web":"web.extreme_hunter_pass","gems":3000}
  ],
- "appQuest": {"gems":2250,"saleGems":980,"asOf":"2026-03-09","source":"https://monsterhunternow.com/en/news/2-and-a-half-anniversary"}
+ "appQuest": {"gems":2250,"asOf":"2027-01-01","saleGems":980,"saleAsOf":"2026-03-09","source":"https://monsterhunternow.com/en/news/2-and-a-half-anniversary"},
+ "appShopAsOf": "2027-01-01",
+ "appOffers": [
+  {"id":"app.potion-50","category":"BUNDLE_PACKS","price":{"gems":2500},"contents":[{"item":"potion","qty":50}],"limit":3,"to":"2027-01-03T23:59Z"},
+  {"id":"app.paintball-10","category":"BUNDLE_PACKS","price":{"gems":600},"contents":[{"item":"paintball","qty":10}],"limit":3,"to":"2027-01-03T23:59Z"},
+  {"id":"app.ultra-hunting-ticket-10","category":"BUNDLE_PACKS","price":{"gems":1200},"contents":[{"item":"ultra-hunting-ticket","qty":10}],"limit":3,"to":"2027-01-03T23:59Z"},
+  {"id":"app.friend-link-token-10","category":"BUNDLE_PACKS","price":{"gems":270},"contents":[{"item":"friend-link-token","qty":10}],"limit":1,"to":"2027-01-03T23:59Z"},
+  {"id":"app.friend-link-token-30","category":"BUNDLE_PACKS","price":{"gems":800},"contents":[{"item":"friend-link-token","qty":30}],"limit":3,"to":"2027-01-03T23:59Z"},
+  {"id":"app.lockpin-20","category":"BUNDLE_PACKS","price":{"gems":450},"contents":[{"item":"lockpin","qty":20}],"limit":10,"to":"2027-01-03T23:59Z"},
+  {"id":"app.lockpin-50","category":"BUNDLE_PACKS","price":{"gems":1000},"contents":[{"item":"lockpin","qty":50}],"limit":10,"to":"2027-01-03T23:59Z"},
+  {"id":"app.ny-2027-gems","name":"NY 2027 Bargain Gems","web":"web.bundle_jan2027_ny_gem_pack","category":"BUNDLE_PACKS","price":{"money":14.99},"contents":[{"item":"gem","qty":2300}],"limit":1,"to":"2027-01-17T23:59Z"},
+  {"id":"app.ny-2027-gems-l","name":"NY 2027 Bargain Gems L","web":"web.bundle_jan2027_ny_gem_large_pack","category":"BUNDLE_PACKS","price":{"money":49.99},"contents":[{"item":"gem","qty":7500}],"limit":1,"to":"2027-01-17T23:59Z"},
+  {"id":"app.ny-expansion","name":"Expansion Pack (NY)","category":"BUNDLE_PACKS","price":{"gems":5000},"contents":[{"item":"item-box-slot","qty":1500},{"item":"special-carving-knife","qty":15},{"item":"tracker-scope","qty":15},{"item":"ultra-hunting-ticket","qty":20}],"limit":1,"to":"2027-01-17T23:59Z"},
+  {"id":"app.ny-mini-expansion","name":"Mini Expansion Pack (NY)","category":"BUNDLE_PACKS","price":{"gems":2300},"contents":[{"item":"item-box-slot","qty":1000},{"item":"special-carving-knife","qty":10},{"item":"potion","qty":10}],"limit":1,"to":"2027-01-17T23:59Z"},
+  {"id":"app.winter-2026","name":"Winter 2026 Pack","category":"BUNDLE_PACKS","price":{"gems":3600},"contents":[{"item":"special-carving-knife","qty":10},{"item":"ultra-hunting-ticket","qty":10},{"item":"potion","qty":10},{"item":"paintball","qty":5}],"limit":1,"to":"2027-01-10T23:59Z"},
+  {"id":"app.mini-hunt-support-jan","name":"Mini Hunt Support Pack (Jan)","category":"BUNDLE_PACKS","price":{"gems":400},"contents":[{"item":"potion","qty":2},{"item":"special-carving-knife","qty":1},{"item":"ultra-hunting-ticket","qty":1}],"limit":5,"to":"2027-01-31T23:59Z"},
+  {"id":"app.driftgem-weapon","name":"Driftgem: Fire Attack, Pursuit, Focus or Burst","nameJa":"漂流珠：火属性攻撃強化、追撃、集中、連撃","category":"BUNDLE_PACKS","price":{"gems":2000},"contents":[{"item":"driftgem","qty":1}],"limit":3,"to":"2027-01-17T23:59Z"}
+ ],
+ "looks": [
+  {"name":"Seaside A outfit","nameJa":"【シーサイドA】衣装","gems":600,"sold":"2024-07","source":"https://www.dexerto.com/monster-hunter-now/monster-hunter-now-players-angered-by-swimsuit-skin-price-that-costs-more-than-mh-world-2829517/"},
+  {"name":"NY Greetings A outfit","nameJa":"【迎春A】衣装","gems":1000,"to":"2027-01-17T23:59Z","with":[{"item":"wander-droplet","qty":1},{"item":"potion","qty":3}]},
+  {"name":"Superhero outfit, 5 parts, with 2 stickers, a pose and a background","nameJa":"【トゥーンブレイヴ】衣装（5部位）、スタンプ2個、ポーズ、背景","gems":2000,"to":"2027-01-17T23:59Z"},
+  {"name":"NY Greetings stickers, 2 pieces","nameJa":"迎春スタンプ2個","gems":400,"to":"2027-01-17T23:59Z","other":true},
+  {"name":"Now Keyring Ticket","gems":500,"to":"2027-01-17T23:59Z","other":true}
+ ],
+ "appQuestsNow": [
+  {"names":["Seregios","Velkhana"],"namesJa":["セルレギオス","イヴェルカーナ"],"gems":2250,"to":"2027-01-10T23:59Z"},
+  {"names":["Riftborne Coral Pukei-Pukei","Azure Rathalos","Zinogre","Legiana","Deviljho","Black Diablos"],"namesJa":["次元変異プケプケ亜種","リオレウス亜種","ジンオウガ","レイギエナ","イビルジョー","ディアブロス亜種"],"gems":2500,"to":"2027-01-10T23:59Z"},
+  {"names":["Wyvern Gem Shard"],"gems":900,"to":"2027-01-10T23:59Z"}
+ ]
 }

@@ -13,6 +13,7 @@
 .costs b, .usual { text-align: right; white-space: nowrap; }
 .usual { color: var(--text-quiet); }
 .pass .costs { padding: 0; }
+.looks td { white-space: nowrap; }
 .times { display: grid; grid-area: times; place-content: center; justify-items: center; align-self: start; min-width: 68px; height: 54px; flex: none; border-radius: var(--radius-sm); background: var(--raised-high); font-size: 20px; font-weight: 700; line-height: 1.15; }
 .times .unit { font-size: 14px; font-weight: 600; }
 .times.good { background: var(--health); color: var(--ink); }

@@ -76,10 +76,12 @@ const gemsIn = (offer) => offer?.contents.find((c) => c.item === 'gem')?.qty ?? 
 export function offersIn(shop, data, prices, now = new Date()) {
   const current = data.offers.filter((o) => hasStarted(o, now) && !hasEnded(o, now));
   if (shop === 'web') return current;
-  return prices.appPasses.flatMap(({ web, gems }) => {
+  const ownOffers = (prices.appOffers ?? []).filter((o) => hasStarted(o, now) && !hasEnded(o, now));
+  const passes = prices.appPasses.flatMap(({ web, gems }) => {
     const offer = current.find((o) => o.id === web);
     return offer ? [{ ...offer, contents: offer.contents.map((c) => (c.item === 'gem' ? { ...c, qty: gems } : c)) }] : [];
   });
+  return [...passes, ...ownOffers];
 }
 
 const isLimited = (offer) => !offer.rewards && Boolean(offer.to || offer.category === 'LIMITED_TIME');
@@ -104,7 +106,9 @@ export function gemPacksIn(shop, data, prices, now = new Date()) {
   const packs = shop === 'web'
     ? data.gemPacks.filter((p) => hasStarted(p, now) && !hasEnded(p, now))
       .map((p) => ({ id: p.id, name: p.name, nameJa: p.nameJa, gems: packGems(p), usd: p.price, first: p.firstPurchaseGems > 0, daily: false }))
-    : prices.appPacks.map((p) => ({ id: `app-${p.gems}`, gems: p.gems, usd: p.USD, first: Boolean(p.first), daily: false }));
+    : [...prices.appPacks.map((p) => ({ id: `app-${p.gems}`, gems: p.gems, usd: p.USD, first: Boolean(p.first), daily: false })),
+      ...offersIn(shop, data, prices, now).filter((o) => o.category !== 'PASSES' && o.price.money && o.contents.every((c) => c.item === 'gem'))
+        .map((o) => ({ id: o.id, name: o.name, nameJa: o.nameJa, gems: gemsIn(o), usd: o.price.money, first: false, daily: false }))];
   return [...passes, ...packs];
 }
 
@@ -180,7 +184,8 @@ export function timesYourMoney(worth, price) {
 
 export function webExtras(data, prices, now = new Date()) {
   const web = new Map(gemPacksIn('web', data, prices, now).map((p) => [p.id, p]));
-  return [...prices.appPasses, ...prices.appPacks]
+  const bundles = (prices.appOffers ?? []).filter((o) => o.web && !hasEnded(o, now)).map((o) => ({ web: o.web, gems: gemsIn(o) }));
+  return [...prices.appPasses, ...prices.appPacks, ...bundles]
     .filter((p) => web.has(p.web))
     .map((p) => ({ ...web.get(p.web), appGems: p.gems, extra: web.get(p.web).gems - p.gems }));
 }
@@ -198,7 +203,9 @@ const MATERIAL_ICONS = { 2: 'plate', 3: 'plate', 4: 'shell', 6: 'bone', 7: 'tail
 const MATERIAL_NAMES = [[/shell$/i, 'shell'], [/fur$|pelt$|mane$|locks$|whisker$/i, 'hide'], [/marrow$/i, 'bone'], [/spike$|stinger$/i, 'claw'], [/fin$/i, 'wing'], [/flux$/i, 'blood']];
 const materialIcon = (r) => `m-${MATERIAL_ICONS[r.kind] ?? MATERIAL_NAMES.find(([name]) => name.test(r.name))?.[1] ?? 'part'}`;
 const PASS_DAYS = 30;
+const MORE_PLACES = 2;
 const GEM_LOT = 100;
+const LOTS = { gem: GEM_LOT, 'item-box-slot': 100, zenny: 1000 };
 const PASS_PERKS = { 'prime-pass-perks': 'primePerks', 'extreme-pass-perks': 'extremePerks' };
 const QUEST_KEY = 'mhn-offer-value:quest';
 const SHOP_KEY = 'mhn-offer-value:shop';
@@ -234,7 +241,8 @@ function initPage() {
   }
 
   const t = (key, fill = {}) => TEXT[settings.lang][key].replace(/\{(\w+)\}/g, (_, name) => fill[name] ?? '');
-  const nameOf = (thing) => (settings.lang === 'ja' && thing.nameJa) || thing.name || t('gemsName', { gems: number(thing.gems) });
+  const contentText = ({ item, qty }) => `${itemName(item)}${qty > 1 ? `\u00a0×\u00a0${number(qty)}` : ''}`;
+  const nameOf = (thing) => (settings.lang === 'ja' && thing.nameJa) || thing.name || thing.contents?.map(contentText).join(', ') || t('gemsName', { gems: number(thing.gems) });
   const itemName = (id) => nameOf(itemsById.get(id) ?? { name: id });
   const number = (n, digits = 0) => n.toLocaleString('en', { maximumFractionDigits: digits });
   const valueOf = (id) => values.get(id) ?? itemsById.get(id)?.gemsPerUnit ?? null;
@@ -244,6 +252,7 @@ function initPage() {
 
   const money = (amount) => new Intl.NumberFormat('en', { style: 'currency', currency: settings.currency }).format(amount);
   const localPrice = (usd) => priceIn(settings.currency, usd, prices.tiers);
+  const offerPrice = ({ price }) => (price?.gems ? { amount: price.gems * rate.perGem, estimated: false } : localPrice(price?.money));
   function worthText(sum) {
     if (sum.gems === null) return '–';
     const worth = new Intl.NumberFormat('en', { style: 'currency', currency: settings.currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(sum.gems * rate.perGem);
@@ -322,9 +331,9 @@ function initPage() {
     const worthOf = (item) => (outfits.has(item) ? outfits.get(item) : valueOf(item));
     const costs = new Map(splitPrice(contents, price?.amount, worthOf, rate.perGem).map((r) => [r.item, r.each]));
     return el('ul', { className: 'costs' }, ...contents.map(({ item, qty, parts }) => {
-      const label = parts ? t('outfit', { name: outfitName(parts), parts: parts.length }) : `${itemName(item)}${qty > 1 ? ` × ${number(qty)}` : ''}`;
+      const label = parts ? t('outfit', { name: outfitName(parts), parts: parts.length }) : contentText({ item, qty });
       const usual = worthOf(item);
-      return costRow(label, costs.get(item) ?? null, usual === null ? null : usual * rate.perGem, item === 'gem' ? GEM_LOT : 1);
+      return costRow(label, costs.get(item) ?? null, usual === null ? null : usual * rate.perGem, LOTS[item] ?? 1);
     }));
   }
 
@@ -333,7 +342,7 @@ function initPage() {
       timesTile(times, sum.isMinimum ? '+' : ''),
       el('h3', { className: 'title' }, nameOf(offer)),
       el('b', { className: 'price number' }, priceText(price)),
-      el('span', { className: 'worth number' }, [sum.gems === null ? t('worthUnknown') : t('worthRange', { range: worthText(sum) }), limitText(offer)].filter(Boolean).join(' · ')),
+      el('span', { className: 'worth number' }, [offer.price?.gems ? t('gemsPrice', { gems: number(offer.price.gems) }) : '', sum.gems === null ? t('worthUnknown') : t('worthRange', { range: worthText(sum) }), limitText(offer)].filter(Boolean).join(' · ')),
       isLimited(offer) ? el('span', { className: 'ends' }, icon('timer'), el('span', {}, endText(offer))) : null),
     costList(offer, price));
   }
@@ -366,27 +375,56 @@ function initPage() {
       el('p', { className: 'quiet' }, t('passesNote')), el('ul', { className: 'rows' }, ...list.map((o) => passItem(o, planOf(o))))) : null;
   }
 
+  function looksSection() {
+    const looks = prices.looks.filter((look) => look.sold || !hasEnded(look));
+    const monthOf = (month) => new Date(`${month}-01`).toLocaleDateString(settings.lang === 'ja' ? 'ja' : 'en-GB', { year: 'numeric', month: 'long', timeZone: 'UTC' });
+    const extras = ({ with: gifts }) => (gifts ? t('lookWith', { items: gifts.map(contentText).join(settings.lang === 'ja' ? '、' : ', '), worth: gemsInMoney(addUp(gifts, valueOf).gems) }) : '');
+    const rows = looks.sort((a, b) => Boolean(a.other) - Boolean(b.other) || a.gems - b.gems).map((look) => row([
+      el('span', {}, nameOf(look), ...[extras(look), look.sold ? t('lookSold', { date: monthOf(look.sold) }) : endText(look)].filter(Boolean).map((text) => el('span', { className: 'small' }, text))),
+      el('span', {}, el('b', {}, gemsInMoney(look.gems)), el('span', { className: 'small' }, t('gemsPrice', { gems: number(look.gems) })))]));
+    const withGems = offersIn('web', data, prices).flatMap((offer) => groupOutfits(offer.contents).filter((c) => c.parts).map((outfit) => ({ offer, outfit })));
+    const webRows = withGems.map(({ offer, outfit }) => row([
+      el('span', {}, t('outfit', { name: outfitName(outfit.parts), parts: outfit.parts.length }), el('span', { className: 'small' }, t('lookWeb', { gems: number(gemsIn(offer) ?? 0), price: priceText(offerPrice(offer)) }))),
+      el('b', {}, outfitCost(offer, outfit))]));
+    return rows.length + webRows.length ? el('section', { className: 'looks', 'aria-labelledby': 'looksTitle' }, el('h2', { id: 'looksTitle' }, t('looksTitle')), table(null, [t('item'), t('price')], [...webRows, ...rows])) : null;
+  }
+
+  function outfitCost(offer, outfit) {
+    const { each } = splitPrice(groupOutfits(offer.contents), offerPrice(offer)?.amount, (id) => valueOf(id), rate.perGem).find((r) => r.item === outfit.item);
+    return each === null ? '–' : each === 0 ? t('free') : smallMoney(each);
+  }
+
+  function appQuestsNow() {
+    const now = (prices.appQuestsNow ?? []).filter((q) => !hasEnded(q));
+    return now.length ? el('section', { className: 'looks', 'aria-labelledby': 'questsNowTitle' }, el('h2', { id: 'questsNowTitle' }, t('questsNow')), table(null, [t('item'), t('price')], now.map((q) => row([
+      el('span', {}, settings.lang === 'ja' && q.namesJa ? q.namesJa.join('、') : q.names.join(', '), el('span', { className: 'small' }, endText(q))),
+      el('span', {}, el('b', {}, gemsInMoney(q.gems)), el('span', { className: 'small' }, t('gemsPrice', { gems: number(q.gems) })))])))) : null;
+  }
+
   function offersTable(isStale) {
     const judged = (list) => list.map((offer) => {
       const sum = addUp(offer.contents, valueOf);
-      const price = localPrice(offer.price?.money);
-      return { offer, sum, price, times: timesYourMoney(sum.gems === null ? null : sum.gems * rate.perGem, price?.amount) };
+      const price = offerPrice(offer);
+      const times = timesYourMoney(sum.gems === null ? null : sum.gems * rate.perGem, price?.amount);
+      return { offer, sum, price, times: sum.isMinimum && times < 1 ? null : times };
     });
     const ratio = (e) => (e.price ? e.sum.gems / e.price.amount : 0);
-    const limited = shop === 'web' ? judged(limitedOffers(data)).sort((a, b) => ratio(b) - ratio(a)) : [];
-    const entries = judged(offersIn(shop, data, prices).filter((o) => !o.rewards && o.category !== 'PASSES' && !(shop === 'web' && isLimited(o))));
+    const limited = judged(shop === 'web' ? limitedOffers(data) : offersIn(shop, data, prices).filter(isLimited)).sort((a, b) => ratio(b) - ratio(a));
+    const entries = judged(offersIn(shop, data, prices).filter((o) => !o.rewards && o.category !== 'PASSES' && !isLimited(o)));
     const valued = entries.filter((e) => e.sum.gems !== null).sort((a, b) => ratio(b) - ratio(a));
     const rest = entries.filter((e) => e.sum.gems === null);
 
     const nodes = [
       isStale ? el('p', { className: 'quiet' }, t('offersOn', { date: data.checked })) : null,
-      limited.length || valued.length ? el('p', { className: 'quiet intro' }, t('intro')) : null,
+      limited.length || valued.length ? el('p', { className: 'quiet intro' }, t(shop === 'app' ? 'introApp' : 'intro', rateFacts())) : null,
       limited.length ? el('section', { className: 'limited', 'aria-labelledby': 'limitedTitle' }, el('h2', { id: 'limitedTitle' }, t('limitedTitle')),
         el('ul', { className: 'rows offers' }, ...limited.map(offerItem))) : null,
+      shop === 'app' ? looksSection() : null,
+      shop === 'app' ? appQuestsNow() : null,
       passesSection(),
       valued.length ? el('h2', {}, t('alwaysTitle')) : null,
       valued.length ? el('ul', { className: 'rows offers' }, ...valued.map(offerItem)) : null,
-      shop === 'app' ? el('p', { className: 'quiet' }, t('appOffers')) : null,
+      shop === 'app' ? el('p', { className: 'quiet' }, t('appOffers', { date: dayOf(prices.appShopAsOf, true) })) : null,
       details('explain', 'info', t('explain'), el('p', {}, t('rates', rateFacts())),
         el('p', {}, t('split')), el('p', {}, t('passApart')), el('p', {}, t('minimum')), settings.currency === 'USD' ? null : el('p', {}, t('localPrices', { currency: currencyName() })))].filter(Boolean);
     if (rest.length) {
@@ -406,6 +444,10 @@ function initPage() {
   };
   const twoLines = (key, gems) => el('span', { className: 'lines' }, el('span', {}, t(key)), ' ', el('span', {}, t('gemsName', { gems: number(gems) })));
   const gemsInMoney = (gems) => smallMoney(gems * rate.perGem);
+
+  const questDates = () => ({ date: dayOf(prices.appQuest.asOf, true), saleDate: dayOf(prices.appQuest.saleAsOf, true) });
+  const placesOf = () => itemPrices(['web', 'app'].flatMap((place) => offersIn(place, data, prices)), (o) => offerPrice(o)?.amount, valueOf, rate.perGem);
+  const placeName = (offer) => (offer.id.startsWith('app.') ? t('inApp', { name: nameOf(offer) }) : nameOf(offer));
 
   function questTable() {
     const quests = offersIn('web', data, prices).filter((o) => o.rewards);
@@ -428,10 +470,10 @@ function initPage() {
       body.replaceChildren(
         offer.to ? el('p', { className: 'ends' }, icon('timer'), el('span', {}, endText(offer))) : '',
         el('p', { className: 'answer' }, [saleGems * rate.perGem < web.amount ? t('questSale') : '', t(answer)].filter(Boolean).join(settings.lang === 'ja' ? '' : ' ')),
-        table(null, [t('costEach'), t('webShort'), twoLines('appShort', gems), twoLines('saleShort', saleGems)], rows, [t('questEstimate', { date: dayOf(prices.appQuest.asOf, true) })]),
+        table(null, [t('costEach'), t('webShort'), twoLines('appShort', gems), twoLines('saleShort', saleGems)], rows, [t('questEstimate', questDates())]),
         details('questHow', 'info', t('questHow'), el('p', {}, t('questSplit')), el('p', {}, t('questRange', rateFacts())),
           el('p', {}, t('questExtras', { extras }) + (zenny > 0 ? ` ${t('questZenny', { gems: number(zenny) })}` : '')),
-          el('p', {}, t('questAppPrice', { date: dayOf(prices.appQuest.asOf, true) }))));
+          el('p', {}, t('questAppPrice', questDates()))));
     };
     const choices = quests.map((o) => ({ value: o.id, text: monster(o), also: o.name })).sort(byName);
     const first = quests.some((o) => o.id === quest) ? quest : quests[0].id;
@@ -442,12 +484,15 @@ function initPage() {
   }
 
   function itemsTable() {
-    const list = itemPrices(offersIn('web', data, prices), (o) => localPrice(o.price?.money)?.amount, valueOf, rate.perGem);
+    const list = placesOf();
     if (!list.length) return '';
-    const rows = list.map(({ item, places: [best, ...others] }) => row([
-      el('span', {}, itemName(item), el('span', { className: 'small' }, nameOf(best.offer)),
-        ...others.map((p) => el('span', { className: 'small' }, `${nameOf(p.offer)}: ${smallMoney(p.each)}`))),
-      [smallMoney(best.each), 'gain'], valueOf(item) === null ? '–' : gemsInMoney(valueOf(item))]));
+    const rows = list.map(({ item, places: [best, ...others] }) => {
+      const lot = LOTS[item] ?? 1;
+      return row([
+      el('span', {}, contentText({ item, qty: lot }), el('span', { className: 'small' }, placeName(best.offer)),
+        ...others.slice(0, MORE_PLACES).map((p) => el('span', { className: 'small' }, `${placeName(p.offer)}: ${smallMoney(p.each * lot)}`))),
+      [smallMoney(best.each * lot), 'gain'], valueOf(item) === null ? '–' : gemsInMoney(valueOf(item) * lot)]);
+    });
     return details('items', 'tag', t('itemPrices'), table(null, [t('item'), t('cheapest'), t('withGems')], rows, [t('itemPricesNote')]));
   }
 
@@ -551,11 +596,11 @@ function initPage() {
 
   function ownPrices(contents, price) {
     const inMoney = own.unit === 'money';
-    const elsewhere = new Map(itemPrices(offersIn('web', data, prices), (o) => localPrice(o.price?.money)?.amount, valueOf, rate.perGem).map((i) => [i.item, i.places[0]]));
+    const elsewhere = new Map(placesOf().map((i) => [i.item, i.places[0]]));
     const rows = splitPrice(contents, price, valueOf, inMoney ? rate.perGem : 1).filter((r) => r.each !== null && r.item !== 'gem').map(({ item, each }) => {
       const best = elsewhere.get(item);
       return row([itemName(item), each === 0 ? t('freeWithRest') : inMoney ? smallMoney(each) : gemsInMoney(each),
-        best ? el('span', {}, smallMoney(best.each), el('span', { className: 'small' }, nameOf(best.offer))) : '–']);
+        best ? el('span', {}, smallMoney(best.each), el('span', { className: 'small' }, placeName(best.offer))) : '–']);
     });
     const repeatsThePrice = contents.length === 1 && contents[0].qty === 1 && !elsewhere.has(contents[0].item);
     return rows.length && !repeatsThePrice ? table(null, [t('item'), t('hereEach'), t('cheapestWeb')], rows) : '';
@@ -612,7 +657,7 @@ function initPage() {
   }
 
   let shownEnds = '';
-  const endsNow = () => [...limitedOffers(data), ...offersIn('web', data, prices).filter((o) => o.rewards)].map((o) => `${o.id} ${endText(o)}`).join();
+  const endsNow = () => [...limitedOffers(data), ...offersIn('app', data, prices).filter(isLimited), ...offersIn('web', data, prices).filter((o) => o.rewards)].map((o) => `${o.id} ${endText(o)}`).join();
   function followTime() {
     if (!document.hidden && document.activeElement?.id !== 'quest' && shownEnds !== endsNow()) drawTables();
   }
