@@ -25,7 +25,10 @@
 .offer-head .ends { grid-area: ends; }
 .ends { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
 .ends .icon { width: 18px; height: 18px; color: var(--text-quiet); }
-#primePass { margin: 0; }
+.page > .check { margin-top: 8px; }
+#gemRate { margin-left: 38px; font-size: 14px; }
+.lines > span { display: block; white-space: nowrap; }
+.quests .ends { margin-bottom: 8px; }
 .limited { margin: 20px 0 28px; }
 .offer-head .turn { grid-area: turn; justify-self: end; }
 

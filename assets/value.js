@@ -331,7 +331,7 @@ function initPage() {
   const limitText = ({ limit }) => (limit === 1 ? t('once') : limit ? t('times', { limit }) : '');
 
   /** The verdict as an icon, with its word for screen readers. */
-  const verdictMark = (verdict) => el('span', { className: `verdict ${verdict}` }, icon(verdict), el('span', { className: 'unseen' }, `${t('worth')} ${t(verdict)}. `));
+  const verdictMark = (verdict) => el('span', { className: `verdict ${verdict}` }, icon(verdict), el('span', { className: 'unseen' }, `${t(`${verdict}Short`)}. `));
 
   /* The bar: the white line is the price, and the bar is what the contents are worth next to it. It ends at four times the price. */
   const BAR_END = 4;
@@ -389,7 +389,7 @@ function initPage() {
       shop === 'app' ? el('p', { className: 'quiet' }, t('appOffers')) : null,
       details('explain', 'info', t('explain'), el('p', {}, t('rates', rateFacts())),
         ...['yes', 'no'].map((v) => el('p', { className: 'meaning' }, verdictMark(v), t(`${v}Means`))),
-        el('p', {}, t('minimum')), settings.currency === 'USD' ? null : el('p', {}, t('localPrices', { currency: currencyName() })))].filter(Boolean);
+        hasPass ? el('p', {}, t('passLimit')) : null, el('p', {}, t('minimum')), settings.currency === 'USD' ? null : el('p', {}, t('localPrices', { currency: currencyName() })))].filter(Boolean);
     if (rest.length) {
       nodes.push(details('rest', 'unknown', t('withoutValue', { count: rest.length }), table(null, [t('offer'), t('price')], rest.map((e) => {
         const [first, ...others] = e.offer.contents;
@@ -405,6 +405,7 @@ function initPage() {
     const digits = settings.currency === 'JPY' ? (amount < 100 ? 1 : 0) : 2;
     return new Intl.NumberFormat('en', { style: 'currency', currency: settings.currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount);
   };
+  const twoLines = (key, gems) => el('span', { className: 'lines' }, el('span', {}, t(key)), ' ', el('span', {}, t('gemsName', { gems: number(gems) })));
   const gemsInMoney = (gems) => smallMoney(gems * rate.perGem);
 
   function questTable() {
@@ -429,7 +430,7 @@ function initPage() {
       body.replaceChildren(
         offer.to ? el('p', { className: 'ends' }, icon('timer'), el('span', {}, endText(offer))) : '',
         el('p', { className: 'answer' }, [saleGems * rate.perGem < web.amount ? t('questSale') : '', t(answer)].filter(Boolean).join(settings.lang === 'ja' ? '' : ' ')),
-        table(null, [t('costEach'), t('webShort'), t('appGemsPrice', { gems: number(gems) }), t('appSalePrice', { gems: number(saleGems) })], rows, [t('questEstimate', { date: prices.appQuest.asOf })]),
+        table(null, [t('costEach'), t('webShort'), twoLines('appShort', gems), twoLines('saleShort', saleGems)], rows, [t('questEstimate', { date: prices.appQuest.asOf })]),
         details('questHow', 'info', t('questHow'), el('p', {}, t('questSplit')), el('p', {}, t('questRange', rateFacts())),
           el('p', {}, t('questExtras', { extras }) + (zenny > 0 ? ` ${t('questZenny', { gems: number(zenny) })}` : '')),
           el('p', {}, t('questAppPrice', { date: prices.appQuest.asOf }))));
@@ -593,6 +594,7 @@ function initPage() {
   function drawTables() {
     const { low, high } = gemRates(shop, data, prices, settings.currency);
     rate = hasPass ? low : high;
+    $('gemRate').textContent = t('gemRate', rateFacts());
     shownEnds = endsNow();
     const age = daysSince(data.checked);
     const isStale = age > STALE_DAYS;
