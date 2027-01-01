@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title data-ja="技とモーション値 | Monster Hunter Now Helper">Moves and motion values | Monster Hunter Now Helper</title>
+  <meta name="description" content="The moves of every Monster Hunter Now weapon type with the motion value of each hit, and the combos our Best build page counts with.">
+  <meta name="theme-color" content="#f3e8c6">
+  <script src="assets/theme.js"></script>
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/saira-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site-bar">
+  <p class="site-name">Monster Hunter Now Helper</p>
+  <nav class="tabs" aria-label="Pages" data-ja-label="ページ">
+    <ul>
+      <li><a href="index.html"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#timer"/></svg><span data-ja="タイマー">Timer</span></a></li>
+      <li><a href="build.html"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#sword"/></svg><span data-ja="最強装備">Best build</span></a></li>
+      <li><a href="value.html"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#tag"/></svg><span data-ja="お得度">Offers</span></a></li>
+    </ul>
+  </nav>
+  <div id="siteSettings" class="site-settings"></div>
+</header>
+
+<main class="page">
+  <h1 data-ja="技とモーション値">Moves and motion values</h1>
+  <p class="note" data-ja="モーション値100の攻撃は、攻撃力と属性値の合計の100%のダメージを与えます（肉質100の場合）。">A hit with motion value 100 deals 100% of your attack plus element, on a body part with a hit zone of 100.</p>
+  <div class="types" id="types" role="group" aria-label="Weapon type" data-ja-label="武器種"></div>
+  <div id="list" aria-live="polite"><p data-ja="読み込み中…">Loading…</p></div>
+  <noscript><p>This page needs JavaScript.</p></noscript>
+  <p class="note"><a href="build.html" data-ja="最強装備に戻る">Back to Best build</a></p>
+  <p class="note"><span data-ja="出典：">Source:</span> <a href="https://mhn.quest" target="_blank" rel="noopener">mhn.quest</a></p>
+
+  <footer class="page-foot"><span class="site-name">Monster Hunter Now Helper</span></footer>
+</main>
+
+<script type="module" src="assets/moves.js"></script>
+<script type="module" src="assets/account.js"></script>
+<script src="assets/visit-counter.js"></script>
+</body>
+</html>

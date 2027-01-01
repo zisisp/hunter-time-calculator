@@ -29,7 +29,7 @@ test('conditions on a skill are printed', () => {
   const text = facts(db, effects, 'great-sword');
   assert.match(text, /- Reckless: .*rules out perfect evades/);
   assert.match(text, /- Offensive Dodger: .*needs a perfect evade/);
-  const shown = ['k', 'v', 'e', 'ammo', 'need', 'hp', 'play', 'roar', 'ailment', 'perfectEvade', 'noPerfectEvade', 'gaugeFull', 'late', 'note', 'types', 'id', 'uptime', 'uptimeOf', 'preset', 'group'];
+  const shown = ['k', 'v', 'e', 'ammo', 'need', 'hp', 'play', 'roar', 'ailment', 'perfectEvade', 'noPerfectEvade', 'gaugeFull', 'late', 'note', 'types', 'id', 'uptime', 'uptimeOf', 'preset', 'group', 'most', 'chance', 'ownAilment'];
   assert.deepEqual([...new Set(Object.values(effects.skills).flat().flatMap(Object.keys))].filter(k => !shown.includes(k)), []);
 });
 

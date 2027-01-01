@@ -56,7 +56,7 @@ On `origin/main`, run `npm ci --prefix tools`, `NODE_USE_ENV_PROXY=1 node tools/
 
 1. Branch `claude/fix-game-data-<date, as 2027-01-31>` from `origin/main`.
 2. Correct or add the entry in `data/effects.json`, using only the kinds it already describes. The numbers must be the ones in `game`. Ask the expert agents of the weapons it suits, and `algorithm-engineer`, when it is not plain what the skill does.
-3. A skill that needs a new kind of effect, or whose strength no source gives, is not added: the page then lists it as not counted. Say so in the report. A skill that does nothing for damage needs no entry, only step 4. If a skill got another key, move its entry to the new key.
+3. A skill that needs a new kind of effect, or whose strength no source gives, is not added: the page then lists it as new and not looked at yet, until its key is in `notCounted` of `data/effects.json` under the reason. Say so in the report. A skill that does nothing for damage needs no entry, only step 4. If a skill got another key, move its entry to the new key.
 4. Record that it was done: `node tools/check-game-data.mjs --no-news --reviewed "<skill name>"`. Never record a skill you did not compare.
 
 ## 4. Repairing a script

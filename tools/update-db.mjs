@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readLiterals } from './read-literals.mjs';
-import { buildCombos } from './combos.mjs';
+import { buildCombos, listMoves } from './combos.mjs';
 import { PAGES, japaneseNames, lost as lostParts, massChanges, overlay, pageUrl, readPage } from './official-data.mjs';
 
 const SITE = 'https://mhn.quest';
@@ -90,9 +90,12 @@ const label = (type, k) => { const t = en.motion[['light-gun', 'heavy-gun'].incl
 const combos = buildCombos(motions.default);
 for (const [type, c] of Object.entries(combos)) {
   c.styles = c.styles.map(s => label(type, s).replace(/ Style$/, ''));
-  for (const x of [...c.combos, ...c.sp]) { x.names = x.steps.map(s => label(type, s)); for (const k of ['mv', 'sp', 'air', 'art', 'chg']) x[k] = Math.round(x[k] * 10) / 10; for (const k of ['artAir', 'artChg']) if (type !== 'gunlance' || !x[k]) delete x[k]; }
+  for (const x of [...c.combos, ...c.sp]) { x.names = x.steps.map(s => label(type, s)); for (const k of ['mv', 'sp', 'air', 'art', 'chg', 'shield', 'morph', 'stun', 'hits']) x[k] = Math.round(x[k] * 10) / 10; for (const k of ['artAir', 'artChg']) if (type !== 'gunlance' || !x[k]) delete x[k]; for (const k of ['shield', 'morph', 'stun', 'last', 'parry', 'dodge']) if (!x[k]) delete x[k]; }
 }
-for (const c of Object.values(combos)) for (const x of Object.values(c.ammo ?? {})) { delete x.artAir; delete x.artChg; }
+for (const c of Object.values(combos)) for (const x of Object.values(c.ammo ?? {})) for (const k of ['artAir', 'artChg', 'shield', 'morph', 'stun']) if (!x[k] || /^art/.test(k)) delete x[k];
+const everyMove = listMoves(motions.default), GUN_SPECIALS = { 'light-gun': /-501$/, 'heavy-gun': /-50[34]/ };
+for (const [type, c] of Object.entries(combos)) c.moves = (everyMove[type] ?? everyMove.bowgun.filter(m => !/-50/.test(m.name) || GUN_SPECIALS[type].test(m.name)))
+  .map(({ name, style, kind, after, times, hits }) => ({ name: label(type, name), style, ...(kind && !/^phial-/.test(name) && { kind }), ...(after && { after: label(type, after) }), ...(times && { times }), hits: hits.map(([mv, n]) => (n > 1 ? [mv, n] : [mv])) }));
 combos.gunlance.fixed = (d['shelling-coeff'] ?? []).slice(1);
 const db = {
   source: { site: SITE, files: { ...files, en: enFile } },

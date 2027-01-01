@@ -445,8 +445,10 @@ function fillChoices() {
   fillWishes();
   const w = db.weapons[picked()];
   $('scField').hidden = !!w && !w.sc;
-  $('leftOut').textContent = names([...ignored().map((k) => skillOf(k).name), ...skillsLeftOut(db, effects)]);
-  $('updated').textContent = t.updated(db.updated);
+  const reasons = (rows) => rows.map(([who, why]) => el('li', {}, el('b', { textContent: who }), why));
+  const asleep = ignored().map((k) => skillOf(k).name);
+  $('partly').replaceChildren(...reasons(Object.entries(t.partly).map(([key, where]) => [say(skillOf(key).name), where])));
+  $('leftOut').replaceChildren(...reasons([...(asleep.length ? [{ reason: 'situational', names: asleep }] : []), ...skillsLeftOut(db, effects)].map((g) => [names(g.names), t.why[g.reason]])));
 }
 
 function leaveOutSkill(key) {

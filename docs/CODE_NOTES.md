@@ -20,6 +20,9 @@ The code has no comments (see `CLAUDE.md`). This file holds what someone must kn
 - More affinity is not always better (it works against Critical Ferocity), and neither is a faster gauge (a special can be slower than the combo it replaces). These sums must never count towards one piece beating another. `engine/src/model.rs` has the same list.
 - The site lists no uptime for some combinations of blights; the best part of the combination is used as a safe floor.
 - `buildContext` takes `exclude` as a Set of `"part:set"`, `skillsOut` as a Set of skill ids, `want` as a Map from skill id to level, and `uptime` by skill key in %. `keepAll` keeps the pieces that others beat and is only for tests.
+- `cat` in a rotation holds the motion values per kind, in the order of `shares`; `shells` is all, aerial, charged, last; `opener` is the first hit as motion values and as a shell. `NO_COUNTER`, `packWeapon` and the reader in `engine/src/model.rs` must have the same lengths.
+- `keep` must compare everything a skill can work on, or a combo that is only better with that skill disappears.
+- Older combos, such as those in `tools/controls.json`, lack the newer fields, so they are read with a default.
 - In a rotation, rates are per second. A style that only adds a counter keeps the combos of no style.
 
 ## Best build: the engine (`assets/build-engine.js`, `engine/src`)

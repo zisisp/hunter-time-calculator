@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  PACE, PARTS, SITUATIONAL, buildContext, evaluate, gunStep, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, stylesOf, unpack, weaponValues,
+  PACE, PARTS, SITUATIONAL, buildContext, comboSeconds, evaluate, gunStep, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, skillsLeftOut, stylesOf, unpack, weaponValues,
 } from '../assets/build-model.js';
+import { TEXT } from '../assets/build-text.js';
 import { narrow } from '../assets/combobox.js';
 import { loadEngine, createFinder } from '../assets/build-engine.js';
 
@@ -225,12 +226,12 @@ test('a skill counts for the share of the hunt it is active', () => {
   assert.equal(list(null, 'full').get('Reflection').preset, 50);
   assert.ok(!list(null, 'full').has('Attack Boost'), 'always active');
   for (const index of weapons) {
-    const x = db.weapons[index], r = rotations(db, x, 0);
+    const x = db.weapons[index], r = stylesOf(db, x, 20).flatMap((n) => rotations(db, x, n));
     for (const { key, never } of partTimeSkills(db, effects, x, null, 'full')) {
       if (never) continue;
       const id = db.skills.findIndex((s) => s.key === key), levels = new Map([[id, 5], [skill('Hellfire Cloak'), 3]]);
-      const best = (n) => { const c = contextOf(x, { hp: 'full', uptime: { [key]: n } }); return Math.max(...r.flatMap((q) => c.stances.map((s) => evaluate(db, c, { atk: 1000, ele: x.ele ? 500 : 0, crit: 10, shell: x.type === 'gunlance' ? 500 : 0, spShell: x.type === 'gunlance' ? 550 : 0 }, q, s, levels).damage))); };
-      assert.ok(best(100) > best(0), `${db.skills[id].name} on ${x.type} ${x.ele}`);
+      const each = (n) => { const c = contextOf(x, { hp: 'full', uptime: { [key]: n } }); return r.map((q) => Math.max(...c.stances.map((s) => evaluate(db, c, { atk: 1000, ele: x.ele ? 500 : 0, crit: 10, shell: x.type === 'gunlance' ? 500 : 0, spShell: x.type === 'gunlance' ? 550 : 0 }, q, s, levels).damage))); }, off = each(0);
+      assert.ok(each(100).some((damage, i) => damage > off[i]), `${db.skills[id].name} on ${x.type} ${x.ele}`);
     }
   }
 });
@@ -324,4 +325,57 @@ test('a bowgun fires every ammo type in turn, because a reload loads the next on
   near(all[0].main.rate, mv / at(0, 0), 'motion values per second');
   near(all[0].gun[3 * 4 + 3], at(0, 0) / at(3, 3), 'speed with both skills at level 3');
   assert.equal(all[0].main.name, gun.ammo.map((a) => a.name).join(' → '));
+});
+
+test('skills for certain weapons and moves count there and nowhere else', () => {
+  const grows = (name, weapon, level = 3) => {
+    const context = contextOf(weapon, { hp: 'full' }), id = skill(name);
+    const values = { atk: 2000, ele: 500, crit: 10, shell: weapon.type === 'gunlance' ? 500 : 0, spShell: weapon.type === 'gunlance' ? 550 : 0 };
+    const gains = stylesOf(db, weapon, 20).flatMap((style) => rotations(db, weapon, style)).flatMap((r) => context.stances.filter((s) => playable(r, s)).map((s) => evaluate(db, context, values, r, s, new Map([[id, level]])).damage / evaluate(db, context, values, r, s, new Map()).damage - 1));
+    assert.ok(Math.min(...gains) > -1e-9, `${name} lowers the damage on ${weapon.type}`);
+    return Math.max(...gains) > 1e-9;
+  };
+  const on = (name, ele, level) => db.types.map((t) => t.key).filter((type) => weapons.some((i) => db.weapons[i].type === type && (!ele || db.weapons[i].ele === ele) && grows(name, db.weapons[i], level))).sort();
+  assert.deepEqual(on('Heavy Shield'), ['gunlance', 'lance', 'shield-sword']);
+  assert.deepEqual(on('Final Shot'), ['charge-blade', 'gunlance', 'heavy-gun', 'light-gun']);
+  assert.deepEqual(on('Morph Attack Boost'), ['charge-blade', 'switch-axe']);
+  assert.deepEqual(on('Aggressive Dodger'), db.types.map((t) => t.key).sort());
+  assert.ok(!on('Stunning Impact').some((type) => ['dual-blades', 'long-sword', 'bow'].includes(type)));
+  for (const type of ['long-sword', 'hammer', 'switch-axe']) assert.ok(on('Retaliation').includes(type), `Retaliation on ${type}`);
+  for (const [name, ele] of [['Blast Exploit', 'blast'], ['Rude Awakener', 'sleep'], ['Paralytic Surge', 'paralysis']]) {
+    assert.ok(on(name, ele).includes('great-sword'), `${name} on a ${ele} weapon`);
+    assert.deepEqual(on(name, 'fire'), [], `${name} without ${ele}`);
+  }
+});
+
+test('a perfect evade makes the first hit of the next attack stronger, and only that hit', () => {
+  const w = db.weapons.find((x) => x.type === 'great-sword' && !x.ele && x.atk[49] > 0), context = contextOf(w, { hp: 'full' });
+  const stance = context.stances.find((s) => s.play === 'evade'), values = { atk: 1000, ele: 0, crit: 0, shell: 0, spShell: 0 }, id = skill('Aggressive Dodger');
+  const r = rotations(db, w, 0).find((x) => x.counter && x.dodges > 1 && x.counter.opener[0] > x.special.opener[0]);
+  const gain = (stanceOf, level) => evaluate(db, context, values, r, stanceOf, new Map([[id, level]])).damage - evaluate(db, context, values, r, stanceOf, new Map()).damage;
+  near(gain(stance, 5), 0.6 * r.dodges * r.counter.opener[0] * 1000 / 100, 'the openers at 60%');
+  for (const s of context.stances.filter((x) => x.play !== 'evade')) assert.equal(gain(s, 5), 0);
+});
+
+test('every reason for leaving a skill out is for a skill that exists and is not counted', () => {
+  for (const [reason, keys] of Object.entries(effects.notCounted)) for (const key of keys) {
+    assert.ok(db.skills.some((s) => s.key === key), key);
+    assert.ok(!effects.skills[key], `${key} is counted`);
+    assert.ok(reason === 'defence' || (TEXT.en.why[reason] && TEXT.ja.why[reason]), reason);
+  }
+  const groups = skillsLeftOut(db, effects);
+  assert.ok(groups.some((g) => g.reason === 'air' && g.names.some((n) => (n.en ?? n) === 'Jump Master')));
+  assert.ok(!groups.some((g) => g.reason === 'defence'));
+  const added = { ...db, skills: [...db.skills, { key: 'new', name: 'Brand New', max: 1, desc: ['Damage +10%'] }] };
+  assert.deepEqual(skillsLeftOut(added, effects).find((g) => g.reason === 'unknown').names, ['Brand New']);
+});
+
+test('the moves page has the moves and a time for every combo of every weapon type', () => {
+  for (const t of db.types) {
+    const { moves, combos } = db.combos[t.key];
+    assert.ok(moves.length > 10 && moves.every((m) => m.name && m.style <= t.styles.length && m.hits.some(([mv]) => mv > 0)), t.key);
+    for (const c of combos) assert.ok(comboSeconds(db, t.key, c) > 0, `${t.key} ${c.names}`);
+  }
+  const named = new Set(db.combos['great-sword'].moves.map((m) => m.name));
+  for (const c of db.combos['great-sword'].combos) for (const n of c.names) assert.ok(named.has(n) || /Evade|Attack|Guard/.test(n), n);
 });
