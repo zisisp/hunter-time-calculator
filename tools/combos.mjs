@@ -8,11 +8,11 @@ function sum(hits, acc) {
     const k = n || 1, v = mv * k;
     acc.mv += v; acc.sp += sp * k;
     if (air) acc.air += v;
-    if (art) acc.art += v;
+    if (art) { acc.art += v; if (air) acc.artAir += v; if (chg) acc.artChg += v; }
     if (chg) acc.chg += v;
   }
 }
-const zero = () => ({ mv: 0, sp: 0, air: 0, art: 0, chg: 0 });
+const zero = () => ({ mv: 0, sp: 0, air: 0, art: 0, chg: 0, artAir: 0, artChg: 0 });
 const mvOf = m => { const a = zero(); if (m.hits) sum(m.hits, a); return a.mv; };
 
 export function buildCombos(motions) {
@@ -63,6 +63,7 @@ export function buildCombos(motions) {
           if (m.name !== 'no-name') steps.push(m.name);
         };
         r.forEach(add);
+        if (steps.includes('wyrmstake-blast') && !steps.includes('explosion') && hits.explosion) { sum(hits.explosion, a); steps.push('explosion'); }
         if (!a.mv) continue;
         const c = { style, v, steps, n: Math.max(1, n), counter, ...a };
         if (sp) { if (!style) sps.push(c); } else {
