@@ -1,7 +1,8 @@
-export function mergeChoices(names, device, cloud, lastSynced = {}) {
+export function mergeChoices(names, device, cloud, lastSynced = {}, edited = []) {
   const merged = {}, toDevice = {}, toCloud = {};
   for (const name of names) {
-    const changedHere = device[name] !== undefined && lastSynced[name] !== undefined && device[name] !== lastSynced[name];
+    const changedHere = device[name] !== undefined && device[name] !== lastSynced[name]
+      && (lastSynced[name] !== undefined || edited.includes(name));
     const value = changedHere ? device[name] : cloud[name] ?? device[name];
     if (value === undefined) continue;
     merged[name] = value;

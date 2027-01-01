@@ -71,19 +71,23 @@ async function exchange(mayReload) {
     forgetAccount();
     return null;
   }
-  const { merged, toDevice, toCloud } = mergeChoices(NAMES, readDevice(), saved.data()?.values ?? {}, account.lastSynced);
+  const { merged, toDevice, toCloud } = mergeChoices(NAMES, readDevice(), saved.data()?.values ?? {}, account.lastSynced, readAccount()?.edited);
   if (!isEmpty(toCloud) || !saved.exists()) {
     await store.setDoc(choicesOf(user.uid), { values: toCloud, updatedAt: store.serverTimestamp() }, { merge: true });
   }
   if (!readAccount()) return null;
-  if (isEmpty(toDevice)) writeAccount({ ...account, lastSynced: merged });
+  const synced = (lastSynced) => {
+    const { edited = [] } = readAccount(), now = readDevice();
+    writeAccount({ ...account, lastSynced, edited: edited.filter((name) => now[name] !== merged[name]) });
+  };
+  if (isEmpty(toDevice)) synced(merged);
   else if (mayReload()) {
     for (const [name, text] of Object.entries(toDevice)) localStorage.setItem(CHOICES[name], text);
-    writeAccount({ ...account, lastSynced: merged });
+    synced(merged);
     location.reload();
   } else {
     const waiting = Object.keys(toDevice).map((name) => [name, account.lastSynced?.[name]]);
-    writeAccount({ ...account, lastSynced: { ...merged, ...Object.fromEntries(waiting) } });
+    synced({ ...merged, ...Object.fromEntries(waiting) });
   }
   return 'saved';
 }
@@ -99,8 +103,13 @@ function sync(mayReload = () => false) {
 }
 
 let saveTimer;
-function saveSoon() {
-  if (!readAccount()) return;
+function saveSoon({ detail }) {
+  const account = readAccount();
+  if (!account) return;
+  if (detail.changed && touched) {
+    const name = NAMES.find((each) => CHOICES[each] === detail.key);
+    writeAccount({ ...account, edited: [...new Set([...account.edited ?? [], name])] });
+  }
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { if (hasUnsaved(readDevice(), readAccount()?.lastSynced)) sync(); }, SAVE_DELAY_MS);
 }

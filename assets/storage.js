@@ -9,6 +9,10 @@ export const CHOICES = {
 };
 
 export function remember(key, text) {
-  try { localStorage.setItem(key, text); } catch { return; }
-  document.dispatchEvent(new CustomEvent('choice-saved'));
+  let changed;
+  try {
+    changed = localStorage.getItem(key) !== text;
+    localStorage.setItem(key, text);
+  } catch { return; }
+  document.dispatchEvent(new CustomEvent('choice-saved', { detail: { key, changed } }));
 }

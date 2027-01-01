@@ -6,7 +6,7 @@ Signing in is optional. Without an account the site works as before and contacts
 
 - `assets/storage.js` lists every choice the site remembers. Pages save through `remember`, which writes to `localStorage` and announces the change. A new choice needs its name in that list and in `firestore.rules`.
 - `assets/account.js` draws the account button and sheet, and loads the Firebase SDK from Google's CDN only when the sheet opens or the visitor is already signed in.
-- `assets/account-sync.js` decides what goes where. A choice changed on this device since the last sync wins; otherwise the account wins. So defaults written by a page opened for the first time never replace what the account has.
+- `assets/account-sync.js` decides what goes where. A choice changed on this device since the last sync wins; otherwise the account wins. A choice never synced here wins only if the visitor made it by hand, which the browser notes as `edited`. So defaults written by a page opened for the first time never replace what the account has.
 - When the account has something newer, the page reloads once to use it. If the visitor has already touched the page, the new choices wait for the next page.
 - A change that could not be sent stays marked as unsent, and goes out the next time a page opens.
 
@@ -16,7 +16,7 @@ Signing in is optional. Without an account the site works as before and contacts
 |---|---|
 | Firebase Authentication | Name, email address, profile picture link, sign-in dates |
 | Firestore, `users/{uid}/saved/choices` | `values`: the choices as text, one entry per name in `assets/storage.js`; `updatedAt` |
-| The browser, `mhn-helper:account` | User id, email address, the choices at the last sync |
+| The browser, `mhn-helper:account` | User id, email address, the choices at the last sync, the names of choices edited since |
 
 "Delete my account" removes the document first and then the sign-in. Another device that was signed in notices at its next page and signs out, without writing the document again. `privacy.html` tells visitors all this; change it whenever the table above changes.
 

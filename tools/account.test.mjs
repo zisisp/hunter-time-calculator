@@ -28,6 +28,11 @@ test('defaults written by a page opened for the first time do not replace the ac
   assert.deepEqual(merge({ build: 'defaults' }, { build: 'chosen' }, { maxHp: '120' }).toDevice, { build: 'chosen' });
 });
 
+test('a choice made by hand wins even when it was never synced here', () => {
+  const { merged, toCloud } = mergeChoices(NAMES, { maxHp: '140' }, { maxHp: '120' }, { settings: 's' }, ['maxHp']);
+  assert.deepEqual([merged, toCloud], [{ maxHp: '140' }, { maxHp: '140' }]);
+});
+
 test('a browser that lost its data gets it back', () => {
   assert.deepEqual(merge({}, { maxHp: '120' }, { maxHp: '120' }).toDevice, { maxHp: '120' });
 });
