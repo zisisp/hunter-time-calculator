@@ -154,6 +154,8 @@ test('a price is split over the contents, and nothing is guessed about two unkno
   near(each([{ item: 'gem', qty: 4000 }, { item: 'driftstone', qty: 5 }])[1], 0);
   near(each([{ item: 'gem', qty: 4000 }, { item: 'driftstone', qty: 5 }])[0], 10 / 4000);
   assert.deepEqual(each([{ item: 'x', qty: 1 }, { item: 'y', qty: 1 }, { item: 'a', qty: 1 }]), [null, null, null]);
+  assert.deepEqual(each([{ item: 'driftstone', qty: 2 }, { item: 'driftstone', qty: 3 }]), [2], 'the same item twice');
+  assert.deepEqual(each([{ item: 'driftstone', qty: 2 }, { item: 'driftstone', qty: null }]), [null]);
   assert.deepEqual(each([{ item: 'a', qty: null }]), [null]);
 });
 

@@ -165,7 +165,9 @@ export function addUp(contents, valueOf) {
  * gets what is left after the rest at gemPrice; with two or more such kinds nobody can tell, and each is null.
  */
 export function splitPrice(contents, price, valueOf, gemPrice) {
-  const { rows, gems } = addUp(contents, valueOf);
+  const total = new Map();   // the same item may be listed twice, and one unreadable quantity makes its total unreadable
+  for (const { item, qty } of contents) total.set(item, isAmount(qty) && total.get(item) !== null ? (total.get(item) ?? 0) + qty : null);
+  const { rows, gems } = addUp([...total].map(([item, qty]) => ({ item, qty })), valueOf);
   const unknown = rows.filter((r) => r.gems === null);
   if (!isAmount(price) || unknown.length > 1 || rows.some((r) => !(r.qty > 0))) return rows.map(({ item, qty }) => ({ item, qty, each: null }));
   if (!unknown.length) return rows.map(({ item, qty, gems: value }) => ({ item, qty, each: gems > 0 ? (price * value) / gems / qty : null }));
