@@ -1,6 +1,6 @@
 import { settings, icon } from './site.js';
 import { combobox } from './combobox.js';
-import { TEXT } from './value-text.js';
+import { MENU, TEXT } from './value-text.js';
 
 const isAmount = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
@@ -442,7 +442,7 @@ function initPage() {
 
   const unfolded = new Set();
   function details(id, image, title, ...children) {
-    const node = el('details', { open: unfolded.has(id) }, el('summary', {}, icon(image), el('span', { className: 'name' }, title), icon('down')), ...children);
+    const node = el('details', { open: unfolded.has(id), 'data-menu': MENU[settings.lang][id] ?? '' }, el('summary', {}, icon(image), el('span', { className: 'name' }, title), icon('down')), ...children);
     node.addEventListener('toggle', () => { if (node.open) unfolded.add(id); else unfolded.delete(id); });
     return node;
   }
