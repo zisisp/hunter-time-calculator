@@ -27,7 +27,6 @@ export function mergeSettings(guess, saved) {
 
 const REPOSITORY = 'https://github.com/zisisp/hunter-time-calculator';
 
-/** Where visitors write to us. The bug form is .github/ISSUE_TEMPLATE/bug.yml, and `page` fills in its field of that name. */
 export const contactLinks = (page) => ({
   bug: `${REPOSITORY}/issues/new?${new URLSearchParams({ template: 'bug.yml', page })}`,
   forum: `${REPOSITORY}/discussions`,
@@ -167,7 +166,6 @@ function buildControls() {
   document.body.append(sheet);
 }
 
-/** "Report a bug" and "Forum", under the community line of every page. */
 function buildContact() {
   const community = document.querySelector('.community');
   if (!community) return;

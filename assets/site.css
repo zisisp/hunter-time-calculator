@@ -200,7 +200,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .community > p { color: var(--text-quiet); font-size: 15px; }
 .community ul { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; list-style: none; }
 .community li { flex: 1 1 auto; }
-.community li:first-child:nth-last-child(4), .community li:first-child:nth-last-child(4) ~ li { flex-basis: 40%; }  /* four: two by two on a phone */
+.community li:first-child:nth-last-child(4), .community li:first-child:nth-last-child(4) ~ li { flex-basis: 40%; }
 .chip {
   display: flex;
   align-items: center;

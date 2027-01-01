@@ -1,10 +1,3 @@
-# Reads the web store every day and publishes the offers. No AI is involved.
-# Anything the script is not sure about (exit code 1 or 2) or a failing test publishes nothing, so the site keeps
-# its last good prices, and the run fails. No public issue is opened: an agent looks at the runs every morning,
-# records a failure on the private board and sends a fix: .claude/skills/update-offers/SKILL.md
-#
-# Started by hand on another branch, it runs that branch's script and publishes only the offer files to main.
-# That is how a fix brings the page up to date before its pull request is merged.
 name: Update offers
 
 on:
