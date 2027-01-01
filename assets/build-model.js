@@ -42,7 +42,10 @@ export function partTimeSkills(db, effects, weapon, monster, health, ailments = 
   return out;
 }
 
+export const SITUATIONAL = ['火場怪力', '無傷', '怨恨', '死裡逃生', '轉禍為福', '奇襲', '勇猛', '屹立不倒'];
+
 function skillEntries(db, effects, key, ctx, stance) {
+  if (ctx.ignore?.has(key)) return null;
   const rows = [];
   for (const e of effects.skills[key] ?? []) {
     if (e.types && !e.types.includes(ctx.type)) continue;
@@ -106,11 +109,11 @@ export function buildContext(db, effects, ctx) {
   const mixed = new Set(used.filter((id) => id === reckless || tables[id].some((rows) => rows?.some(([sum, v]) => twoSided.has(sum) || v.some((x, l) => x < (v[l - 1] ?? 0))))));
 
   const stones = new Map();
-  for (const d of db.driftstones) if (ctx.events || !d.event) for (const s of d.skills) if (local.has(s) && !ctx.skillsOut?.has(s)) stones.set(s, [...(stones.get(s) ?? []), d.name]);
+  if (ctx.driftstones !== false) for (const d of db.driftstones) if (ctx.events || !d.event) for (const s of d.skills) if (local.has(s) && !ctx.skillsOut?.has(s)) stones.set(s, [...(stones.get(s) ?? []), d.name]);
 
   const parts = PARTS.map((part) => {
     const all = db.armor[part].map((piece, index) => ({
-      index, slots: piece.slots.filter((g) => ctx.armorGrade >= g).length,
+      index, slots: ctx.driftstones === false ? 0 : piece.slots.filter((g) => ctx.armorGrade >= g).length,
       skills: levelsAt(piece.skills, ctx.armorGrade).filter(([s]) => local.has(s)),
       open: (db.sets.find((s) => s.key === piece.set)?.unlock ?? 1) <= ctx.armorGrade,
     })).filter((p) => p.open && !ctx.exclude?.has(`${part}:${db.armor[part][p.index].set}`)

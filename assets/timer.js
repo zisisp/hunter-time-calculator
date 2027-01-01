@@ -43,23 +43,26 @@ function calculate() {
 
   if (totalError || currentError) {
     $('huntTime').textContent = '–';
+    $('huntHp').textContent = '–';
     $('fullTime').textContent = '–';
     $('spoken').textContent = '';
     return;
   }
 
   const current = entered === 1 ? 0 : entered;
+  const huntHp = Math.ceil(READY_SHARE * total);
   const ready = current >= READY_SHARE * total;
   const hunt = formatMinutes(minutesTo(READY_SHARE, total, current));
   const full = current >= total ? say('Full', '満タン') : formatMinutes(minutesTo(1, total, current));
   if (!ready) $('huntTime').textContent = hunt;
   $('huntMark').setAttribute('aria-hidden', String(ready));
   $('readyText').setAttribute('aria-hidden', String(!ready));
+  $('huntHp').textContent = `${huntHp} HP`;
   $('fullTime').textContent = full;
   $('hpNow').textContent = entered;
   $('hpMax').textContent = total;
   $('spoken').textContent = ready ? say(`Ready to hunt. Full health: ${full}`, `狩りに行けます。全回復：${full}`)
-    : say(`Hunt again in ${hunt}. Full health in ${full}`, `狩り再開まで${hunt}、全回復まで${full}`);
+    : say(`Hunt again at ${huntHp} HP, in ${hunt}. Full health in ${full}`, `${huntHp} HPで狩り再開、あと${hunt}、全回復まで${full}`);
 
   slider.max = total;
   slider.value = entered;

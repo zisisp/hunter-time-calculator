@@ -11,6 +11,14 @@ The page menu and community line are repeated in each page. `DESIGN.md` describe
 
 Every page ends with two links, built by `buildContact` in `assets/site.js`: **Report a bug** opens the form in `.github/ISSUE_TEMPLATE/bug.yml` with the page already filled in, and **Forum** opens the repository's Discussions. Anyone can read both; writing needs a GitHub account. What agents find goes to a private board instead, and a daily refinement recommends what to do: `.claude/skills/refine-board/SKILL.md`.
 
+## Version and update date
+
+Every page ends with the version and the day of the last update, from `data/site.json`. `.github/workflows/site-version.yml` keeps them right, so a pull request leaves the file alone:
+
+- A merge that changes a page, `assets/` or `data/` raises the version by one step (1.0, 1.1, and after 1.9 comes 1.10) and sets the date.
+- The nightly offers and game data updates move only the date, and only when something really changed.
+- For a big release, write the new version, such as `2.0`, in `data/site.json` in its pull request. It is published as written.
+
 ## Health timer
 
 Shows how long your hunter needs to regenerate to 30% health, when you can hunt again, and to 100%.
@@ -22,6 +30,7 @@ Shows how long your hunter needs to regenerate to 30% health, when you can hunt 
 The times, with `V` for max HP and `C` for current HP (1 HP counts as 0):
 
 - **To 30%:** `60 × (0.3 − C/V)` minutes, or "Ready" from 30% on
+- **HP at 30%:** `0.3 × V`, rounded up to a whole HP (36 of 120)
 - **To 100%:** `60 × (1 − C/V)` minutes, or "Full"
 
 ## Development notes
