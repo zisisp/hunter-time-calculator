@@ -449,7 +449,7 @@ const skillItems = (without, first = []) => {
   return [...first.filter((k) => !without(k)).map((k) => item(skillOf(k), T().oftenAsked)), ...db.skills.filter((s, i) => found.has(i) && !without(s.key) && !first.includes(s.key)).map((s) => item(s, first.length ? T().allSkills : undefined)).sort(byName)];
 };
 const boxes = {};
-const levelItems = (from, to, text = String) => range(from, to).map((value) => ({ value, text: text(value) }));
+const levelItems = (from, to, text = String) => range(from, to).map((value) => ({ value, text: text(value), also: String(value) }));
 const textOf = (items, value) => items.find((x) => x.value === value).text;
 const NUMBERS = {
   grade: () => levelItems(10, 1),
@@ -503,7 +503,7 @@ function fillUptimes() {
   $('uptimeList').replaceChildren(...partTime().map(({ key, preset, never }) => {
     const name = say(skillOf(key).name), own = choice.uptime[key];
     if (never) return el('li', { className: 'never' }, el('span', { textContent: name }), el('span', { textContent: t.never(never, t.elements[never] ?? '') }));
-    const shares = [{ value: '', text: t.preset(preset) }, ...range(20, 0).map((n) => ({ value: n * 5, text: n ? `${n * 5}%` : t.off }))];
+    const shares = [{ value: '', text: t.preset(preset) }, ...range(20, 0).map((n) => ({ value: n * 5, text: n ? `${n * 5}%` : t.off, also: String(n * 5) }))];
     const list = numberBox(t.uptimeOf(name), shares, own ?? '', (share) => { if (share === '') delete choice.uptime[key]; else choice.uptime[key] = share; again(); });
     return el('li', { className: own === undefined ? '' : 'changed' }, el('span', { textContent: name }), list);
   }));

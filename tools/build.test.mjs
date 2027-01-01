@@ -267,6 +267,7 @@ test('a typed number finds that number before longer ones', () => {
   assert.equal(first(['95%', '50%', '5%'], '5'), '5%');
   assert.equal(first(['Level 15', 'Level 5', 'None'], '5'), 'Level 5');
   assert.equal(first(['レベル15', 'レベル5'], '5'), 'レベル5');
+  assert.equal(narrow([{ value: 100, text: '100%', also: '100' }, { value: 0, text: 'Off', also: '0' }], '0')[0].value, 0);
   assert.equal(first(['Azure Rathalos', 'Rathalos'], 'rathalos'), 'Rathalos');
 });
 
