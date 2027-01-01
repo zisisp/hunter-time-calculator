@@ -25,6 +25,13 @@ export function mergeSettings(guess, saved) {
   };
 }
 
+const REPOSITORY = 'https://github.com/zisisp/hunter-time-calculator';
+
+export const contactLinks = (page) => ({
+  bug: `${REPOSITORY}/issues/new?${new URLSearchParams({ template: 'bug.yml', page })}`,
+  forum: `${REPOSITORY}/discussions`,
+});
+
 const KEY = 'mhn-helper:settings';
 export const settings = { lang: 'en', currency: 'USD' };   // and theme, once the visitor has chosen one; until then it is Snow
 
@@ -159,6 +166,19 @@ function buildControls() {
   document.body.append(sheet);
 }
 
+function buildContact() {
+  const community = document.querySelector('.community');
+  if (!community) return;
+  const links = contactLinks(document.querySelector('.tabs a[aria-current] span')?.textContent.trim() ?? '');
+  const chip = (href, image, text, ja) => node('li', {},
+    node('a', { className: 'chip', href, target: '_blank', rel: 'noopener' }, icon(image), bilingual('span', text, ja)));
+  community.after(node('aside', { className: 'community contact' },
+    bilingual('p', 'Found a bug or have an idea? Posting needs a free GitHub account.', '不具合・アイデアはこちら（要GitHubアカウント、無料）'),
+    node('ul', {},
+      chip(links.bug, 'bug', 'Report a bug', '不具合を報告'),
+      chip(links.forum, 'chat', 'Forum', 'フォーラム'))));
+}
+
 if (typeof document !== 'undefined') {
   Object.assign(settings, mergeSettings(
     guessSettings(navigator.language, Intl.DateTimeFormat().resolvedOptions().timeZone), readSaved()));
@@ -166,6 +186,7 @@ if (typeof document !== 'undefined') {
   if (Object.hasOwn(THEMES, theme ?? '')) settings.theme = theme;
   colorBrowser();
   buildControls();
+  buildContact();
   wireSheets();
   apply();
 }
