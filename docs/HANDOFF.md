@@ -21,11 +21,12 @@ Everything goes into this repo (static GitHub Pages site, no build step for visi
 
 | File | State |
 |---|---|
-| `tools/update-db.mjs` | Works, also live. Builds `data/mhn.json`, validates it, refuses a broken or shrunken result, prints what is new. A second run says "No changes." |
+| `tools/update-db.mjs`, `tools/official-data.mjs` | Works, also live, every night. Builds `data/mhn.json` from mhn.quest with the official site's numbers on top, validates it, refuses a broken or shrunken result, prints what is new. A second run says "No changes." See D. |
+| `tools/check-game-data.mjs`, `tools/game-news.mjs`, `tools/skills-reviewed.json` | What the nightly update cannot settle by itself. See D. |
 | `tools/read-literals.mjs` | Reads the data out of the site's JavaScript as text (acorn, literals only). The downloaded code is never executed; keep it that way. |
 | `tools/combos.mjs` | Turns the motion tables into combos per weapon type and style. |
 | `data/mhn.json` | 828 weapons, 400 armor pieces, 156 skills, 31 driftstones, 73 monsters. |
-| `data/effects.json` | Hand-written: what each damage skill does per level. New damage skills need a line here; the updater lists the ones it does not know. |
+| `data/effects.json` | Hand-written: what each damage skill does per level. New damage skills need a line here; the nightly check fails until they are there. |
 | `value.html`, `assets/value.js`, `assets/value-text.js`, `assets/value.css`, `data/offers.json`, `data/shop-prices.json`, `tools/value.test.mjs` | The page works; checked in Chromium only. It was made to look like the user's spreadsheets; since 2026-12-28 it follows `DESIGN.md`, which the user chose. See B. |
 | `assets/site.css`, `assets/site.js` | The look of every page (`DESIGN.md`) and what they share: menu, currency and language, sheets, icons, community line. See "Shared header". `build.html` adds its "Best build" link to the menu of all three pages. |
 | `tools/update-offers.mjs`, `tools/store-offers.mjs`, `data/item-values.json` | Read the store and write `data/offers.json`. Works, also live. Behind an HTTPS proxy: `NODE_USE_ENV_PROXY=1 node update-offers.mjs`. |
@@ -44,7 +45,7 @@ A new page copies the header from `value.html` and loads `assets/site.css` and `
 
 ## Not started
 
-- README changes, a scheduled refresh of `data/mhn.json`.
+- README changes.
 
 Cloud sessions need these hosts allowed: `mhn.quest`, `store.monsterhunternow.com`, `monsterhunternow.com`, `scopelyexplore.helpshift.com`. The user has a cloud environment named `hunter-time-calculator` with exactly these.
 
@@ -120,8 +121,9 @@ Every place that asks for a skill or a monster is a text field that narrows down
 ### Oddities in the source
 
 - mhn.quest lists no style unlock for lance, charge blade and switch axe although it has their style moves. Warn, do not block.
-- Bazelgeuse element at grade 5 level 2 and the Winter 26 sword & shield attack at grade 4 level 4 drop below the level before. These look like typos; they are kept and flagged with `suspect`.
-- Weapons with `partial: true` have no published element values yet.
+- The Winter 26 sword & shield attack at grade 4 level 4 drops below the level before. This looks like a typo; it is kept and flagged with `suspect`. Similar ones on other weapons are gone since the official numbers are used.
+- Weapons with `partial: true` have no published element values yet. Since the official site is read, this can only be event gear.
+- Weapons with `sc: "unknown"` can be customized, says the official site, but mhn.quest does not list their bonuses yet. They get their styles without the bonuses, and the page says so.
 
 ## B. Offers
 
@@ -171,3 +173,23 @@ Suggested shape:
 - `.github/workflows/update-offers.yml` runs the script every night without AI and pushes the offer files to `main` (`tools/publish-offers.sh`). Any exit code but 0, or a failing test, publishes nothing and opens an issue labelled `offers-script` (`tools/report-offers.sh`). This is the user's own design.
 - `.claude/skills/update-offers/SKILL.md`: the agent's instructions. Every morning it reads those issues, repairs the script, sends a pull request, and starts the workflow on the pull request's branch, which publishes only the offer files. When the page is confirmed right, the agent merges its own repair; the user asked for this so that nothing waits for them.
 - The daily scheduled task that starts the agent lives in the user's Claude project, not in this repository.
+
+## D. Nightly game data
+
+`.github/workflows/update-game-data.yml` refreshes `data/mhn.json` and `data/names-ja.json` every night without AI (`tools/publish-data.sh` pushes them to `main`). What goes wrong fails the run. It opens no public issue, as the user asked; an agent looks at the runs in the morning, records failures on the private board and repairs them (`.claude/skills/update-game-data/SKILL.md`).
+
+**Sources.** On 2027-01-01 mhn.quest had the whole of Season 12 but not the element values of the Daimyo Hermitaur weapons or the Style Customization of the riftborne Pink Rathian and Coral Pukei-Pukei (23 November). The official site turned out to publish every weapon, armor piece, skill, driftstone and monster, so its numbers now win.
+
+- The official pages `/en/weapons`, `/en/armor`, `/en/skills` and `/en/monsters` hold their data as JSON in the `props` of the largest `<root-island>`. Attack, element and affinity are listed per grade and level, skills with the game's own numbers (`effectAmount`). There is no `robots.txt`.
+- On that day 714 of its 775 weapons were the same on mhn.quest, and every damage skill in `data/effects.json` had the game's numbers.
+- Only mhn.quest has event gear, motion values, hit zones, the strength of monster attacks, uptimes and Style Customization bonuses. If it cannot be read, those stay as they were, the official numbers still arrive, and the run fails after publishing.
+- A skill that needs Style Customization level 10 is in the official list without that condition. The condition comes from mhn.quest.
+- A monster only the official site has gets no hit zones and counts as one that does not roar, until mhn.quest lists it.
+- The store's items are part of the offers update (B). Materials and accessories are not on any page of ours, so they are not collected, although the official monster pages list the materials.
+
+**What needs a look** (`tools/check-game-data.mjs`):
+
+- Damage skills that are new, or whose numbers in the game changed since they were last compared with `data/effects.json`. `tools/skills-reviewed.json` holds a fingerprint of each compared skill.
+- Monsters and skills on the cards of the newest `seasonNNannounce` news page that the database still lacks three days after the season starts. What arrives in the middle of a season has no such cards.
+
+More than 30% of the weapons changing at once stops the update, unless it is started with `accept_large_changes`.

@@ -1,24 +1,39 @@
-// Rebuilds data/mhn.json from mhn.quest. Usage: node update-db.mjs [--from <folder with downloaded assets>]
+// Rebuilds data/mhn.json from mhn.quest, with the official site's numbers on top (official-data.mjs).
+// If mhn.quest cannot be read, its part stays as it was and only the official numbers are brought up to date.
+// Usage: node update-db.mjs [--from <folder with downloaded files>] [--accept-large-changes]
+// In that folder: mhn.quest's index.html and assets, and official-<page>.html and official-<page>-ja.html.
+// Exit code: 0 all fine, 1 nothing written, 2 written, but without mhn.quest.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readLiterals } from './read-literals.mjs';
 import { buildCombos } from './combos.mjs';
+import { PAGES, japaneseNames, overlay, pageUrl, readPage } from './official-data.mjs';
 
 const SITE = 'https://mhn.quest';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(root, 'data/mhn.json');
 const from = process.argv.includes('--from') ? process.argv[process.argv.indexOf('--from') + 1] : null;
 const fail = m => { console.error(`Database NOT updated: ${m}`); process.exit(1); };
+const ALL_AT_ONCE = 0.3; // a larger share of weapons changing in one night is more likely a misread page than a rebalance
+process.on('uncaughtException', e => fail(`${e.message} (${e.stack?.split('\n')[1]?.trim() ?? 'no position'})`)); // the nightly report quotes this line
 
-async function get(name) {
-  if (from) return fs.readFileSync(path.join(from, name === '' ? 'index.html' : path.basename(name)), 'utf8');
-  const r = await fetch(`${SITE}/${name}`, { headers: { 'user-agent': 'mhn-build-optimizer (daily data sync)' } });
-  if (!r.ok) throw new Error(`${name || 'homepage'} answered ${r.status}`);
+async function download(url, what) {
+  const r = await fetch(url, { headers: { 'user-agent': 'mhn-helper (daily data sync)' }, signal: AbortSignal.timeout(60_000) });
+  if (!r.ok) throw new Error(`${what} answered ${r.status}`);
   return r.text();
 }
-const pick = (text, re, what) => re.exec(text)?.[1] ?? fail(`could not find ${what}; the site layout has changed`);
+async function get(name) {
+  if (from) return fs.readFileSync(path.join(from, name === '' ? 'index.html' : path.basename(name)), 'utf8');
+  return download(`${SITE}/${name}`, `mhn.quest ${name || 'homepage'}`);
+}
+const officialPage = async (page, lang) => readPage(from ? fs.readFileSync(path.join(from, `official-${page}${lang === 'en' ? '' : `-${lang}`}.html`), 'utf8') : await download(pageUrl(page, lang), `the official ${page} page`), page);
+const old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : null, JA = path.join(root, 'data/names-ja.json');
+const effects = JSON.parse(fs.readFileSync(path.join(root, 'data/effects.json'), 'utf8')).skills;
 
+/** Everything mhn.quest has. Throws when it cannot be read. */
+async function readMhnQuest() {
+const pick = (text, re, what) => { const m = re.exec(text); if (!m) throw new Error(`could not find ${what}; the layout of mhn.quest has changed`); return m[1]; };
 const html = await get('');
 const main = pick(html, /assets\/(index-[\w-]+\.js)/, 'the main script');
 const enFile = pick(html, /assets\/(en-[\w-]+\.json)/, 'the English texts');
@@ -26,8 +41,8 @@ const code = await get(`assets/${main}`);
 const files = Object.fromEntries(['data', 'motions', 'smelt'].map(k => [k, pick(code, new RegExp(`\\./(${k}-[\\w-]+\\.js)`), `the ${k} file`)]));
 const [data, motions, smelt] = await Promise.all(Object.values(files).map(async f => readLiterals(await get(`assets/${f}`))));
 const en = JSON.parse(await get(`assets/${enFile}`));
-const d = data.default, stones = smelt.default, effects = JSON.parse(fs.readFileSync(path.join(root, 'data/effects.json'), 'utf8')).skills;
-if (!d?.eq || !d?.set || !d?.weaponVal || !stones?.color || !motions?.default) fail('a data table is missing');
+const d = data.default, stones = smelt.default;
+if (!d?.eq || !d?.set || !d?.weaponVal || !stones?.color || !motions?.default) throw new Error('a data table of mhn.quest is missing');
 
 // skills --------------------------------------------------------------------
 const keys = new Set();
@@ -101,13 +116,31 @@ const pair = (a, b) => { for (const [k, v] of Object.entries(a ?? {})) { if (typ
 for (const k of ['skill-name', 'monster-name', 'ammo']) pair(en[k], ja[k]);
 pair(en.parts['weapon-type'], ja.parts?.['weapon-type']);
 pair(en.motion, ja.motion);
+if (skills.filter(s => namesJa[s.name]).length < skills.length * 0.9) throw new Error('most Japanese skill names of mhn.quest are missing');
+return { db, namesJa };
+}
+
+// both sources together -------------------------------------------------------
+let quest = null, lost = null;
+try { quest = await readMhnQuest(); } catch (e) { if (!old) throw e; lost = e.message; }
+const db = quest?.db ?? structuredClone(old), namesJa = quest?.namesJa ?? JSON.parse(fs.readFileSync(JA, 'utf8'));
+for (const w of db.weapons) delete w.suspect;
+const official = Object.fromEntries(await Promise.all(PAGES.map(async p => [p, await officialPage(p, 'en')])));
+const { corrected, notes } = overlay(db, official, new Set(Object.keys(effects)));
+db.source = { ...db.source, official: pageUrl('weapons') };
+if ([...db.skills, ...db.monsters].some(x => !namesJa[x.name])) { // new ones that mhn.quest has not translated
+  const ja = Object.fromEntries(await Promise.all(['skills', 'monsters'].map(async p => [p, await officialPage(p, 'ja').catch(e => { notes.push(`Japanese names: ${e.message}`); })])));
+  const names = japaneseNames(official, ja);
+  for (const x of [...db.skills, ...db.monsters]) if (names[x.name]) namesJa[x.name] ??= names[x.name];
+}
+const { weapons, armor, skills, sets, monsters, driftstones: drift, combos } = db, title = k => sets.find(s => s.key === k)?.name ?? k;
 
 // checks: never replace a good database with a broken or shrunken one ---------
 const problems = [];
 const need = (n, min, what) => n >= min || problems.push(`only ${n} ${what}`);
 need(weapons.length, 700, 'weapons'); need(drift.length, 7, 'driftstones'); need(skills.length, 120, 'skills'); need(monsters.length, 50, 'monsters');
-d.armorType.forEach(p => need(armor[p].length, 60, p));
-for (const w of weapons) if (w.atk.length < 50 || !(w.atk[49] > 0) || (ELE.has(w.ele) && !w.eleVal)) problems.push(`bad values for ${w.set} ${w.type}`);
+Object.keys(armor).forEach(p => need(armor[p].length, 60, p));
+for (const w of weapons) if (w.atk.length < 50 || !(w.atk[49] > 0) || (db.elements.includes(w.ele) && !w.eleVal)) problems.push(`bad values for ${w.set} ${w.type}`);
 // a weapon that gets weaker when upgraded is a typo at the source: keep the value, flag it, and stop only if it is everywhere
 const odd = [];
 if (monsters.filter(m => m.power).length < monsters.length * 0.4) problems.push('the strength of most monster attacks is missing');
@@ -116,18 +149,20 @@ for (const w of weapons) {
   if (i.length) { w.suspect = i; odd.push(`${title(w.set)} ${w.type} grade ${Math.floor(i[0] / 5) + 1} level ${i[0] % 5 + 1}`); }
 }
 if (odd.length > weapons.length * 0.05) problems.push(`${odd.length} weapons lose power when upgraded`);
-for (const t of d.weaponType) if (!combos[t] || !combos[t].sp.length || (!combos[t].combos.length && !combos[t].ammo)) problems.push(`no moves for ${t}`);
-if (skills.filter(s => namesJa[s.name]).length < skills.length * 0.9) problems.push('most Japanese skill names are missing');
+for (const { key: t } of db.types) if (!combos[t] || !combos[t].sp.length || (!combos[t].combos.length && !combos[t].ammo)) problems.push(`no moves for ${t}`);
 if (JSON.stringify([weapons, armor, drift]).includes('null,null')) problems.push('missing references');
-const old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : null;
 if (old) for (const k of ['weapons', 'skills', 'sets', 'monsters']) if (db[k].length < old[k].length * 0.95) problems.push(`${k} shrank from ${old[k].length} to ${db[k].length}`);
+if (old && !process.argv.includes('--accept-large-changes')) {
+  const before = new Map(old.weapons.map(w => [`${w.set} ${w.type}`, w])), both = weapons.filter(w => before.has(`${w.set} ${w.type}`));
+  const moved = both.filter(w => ['atk', 'eleVal', 'aff'].some(k => JSON.stringify(w[k]) !== JSON.stringify(before.get(`${w.set} ${w.type}`)[k])));
+  if (moved.length > both.length * ALL_AT_ONCE) problems.push(`${moved.length} of ${both.length} weapons changed their values at once, such as ${moved.slice(0, 5).map(w => `${title(w.set)} ${w.type}`).join(', ')}`);
+}
 if (problems.length) fail([...new Set(problems)].slice(0, 12).join('; '));
 
-const JA = path.join(root, 'data/names-ja.json'), jaText = JSON.stringify(namesJa, null, 0).replaceAll('","', '",\n"') + '\n';
+const jaText = JSON.stringify(namesJa, null, 0).replaceAll('","', '",\n"') + '\n';
 if (!fs.existsSync(JA) || fs.readFileSync(JA, 'utf8') !== jaText) { fs.writeFileSync(JA, jaText); console.log('Japanese names updated.'); }
 
 const strip = x => { const { updated, source, ...r } = x ?? {}; return JSON.stringify(r); };
-const unknown = skills.filter(s => s.unmodelled && /damage|attack power|affinity|element value/i.test(s.desc.join(' ')) && !/^(Decreases|Reduces) damage/i.test(s.desc[0] ?? ''));
 if (old && strip(old) === strip(db)) console.log('No changes.');
 else {
   db.updated = new Date().toISOString().slice(0, 10);
@@ -140,5 +175,7 @@ else {
   if (old) for (const [k, f] of [['sets', x => x.name], ['skills', x => x.name], ['driftstones', x => x.name], ['monsters', x => x.name]]) { const n = names(k, f); if (n.length) console.log(`New ${k}: ${n.join(', ')}`); }
 }
 console.log(`${weapons.length} weapons, ${Object.values(armor).flat().length} armor pieces, ${skills.length} skills, ${drift.length} driftstones, ${monsters.length} monsters`);
-if (unknown.length) console.log(`Skills that mention damage but have no entry in data/effects.json (${unknown.length}): ${unknown.map(s => s.name).join(', ')}`);
-if (odd.length) console.log(`Values that look like typos on mhn.quest (kept as they are): ${odd.join('; ')}`);
+if (corrected.length) console.log(`The official site differs from mhn.quest in ${corrected.length} places, and was followed:\n  ${corrected.join('\n  ')}`);
+for (const n of notes) console.log(`Note: ${n}`);
+if (odd.length) console.log(`Values that look like typos at the source (kept as they are): ${odd.join('; ')}`);
+if (lost) { console.log(`Check: mhn.quest could not be read, so moves, event gear and hit zones were kept as they were: ${lost}`); process.exitCode = 2; }

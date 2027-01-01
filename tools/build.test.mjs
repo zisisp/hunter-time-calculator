@@ -33,8 +33,9 @@ const weapons = [...new Set(kinds.values())];
 test('the engine and the plain formula agree on random sets', () => {
   const seen = { negative: 0, fierce: 0, capped: 0, noElement: 0, partial: 0, avidity: 0, weakness: 0 };
   let sets = 0;
-  for (const index of weapons) {
-    const w = db.weapons[index], monster = random(3) ? null : pick(db.monsters);
+  const unpublished = db.weapons.filter((w) => w.set === 'daim').map((w) => ({ ...w, eleVal: Array(50).fill(0), partial: true })); // as new weapons are while no source has their element values
+  for (const w of [...weapons.map((i) => db.weapons[i]), ...unpublished]) {
+    const monster = random(3) ? null : pick(db.monsters);
     const context = contextOf(w, { monster, group: !random(2), ailments: random(2) ? ['poison'] : [], specialSeconds: 3 + random(5),
       uptime: Object.fromEntries(sample(Object.keys(effects.skills), random(3) * 20).map((k) => [k, random(21) * 5])) });
     engine.context(packContext(db, context));
