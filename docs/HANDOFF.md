@@ -66,6 +66,8 @@ Cloud sessions need these hosts allowed: `mhn.quest`, `store.monsterhunternow.co
 - Weapon value index is `(grade-1)*5 + level-1`. Style Customization tables are in `sc`; levels 10, 15 and 20 are a choice between attack, element and affinity; level 5 unlocks styles.
 - Bowguns: a magazine takes `reload[rel] + n*recoil[rec]` frames at 60 fps. Recoil/reload skills: with effect level `e` (0 = no change), new step = `s[[10,9,7,4,0][step] + e]` with `s = [4,4,4,4,3,3,3,2,2,1,0,0,0,0]`. Heavy bowgun exception: step 2 with `e = 3` gives 1 for cluster, sticky and pierce, wyvern with 2+ shots, spread with 7+, and slicing (reload only).
 
+- Gunlance artillery hits (shells, Burst Fire, charged shells, the Wyrmstake explosion, Erupting Cannon, Wyvern's Fire) do fixed damage: `MV / 100 * fixed[grade]`, from `shelling-coeff` on mhn.quest, kept in `combos.gunlance.fixed`. Wyvern's Fire gets 5% more from grade 6 and 10% more from grade 8. Attack, element, affinity and the hit zone do nothing for them; `Q`, Artillery, aerial, charged and special bonuses do. The numbers in a player's video (note.com/sgs_ripple/n/nb56afcf5015f: 1739, 4161 and 4490 with a grade 10 long gunlance) fit this table exactly, all with the same +65%.
+
 ### Fight model
 
 mhn.quest has **no animation times for melee weapons**, only recoil and reload for bowguns. So the pace is an estimate and the page must say so.
@@ -106,6 +108,7 @@ Judgement calls, all worth checking against real hunts. The weapon experts asked
 - Feral Demon Mode takes the place of the dual blades special, because the source starts it with the special button. The Awakened Kinsect attack is limited to the number of counters.
 - Axe Boost is renewed once every three axe loops. Hammer charge levels take one more beat each. Hunting horn melodies are not modelled.
 - Poison and Paralysis Exploit count only on a weapon with that status, or when the option for a teammate is on.
+- Gunlance: not counted are the +15% on shells after Ground Splitter, the +20% and the extra shells after Erupting Cannon, the extra shell of Artillery 3 and Final Shot. Focus speeds up every shell, although the game only promises faster charging. The pace was set with motion values, and half of the gunlance's are fixed damage that is worth less than a normal hit, so next to other weapon types it may be rated too low. Only timing its combos in the game can settle that.
 - Reflection: ten attacks a hunt that could be guarded, each worth the monster's average attack strength (`power` in `mhn.json`, 36 where the site lists none) plus the skill's own value, and half of them guarded. It counts attack only, without critical hits. All of this is an estimate.
 - Valor's Special Gauge fill is not counted, only its attack.
 - Known and left: Offensive Guard counts on the charge blade's axe-only combo, and Timed Charger on rotations without charged moves (under 0.5%).

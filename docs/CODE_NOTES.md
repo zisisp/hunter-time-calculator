@@ -73,6 +73,8 @@ The code has no comments (see `CLAUDE.md`). This file holds what someone must kn
 - Holding a button counts as a second beat, and every further charge level as one more.
 - The first pass reads definitions: a move is spelled out once and then referred to by name.
 - Chains that the tables only describe as separate moves are written by hand, with every number from the tables. If the source renames a move, the listed chains are used instead.
+- `artAir` and `artChg` are the aerial and charged part of the artillery hits, kept for the gunlance only, whose artillery does fixed damage.
+- mhn.quest lists the Wyrmstake after a Blast Dash move without its explosion. It is added, because the game calls them exploding stakes; nobody has counted the hits after a Blast Dash.
 - Shells and the Wyrmstake Cannon must be reloaded, and element discharges spend phials, so a cycle includes the reload and the filling.
 - Charge blade, axe boost: every swing adds the follow-up hits, with the lower count. How long the boost lasts is not in the tables.
 - Switch axe: the morph sweep ends in sword mode, so it opens the sword combo instead of repeating.
