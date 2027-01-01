@@ -9,9 +9,9 @@
 }
 .costs { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; margin: 0; padding: 0 0 14px; list-style: none; font-size: 15px; }
 .costs li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; }
-.costs b { text-align: right; }
-.costs .no-usual b { grid-column: 2 / -1; }
-.usual { color: var(--text-quiet); text-align: right; }
+.costs .no-usual { display: flex; justify-content: space-between; gap: 12px; }
+.costs b, .usual { text-align: right; white-space: nowrap; }
+.usual { color: var(--text-quiet); }
 .pass .costs { padding: 0; }
 .times { display: grid; grid-area: times; place-content: center; justify-items: center; align-self: start; min-width: 68px; height: 54px; flex: none; border-radius: var(--radius-sm); background: var(--raised-high); font-size: 20px; font-weight: 700; line-height: 1.15; }
 .times .unit { font-size: 14px; font-weight: 600; }

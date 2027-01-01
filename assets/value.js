@@ -307,7 +307,7 @@ function initPage() {
   function costRow(label, each, usual, lot = 1) {
     const unit = lot > 1 ? t('perLot', { lot: number(lot) }) : t('each');
     return el('li', { className: usual === null ? 'no-usual' : '' }, el('span', {}, label),
-      el('b', { className: 'number' }, each === null ? '–' : each === 0 ? t('free') : smallMoney(each * lot) + unit),
+      each === null ? null : el('b', { className: 'number' }, each === 0 ? t('free') : smallMoney(each * lot) + unit),
       usual === null ? null : el('span', { className: 'usual number' }, t('usually', { price: smallMoney(usual * lot) })));
   }
 
@@ -550,7 +550,8 @@ function initPage() {
       return row([itemName(item), each === 0 ? t('freeWithRest') : inMoney ? smallMoney(each) : gemsInMoney(each),
         best ? el('span', {}, smallMoney(best.each), el('span', { className: 'small' }, nameOf(best.offer))) : '–']);
     });
-    return rows.length ? table(null, [t('item'), t('hereEach'), t('cheapestWeb')], rows) : '';
+    const repeatsThePrice = contents.length === 1 && contents[0].qty === 1 && !elsewhere.has(contents[0].item);
+    return rows.length && !repeatsThePrice ? table(null, [t('item'), t('hereEach'), t('cheapestWeb')], rows) : '';
   }
 
   function drawOwnResult() {
@@ -566,6 +567,7 @@ function initPage() {
         const paid = own.unit === 'money' ? money(value) : `${number(value, 1)} ${t('gems')} (${gemsInMoney(value)})`;
         nodes.push(el('p', { className: 'own-verdict' }, ...(worth === null ? [paid] : [timesTile(timesYourMoney(worth, value), sum.isMinimum ? '+' : ''),
           t('paidPrice', { price: paid, worth: t('worthRange', { range: own.unit === 'money' ? worthText(sum) : `${gemText(sum.gems, sum.isMinimum)} ${t('gems')}` }) })])));
+        if (own.unit === 'gems') nodes.push(el('p', { className: 'quiet' }, t('gemsAtRegular')));
         nodes.push(ownPrices(contents, value));
       }
       if (sum.gems !== null) nodes.push(contentsTable(sum));
