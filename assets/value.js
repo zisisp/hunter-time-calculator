@@ -214,6 +214,7 @@ export function restoreValues(saved, items) {
 
 const VALUES_KEY = 'mhn-offer-value:item-values';
 const COUNTED = new Set(['driftstone', 'driftgem', 'material-weapon-refining-parts', 'material-armor-refining-parts']);
+const MATERIAL_ICONS = { 2: 'plate', 3: 'plate', 4: 'shell', 6: 'bone', 7: 'tail', 8: 'claw', 9: 'scalp', 10: 'hide', 11: 'scale', 20: 'blood', 23: 'wing' };
 const QUEST_KEY = 'mhn-offer-value:quest';
 const SHOP_KEY = 'mhn-offer-value:shop';
 const STALE_DAYS = 3;   // the prices are checked every day
@@ -399,7 +400,9 @@ function initPage() {
       const answer = web.amount < gems * rates.low.perGem ? 'questWeb' : web.amount > gems * rates.high.perGem ? 'questApp' : 'questDepends';
       const extras = offer.rewards.filter((r) => !r.rarity).map((r) => `${number(r.qty)} ${nameOf(r)}`).join(settings.lang === 'ja' ? '、' : ', ');
       const zenny = offer.rewards.find((r) => r.id === 'ZENNY')?.qty * valueOf('zenny');
-      const rows = questMaterials(offer).map((r) => row([el('span', {}, materialName(r, offer), el('span', { className: 'small' }, t('inQuest', { qty: number(r.qty) }))), smallMoney(web.amount * r.share), gemsInMoney(gems * r.share), gemsInMoney(saleGems * r.share)]));
+      const material = (r) => el('span', { className: `material r${Math.min(r.rarity, 6)}` }, icon(`m-${MATERIAL_ICONS[r.kind] ?? 'part'}`),
+        el('span', {}, materialName(r, offer), el('span', { className: 'small' }, el('b', {}, t('rarity', { rarity: r.rarity })), ` · ${t('inQuest', { qty: number(r.qty) })}`)));
+      const rows = questMaterials(offer).map((r) => row([material(r), smallMoney(web.amount * r.share), gemsInMoney(gems * r.share), gemsInMoney(saleGems * r.share)]));
       rows.unshift(row([t('wholeQuest'), priceText(web), gemsInMoney(gems), gemsInMoney(saleGems)], 'whole'));
       body.replaceChildren(
         el('p', { className: 'answer' }, [saleGems * rates.high.perGem < web.amount ? t('questSale') : '', t(answer)].filter(Boolean).join(settings.lang === 'ja' ? '' : ' ')),

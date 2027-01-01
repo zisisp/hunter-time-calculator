@@ -56,6 +56,15 @@
 .quests .whole > * { font-weight: 700; }
 .quests details { border: 0; }
 .range { white-space: nowrap; }
+.material { display: flex; align-items: center; gap: 10px; }
+.material .icon { width: 40px; height: 40px; padding: 7px; border-radius: var(--radius-sm); background: var(--rarity); color: var(--on-rarity); }
+.material b { font-weight: 600; }
+.r1 { --rarity: var(--rarity-1); }
+.r2 { --rarity: var(--rarity-2); }
+.r3 { --rarity: var(--rarity-3); }
+.r4 { --rarity: var(--rarity-4); }
+.r5 { --rarity: var(--rarity-5); }
+.r6 { --rarity: var(--rarity-6); }
 
 @media (max-width: 479px) {
   .quests thead tr, .quests tbody tr { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; align-items: end; border-bottom: 1px solid var(--line); }
