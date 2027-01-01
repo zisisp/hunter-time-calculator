@@ -50,11 +50,12 @@
   {"id":"app.lockpin-50","category":"BUNDLE_PACKS","price":{"gems":1000},"contents":[{"item":"lockpin","qty":50}],"limit":10,"to":"2027-01-03T23:59Z"},
   {"id":"app.ny-2027-gems","name":"NY 2027 Bargain Gems","web":"web.bundle_jan2027_ny_gem_pack","category":"BUNDLE_PACKS","price":{"money":14.99},"contents":[{"item":"gem","qty":2300}],"limit":1,"to":"2027-01-17T23:59Z"},
   {"id":"app.ny-2027-gems-l","name":"NY 2027 Bargain Gems L","web":"web.bundle_jan2027_ny_gem_large_pack","category":"BUNDLE_PACKS","price":{"money":49.99},"contents":[{"item":"gem","qty":7500}],"limit":1,"to":"2027-01-17T23:59Z"},
-  {"id":"app.ny-expansion","name":"Expansion Pack (NY)","category":"BUNDLE_PACKS","price":{"gems":5000},"contents":[{"item":"item-box-slot","qty":1500},{"item":"special-carving-knife","qty":15},{"item":"tracker-scope","qty":15},{"item":"ultra-hunting-ticket","qty":20}],"limit":1,"to":"2027-01-17T23:59Z"},
+  {"id":"app.ny-expansion","name":"Expansion Pack (NY)","category":"BUNDLE_PACKS","price":{"gems":5000},"contents":[{"item":"item-box-slot","qty":1500},{"item":"special-carving-knife","qty":15},{"item":"tracker-scope","qty":15},{"item":"ultra-hunting-ticket","qty":20},{"item":"potion","qty":20}],"limit":1,"to":"2027-01-17T23:59Z"},
   {"id":"app.ny-mini-expansion","name":"Mini Expansion Pack (NY)","category":"BUNDLE_PACKS","price":{"gems":2300},"contents":[{"item":"item-box-slot","qty":1000},{"item":"special-carving-knife","qty":10},{"item":"potion","qty":10}],"limit":1,"to":"2027-01-17T23:59Z"},
   {"id":"app.winter-2026","name":"Winter 2026 Pack","category":"BUNDLE_PACKS","price":{"gems":3600},"contents":[{"item":"special-carving-knife","qty":10},{"item":"ultra-hunting-ticket","qty":10},{"item":"potion","qty":10},{"item":"paintball","qty":5}],"limit":1,"to":"2027-01-10T23:59Z"},
+  {"id":"app.hunt-support-jan","name":"Hunt Support Pack (January)","category":"BUNDLE_PACKS","price":{"gems":3600},"contents":[{"item":"potion","qty":10},{"item":"insta-smelt-solution","qty":20},{"item":"special-carving-knife","qty":5},{"item":"wander-powder","qty":5},{"item":"paintball","qty":5},{"item":"ultra-hunting-ticket","qty":5}],"to":"2027-01-31T23:59Z"},
   {"id":"app.mini-hunt-support-jan","name":"Mini Hunt Support Pack (Jan)","category":"BUNDLE_PACKS","price":{"gems":400},"contents":[{"item":"potion","qty":2},{"item":"special-carving-knife","qty":1},{"item":"ultra-hunting-ticket","qty":1}],"limit":5,"to":"2027-01-31T23:59Z"},
-  {"id":"app.driftgem-weapon","name":"Driftgem: Fire Attack, Pursuit, Focus or Burst","nameJa":"漂流珠：火属性攻撃強化、追撃、集中、連撃","category":"BUNDLE_PACKS","price":{"gems":2000},"contents":[{"item":"driftgem","qty":1}],"limit":3,"to":"2027-01-17T23:59Z"}
+  {"id":"app.driftgem-winter-2026","name":"Driftgem (Winter 2026): Fire Attack, Pursuit, Focus or Burst","nameJa":"漂流珠：火属性攻撃強化、追撃、集中、連撃","category":"BUNDLE_PACKS","price":{"gems":2000},"contents":[{"item":"driftgem","qty":1}],"limit":3,"to":"2027-01-17T23:59Z"}
  ],
  "looks": [
   {"name":"Seaside A outfit","nameJa":"【シーサイドA】衣装","gems":600,"sold":"2024-07","source":"https://www.dexerto.com/monster-hunter-now/monster-hunter-now-players-angered-by-swimsuit-skin-price-that-costs-more-than-mh-world-2829517/"},
@@ -65,7 +66,7 @@
  ],
  "appQuestsNow": [
   {"names":["Seregios","Velkhana"],"namesJa":["セルレギオス","イヴェルカーナ"],"gems":2250,"to":"2027-01-10T23:59Z"},
-  {"names":["Riftborne Coral Pukei-Pukei","Azure Rathalos","Zinogre","Legiana","Deviljho","Black Diablos"],"namesJa":["次元変異プケプケ亜種","リオレウス亜種","ジンオウガ","レイギエナ","イビルジョー","ディアブロス亜種"],"gems":2500,"to":"2027-01-10T23:59Z"},
-  {"names":["Wyvern Gem Shard quest"],"gems":900,"to":"2027-01-10T23:59Z"}
+  {"names":["Riftborne Coral Pukei-Pukei","Azure Rathalos","Zinogre","Legiana","Deviljho","Black Diablos"],"namesJa":["次元変異プケプケ亜種","リオレウス亜種","ジンオウガ","レイギエナ","イビルジョー","ディアブロス亜種"],"gems":2500,"rewards":[{"rarity":6,"qty":4},{"rarity":5,"qty":10},{"rarity":4,"qty":10},{"rarity":3,"qty":12},{"rarity":2,"qty":30},{"rarity":1,"qty":200,"kinds":2}],"to":"2027-01-10T23:59Z"},
+  {"names":["Wyvern Gem Shard quest"],"gems":900,"rewards":[{"rarity":6,"qty":3}],"to":"2027-01-10T23:59Z"}
  ]
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  addUp, daysSince, gemPacksIn, gemRate, groupOutfits, outfitValue, hasEnded, hasStarted, itemPrices, limitedOffers, offersIn, parseAmount, priceIn, questMaterials, restoreValues, splitPrice, timeLeft, timesYourMoney, toInputText, webExtras,
+  addUp, daysSince, gemPacksIn, gemRate, groupOutfits, outfitValue, hasEnded, hasStarted, itemPrices, limitedOffers, offersIn, parseAmount, priceIn, questMaterials, questShares, restoreValues, splitPrice, timeLeft, timesYourMoney, toInputText, webExtras,
 } from '../assets/value.js';
 import { guessSettings, mergeSettings } from '../assets/site.js';
 import { TEXT } from '../assets/value-text.js';
@@ -213,5 +213,9 @@ test('the offers of the app name known items, have one price and an end, and dis
   const shown = (now) => offersIn('app', offersFile, pricesFile, new Date(now)).filter((o) => o.id.startsWith('app.')).length;
   assert.equal(shown('2027-01-01T12:00Z'), pricesFile.appOffers.length);
   assert.equal(shown('2027-03-01T00:00Z'), 0);
+  const worthOf = (id) => pricesFile.appOffers.find((o) => o.id === id).contents.reduce((sum, c) => sum + c.qty * offersFile.items.find((i) => i.id === c.item).gemsPerUnit, 0);
+  assert.equal(worthOf('app.hunt-support-jan'), 4800);
+  assert.equal(worthOf('app.winter-2026'), 5550);
+  for (const quest of pricesFile.appQuestsNow.filter((q) => q.rewards)) near(questShares(quest.rewards).reduce((sum, r) => sum + r.share * r.qty, 0), 1);
   assert.ok(pricesFile.looks.every((look) => look.gems > 0 && (look.to || (look.sold && look.source))));
 });
