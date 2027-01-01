@@ -348,7 +348,7 @@ html:has(.sheet[open]) { overflow: hidden; }
 .account > .quiet { margin-top: 14px; }
 .account .row { border-top: 1px solid var(--line); }
 .account > p:first-child { margin-bottom: 16px; overflow-wrap: anywhere; }
-.account-message:not(:empty) { margin-bottom: 14px; }
+.account-message:not(:empty) { margin-top: 14px; }
 .google {
   display: flex;
   align-items: center;

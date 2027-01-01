@@ -5,6 +5,7 @@ import { firebaseConfig } from './account-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
 const ACCOUNT_KEY = 'mhn-helper:account';
+const ARRIVED_KEY = 'mhn-helper:arrived';
 const SAVE_DELAY_MS = 1000;
 const RECENT_SIGN_IN_MS = 4 * 60 * 1000;
 const NAMES = Object.keys(CHOICES);
@@ -15,10 +16,15 @@ const MESSAGES = {
   saved: ['Your choices are saved.', '設定は保存されています。'],
   unsaved: ['Not saved yet. It will try again when you open a page.', 'まだ保存されていません。次にページを開いたときに再試行します。'],
   blocked: ['Your browser blocked the Google window. Allow pop-ups for this site, then try again.', 'Googleのウィンドウがブロックされました。ポップアップを許可して、もう一度お試しください。'],
-  failed: ['That did not work. Check your connection and try again. Inside another app, open this page in your browser first.', 'うまくいきませんでした。接続を確認して、もう一度お試しください。アプリ内で開いている場合は、ブラウザで開いてください。'],
+  arrived: ['Signed in. Your saved choices are now on this device.', 'ログインしました。保存済みの設定をこの端末に反映しました。'],
+  stillHere: ['Not saved yet, so you are still signed in. Check your connection and try again.', 'まだ保存されていないため、ログアウトしていません。接続を確認して、もう一度お試しください。'],
+  failed: ['Could not reach Google. Check your connection and try again. If you are inside another app, open this page in your browser.', 'Googleに接続できませんでした。接続を確認して、もう一度お試しください。アプリ内で開いている場合は、ブラウザで開いてください。'],
   otherAccount: ['Choose the same Google account to delete it.', '削除するには、同じGoogleアカウントを選んでください。'],
   deleted: ['Your account and everything saved in it are deleted.', 'アカウントと保存データをすべて削除しました。'],
 };
+
+const ERRORS = ['unsaved', 'stillHere', 'blocked', 'failed', 'otherAccount'];
+const LASTING = ['saving', 'saved', 'unsaved'];
 
 function readAccount() {
   try { return JSON.parse(localStorage.getItem(ACCOUNT_KEY) || 'null'); } catch { return null; }
@@ -117,7 +123,10 @@ async function signIn() {
     const { auth, session } = await connect();
     const { user } = await auth.signInWithPopup(session, google(auth));
     writeAccount({ uid: user.uid, email: user.email });
-    await sync(() => true);
+    await sync(() => {
+      sessionStorage.setItem(ARRIVED_KEY, '1');
+      return true;
+    });
   } catch (error) { show(problem(error)); }
 }
 
@@ -125,6 +134,10 @@ async function signOut() {
   show('saving');
   try {
     if (hasUnsaved(readDevice(), readAccount()?.lastSynced)) await sync();
+    if (readAccount() && hasUnsaved(readDevice(), readAccount().lastSynced)) {
+      show('stillHere');
+      return;
+    }
     const { auth, session } = await connect();
     await auth.signOut(session);
     forgetAccount();
@@ -156,6 +169,7 @@ async function deleteAccount() {
 
 const parts = {};
 let message = null;
+let connecting = false;
 
 function show(next) {
   message = next;
@@ -164,18 +178,30 @@ function show(next) {
 
 function draw() {
   const account = readAccount();
-  parts.opener.replaceChildren(icon(account ? 'user-on' : 'user'));
+  const use = parts.opener.querySelector('use');
+  use.setAttribute('href', use.getAttribute('href').replace(/#.*/, account ? '#user-on' : '#user'));
   parts.guest.hidden = Boolean(account);
   parts.member.hidden = !account;
   parts.email.textContent = account?.email ?? '';
   const busy = ['loading', 'saving'].includes(message);
-  for (const button of parts.sheet.querySelectorAll('.account button')) button.disabled = busy;
+  for (const button of parts.sheet.querySelectorAll('.account button')) button.disabled = busy || connecting;
   parts.message.textContent = message ? MESSAGES[message][settings.lang === 'ja' ? 1 : 0] : '';
+  parts.message.classList.toggle('error', ERRORS.includes(message));
 }
 
 function askToDelete(asking) {
   parts.confirm.hidden = !asking;
   parts.actions.hidden = asking;
+  parts.message.hidden = asking;
+}
+
+async function prepare() {
+  askToDelete(false);
+  connecting = true;
+  show(LASTING.includes(message) ? message : null);
+  await connect().catch(() => {});
+  connecting = false;
+  draw();
 }
 
 const action = (image, text, ja, onclick, className = 'row') =>
@@ -189,7 +215,7 @@ function build() {
   const privacy = () => bilingual('a', 'Privacy', 'プライバシー', { href: 'privacy.html' });
 
   parts.guest = node('div', { className: 'account' },
-    bilingual('p', 'Your choices on this site, on every phone and computer you use.', 'このサイトでの設定を、どの端末でも使えます。'),
+    bilingual('p', 'Optional: save your HP, builds and settings, and use them on all your devices. If you saved some before, they replace the ones here.', '任意：HP、装備、設定を保存して、どの端末でも使えます。以前保存した設定がある場合は、この端末の設定と置き換わります。'),
     node('button', { type: 'button', className: 'google', onclick: signIn },
       node('img', { src: new URL('icons/google.svg', import.meta.url).href, alt: '', width: 20, height: 20 }),
       bilingual('span', 'Sign in with Google', 'Googleでログイン')),
@@ -198,11 +224,11 @@ function build() {
   parts.email = node('b', {});
   parts.actions = node('div', {},
     action('sign-out', 'Sign out', 'ログアウト', signOut),
-    action('trash', 'Delete my account', 'アカウントを削除', () => askToDelete(true)));
+    action('trash', 'Delete my account', 'アカウントを削除', () => { askToDelete(true); parts.confirm.lastElementChild.focus(); }));
   parts.confirm = node('div', { className: 'confirm', hidden: true },
     bilingual('p', 'Delete your account and everything saved in it? Your choices stay in this browser.', 'アカウントと保存データをすべて削除しますか？このブラウザの設定は残ります。'),
     bilingual('button', 'Delete', '削除', { type: 'button', className: 'button danger', onclick: () => { askToDelete(false); deleteAccount(); } }),
-    bilingual('button', 'Keep it', 'やめる', { type: 'button', className: 'button', onclick: () => askToDelete(false) }));
+    bilingual('button', 'Keep it', 'やめる', { type: 'button', className: 'button', onclick: () => { askToDelete(false); parts.actions.lastElementChild.focus(); } }));
   parts.member = node('div', { className: 'account' }, node('p', {}, parts.email), parts.actions, parts.confirm,
     node('p', { className: 'quiet' }, privacy()));
 
@@ -210,15 +236,12 @@ function build() {
   parts.message.setAttribute('role', 'status');
   parts.sheet = node('dialog', { className: 'sheet', id: 'accountSheet' },
     node('div', { className: 'sheet-head' }, bilingual('h2', 'Your account', 'アカウント', { id: 'accountTitle' }), close),
-    parts.message, parts.guest, parts.member);
+    parts.guest, parts.member, parts.message);
   parts.sheet.setAttribute('aria-labelledby', 'accountTitle');
 
   document.getElementById('siteSettings').prepend(parts.opener);
   document.body.append(parts.sheet);
-  parts.opener.addEventListener('click', () => {
-    askToDelete(false);
-    connect().catch(() => show('failed'));
-  });
+  parts.opener.addEventListener('click', prepare);
   translatePage();
   draw();
 }
@@ -227,5 +250,9 @@ if (firebaseConfig) {
   build();
   document.addEventListener('site-settings', draw);
   document.addEventListener('choice-saved', saveSoon);
-  if (readAccount()) sync(() => !touched);
+  if (sessionStorage.getItem(ARRIVED_KEY)) {
+    sessionStorage.removeItem(ARRIVED_KEY);
+    show('arrived');
+    parts.sheet.showModal();
+  } else if (readAccount()) sync(() => !touched);
 }
