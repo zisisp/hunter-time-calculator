@@ -152,6 +152,13 @@ input::placeholder { color: var(--text-quiet); opacity: 1; }
 .sheet .chosen li { background: var(--raised-high); }
 .chosen select { width: 68px; min-height: 36px; padding: 2px 28px 2px 10px; background-position: right 6px center; }
 .chosen:empty { margin-top: 0; }
+#driftstones { margin: 0; }
+#eventsField { margin: 6px 0 12px; }
+#eventsField[hidden] { display: none; }
+#eventsField[hidden] + details { margin-top: 18px; }
+.left-out + .chosen { margin-top: 8px; }
+.chosen .names, .chosen .more button { display: flex; align-items: center; gap: 6px; width: auto; color: inherit; }
+.chosen .more { padding-right: 12px; }
 #uptimeList { list-style: none; }
 #uptimeList li { display: grid; grid-template-columns: minmax(0, 1fr) 148px; align-items: center; gap: 10px; min-height: 58px; }
 #uptimeList .never { color: var(--text-quiet); font-size: 14px; }
