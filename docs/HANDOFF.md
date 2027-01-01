@@ -113,6 +113,15 @@ Judgement calls, all worth checking against real hunts. The weapon experts asked
 - Valor's Special Gauge fill is not counted, only its attack.
 - Known and left: Offensive Guard counts on the charge blade's axe-only combo, and Timed Charger on rotations without charged moves (under 0.5%).
 
+### Checked against mhn.quest
+
+`tools/controls.json` holds 42 fixed builds, one for each weapon type without a style and with each of its two styles, and 360 single skills. `node tools/record-controls.mjs` drives mhn.quest in a browser, which takes under a minute: for each control it allows only a few skills, lets Auto Optimize find the armor, and reads the damage without a monster and on seven monsters. It also prints whether our search finds armor that is as good. `tools/controls.test.mjs` then works the same builds out with our formula, without needing the site.
+
+- mhn.quest gives the damage of a hit of 100 MV. We give a whole hunt, so the test takes our best hunt and divides its damage, without shells and Reflection, by its motion values. It does not know styles: on its side a style changes only the weapon's customization bonuses. Style moves were compared once with its Motions page, apart from the gunlance.
+- On 2027-01-01 all 42 controls agreed to within 0.2% on all eight targets, except one sword & shield build with Offensive Guard (4.4% at most). The seven skills that differ are in `differences` with the reason and the range. Our search found armor as good as theirs in 40; the other two are sword & shield, again because of Offensive Guard.
+- Not compared: how long a hunt and its moves take, the skills that mhn.quest leaves out (Advanced Artillery, Advanced Special Boost, Concentration, Slicing Ammo Boost, Reflection, Steadfast Offense, Shared Sword, Amatsu Stormblade), which armor levels give a skill, and its Bowgun Fix, which is switched off for the recording.
+- Shares of the hunt, moves, weapon values and weaknesses are stored with the recording, so a nightly data update cannot break the test. Record again after a change to `data/effects.json` or the formula that is meant to change the numbers. Playwright must be installed.
+
 ### Page
 
 Two steps on one page. First the picker: monsters (and other gear) on the left, the weapons made from the chosen one on the right. The chosen weapon goes in the address (`build.html#lance:a-glav`), so the back button, a reload and a shared link work. Then the builds of that weapon: the player shows 3, 5, 10 or 20. All twenty are searched at once, so changing the number is instant.
@@ -125,7 +134,7 @@ Every place that asks for a skill or a monster is a text field that narrows down
 
 ### Oddities in the source
 
-- mhn.quest lists no style unlock for lance, charge blade and switch axe although it has their style moves. Warn, do not block.
+- Every weapon type has two styles. `data/styles.json` holds their names and the official help page of each, by hand. mhn.quest has the moves of nine types. For the insect glaive it has Tetraseal Slash and Awakened Kinsect Attack among the basic moves, and `tools/combos.mjs` moves them to their styles; the hits of the awakened Kinsect are missing, so style 2 is counted too low. Style 1 is too: its parry and its vaulting loop are not modelled, and its Enhanced Kinsect Spiker stays in style 2, where mhn.quest lists it, although the help page names it under style 1. For the bow, both bowguns and the hunting horn nobody has published numbers (searched on 2027-01-01), so their styles are not counted and the page says so.
 - The Winter 26 sword & shield attack at grade 4 level 4 drops below the level before. This looks like a typo; it is kept and flagged with `suspect`. Similar ones on other weapons are gone since the official numbers are used.
 - Weapons with `partial: true` have no published element values yet. Since the official site is read, this can only be event gear.
 - Weapons with `sc: "unknown"` can be customized, says the official site, but mhn.quest does not list their bonuses yet. They get their styles without the bonuses, and the page says so.

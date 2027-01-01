@@ -15,7 +15,7 @@ These notes were written from the database of 2026-12-25 and `tools/combos.mjs`,
 
 - Extracts (red, white, orange) are not a state in the damage model. The "Strong" moves need them, so a rotation of strong moves must include collecting them. Say what share of 75 seconds that takes.
 - The awakened Kinsect attack has the best MV per beat but spends a resource. It is not a sustained rotation.
-- The long chain ending in Four Seal Slash is one pass through the full combo; missing a part of it to an evade is normal, so quote a partial version too.
+- The long chain is one pass through the full combo; missing a part of it to an evade is normal, so quote a partial version too.
 - Only the vaulting chain is fully aerial, and it is weak per beat. Skyward Striker does not make the ground combos better.
-- The database has no styles for this type. Do not fill the gap from memory; say so.
+- Styles: Kinsect Slash and Awakened Kinsect Attack, described on the official help page (`source` in `data/styles.json`). mhn.quest mixes some of their moves into its basic tables without naming the styles; `tools/combos.mjs` puts them back. The hits of the awakened Kinsect itself are published nowhere. Do not fill the gap from memory; say so.
 - Focus has a high uptime because it fills the gauge faster, not because swings get faster. The formula treats it as speed: point that out when it decides a result.

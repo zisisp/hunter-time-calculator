@@ -239,7 +239,7 @@ function drawAnswer() {
   if (w.suspect?.includes((choice.grade - 1) * 5 + choice.level - 1)) notes.push(t.suspect);
   const monster = db.monsters.find((m) => m.key === choice.monster);
   if (monster && ['fire', 'water', 'thunder', 'ice', 'dragon'].includes(w.ele) && !monster.weak[w.ele]) notes.push(t.notWeak(say(monster.name), t.elements[w.ele]));
-  if (style && !db.types.find((x) => x.key === w.type).stylesListed) notes.push(t.styleUnsure);
+  if (w.sc && choice.sc >= 5 && !db.combos[w.type].styles.length) notes.push(t.stylesUnknown(db.types.find((x) => x.key === w.type).styles.map(say)));
   const list = builds.slice(0, choice.count);
   if (list.length < choice.count) notes.push(t.onlySome(list.length));
 
