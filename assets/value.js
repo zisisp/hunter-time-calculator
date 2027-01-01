@@ -271,6 +271,8 @@ function initPage() {
   /** An end time in the visitor's own time zone. */
   const endOf = (time) => new Date(time).toLocaleString(settings.lang === 'ja' ? 'ja' : 'en-GB', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
+  const dayOf = (date) => new Date(date).toLocaleDateString(settings.lang === 'ja' ? 'ja' : 'en-GB', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+
   const money = (amount) => new Intl.NumberFormat('en', { style: 'currency', currency: settings.currency }).format(amount);
   const localPrice = (usd) => priceIn(settings.currency, usd, prices.tiers);
   /** What the contents are worth, from the low to the high estimate, in whole dollars or euros. */
@@ -586,7 +588,8 @@ function initPage() {
     const age = daysSince(data.checked);
     const isStale = age > STALE_DAYS;
     $('tables').replaceChildren(
-      ...(isStale ? [el('p', { className: 'notice' }, t('stale', { days: age }))] : []),
+      ...(isStale ? [el('p', { className: 'notice' }, t('stale', { days: age }))]
+        : data.newSince ? [el('p', { className: 'notice' }, t('newOffers', { date: dayOf(data.newSince) }))] : []),
       ...offersTable(isStale), questTable(), itemsTable(), extrasTable(), packsTable());
   }
 

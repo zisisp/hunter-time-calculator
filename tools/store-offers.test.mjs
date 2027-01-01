@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { StoreError, buildOffers, checkCurrency, compareOffers, findSuspicious, keepJapaneseNames, lookUpText, readCatalog, readJapaneseNames, readNextData, sameOffers } from './store-offers.mjs';
+import { StoreError, buildOffers, checkCurrency, compareOffers, findSuspicious, keepJapaneseNames, lookUpText, newOffersSince, readCatalog, readJapaneseNames, readNextData, sameOffers } from './store-offers.mjs';
 
 const readJson = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
 const itemFile = await readJson('../data/item-values.json');
@@ -209,4 +209,17 @@ test('a premium quest lists what it gives, and keeps its price when that cannot 
     assert.equal('rewards' in bad.quest, false);
     assert.equal(bad.warnings.length, 1);
   }
+});
+
+test('after a failed update, the day since when the store has new offers is known', () => {
+  const { data: old } = build();
+  const now = new Date('2026-12-28T02:17Z');
+  const starting = (day) => item('new', { price: 'unreadable', webstoreLimitInfo: { startTimeMs: String(Date.parse(day)) } });
+  assert.equal(newOffersSince(page(), old, now), null, 'nothing new, and prize wheel rewards do not count');
+  assert.equal(newOffersSince(page([starting('2026-12-27')]), old, now), '2026-12-27');
+  assert.equal(newOffersSince(page([starting('2026-12-01')]), old, now), '2026-12-28', 'it appeared after the last check');
+  assert.equal(newOffersSince(page([item('new', { webstoreLimitInfo: undefined })]), old, now), '2026-12-28');
+  assert.equal(newOffersSince(page([starting('2026-12-29')]), old, now), null, 'not on sale yet');
+  assert.equal(newOffersSince(page([starting('2026-12-28')]), { ...old, newSince: '2026-12-26' }, now), '2026-12-26', 'the first day stays');
+  assert.equal(newOffersSince({}, old, now), null);
 });

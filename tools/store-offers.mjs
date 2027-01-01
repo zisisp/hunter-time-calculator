@@ -300,6 +300,27 @@ export function checkOffers({ gemPacks, offers }) {
   if (currencies.size > 1) stop(`prices came in more than one currency: ${[...currencies].join(', ')}`);
 }
 
+/**
+ * For a day on which the offers could not be updated: the day since when the store sells something the old file does
+ * not have, or null. Needs only the ids, so it still works when something else on the page cannot be read.
+ */
+export function newOffersSince(nextData, old, now = new Date()) {
+  const categories = nextData?.props?.pageProps?.catalog?.webstoreCategories;
+  if (!Array.isArray(categories)) return null;
+  const known = new Set([...old.gemPacks, ...old.offers].map((o) => o.id));
+  const today = now.toISOString().slice(0, 10);
+  const days = old.newSince ? [old.newSince] : [];
+  let found = false;
+  for (const item of categories.filter((c) => !NOT_FOR_SALE.has(c?.category)).flatMap((c) => c?.items ?? [])) {
+    const start = new Date(Number(item?.webstoreLimitInfo?.startTimeMs) || 0);
+    if (!item?.skuId || known.has(item.skuId) || Number.isNaN(start.getTime()) || start > now) continue;
+    found = true;
+    const day = start.toISOString().slice(0, 10);
+    days.push(day >= old.checked ? day : today);   // an older start date says nothing about when it appeared
+  }
+  return found ? days.sort()[0] : null;
+}
+
 /* ----- 3. old file against new ----- */
 
 const DATES = new Set(['asOf', 'updated', 'checked']);
