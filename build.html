@@ -30,6 +30,7 @@
 
   <section id="pick" aria-labelledby="pickTitle" hidden>
     <h2 id="pickTitle" data-ja="武器を選ぶ">Choose your weapon</h2>
+    <div class="switch" id="pickBy" role="group" aria-labelledby="pickTitle"></div>
     <div class="panes">
       <div class="pane">
         <label class="unseen" for="monsterFilter" data-ja="モンスターを探す">Find a monster</label>
@@ -63,7 +64,10 @@
 
   <details id="rankBox">
     <summary><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#ranking"/></svg><span class="name" data-ja="武器ランキング">Weapon ranking</span><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#down"/></svg></summary>
-    <div class="switch" id="rankScope"></div>
+    <div id="rankTypes" role="group" aria-label="Weapon type" data-ja-label="武器種"></div>
+    <p class="rank-label" id="rankElementName" data-ja="武器の属性">Weapon element</p>
+    <div class="switch" id="rankElement" role="group" aria-labelledby="rankElementName"></div>
+    <h3 id="rankTitle"></h3>
     <p class="note" id="rankNote" hidden></p>
     <p class="status" id="rankStatus" role="status" hidden></p>
     <ol id="ranking"></ol>
@@ -101,8 +105,6 @@
     <div class="field" id="scField"><label for="sc" data-ja="スタイル強化">Style level</label><select id="sc"></select></div>
     <div class="field" id="monsterField"><label for="monster" data-ja="狩るモンスター">Monster you hunt</label><input type="text" id="monster"></div>
   </div>
-  <div class="switch" id="driftstones" role="group" aria-label="Driftstones" data-ja-label="漂流石"></div>
-  <label class="check" id="eventsField"><input type="checkbox" id="events"> <span data-ja="なぞの漂流石（イベント限定）も含める">Include Mysterious driftstones (event only)</span></label>
   <details>
     <summary><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#exclude"/></svg><span class="name" data-ja="使わないもの">Leave out</span><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#down"/></svg></summary>
     <div class="options">
@@ -120,6 +122,8 @@
       <label class="check"><input type="checkbox" id="poison"> <span data-ja="味方が毒にする">A teammate poisons it</span></label>
       <label class="check"><input type="checkbox" id="paralysis"> <span data-ja="味方が麻痺にする">A teammate paralyses it</span></label>
       <label class="check"><input type="checkbox" id="eventGear" checked> <span data-ja="イベント装備を含める">Event weapons and armor</span></label>
+      <label class="check"><input type="checkbox" id="driftstones" checked> <span data-ja="漂流石を含める">Include driftstones</span></label>
+      <label class="check" id="eventsField"><input type="checkbox" id="events"> <span data-ja="なぞの漂流石（イベント限定）も含める">Include Mysterious driftstones (event only)</span></label>
       <label class="check"><input type="checkbox" id="situational" aria-describedby="situationalList"> <span><span data-ja="限定的なスキルも使う">Use situational skills</span><small class="small" id="situationalList"></small></span></label>
     </div>
   </details>
