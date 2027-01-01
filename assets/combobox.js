@@ -1,15 +1,5 @@
-/* A text field that narrows down a list while you type (a "combobox").
- *
- *   const box = combobox(input, { items: () => [{ value, text, also, group }], pick: (value) => …, none: () => 'No match' });
- *   box.show('Text of the current choice');   // for a field that keeps its choice; leave it out for one that only adds
- *
- * `also` is another name to search in, `group` a heading, shown only while nothing is typed.
- * The list opens on focus. Arrow keys, Enter and Esc work as in a select.
- */
-
 const plain = (text) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
-/** The items that contain every word typed. Names that start with the text come first; the order is kept otherwise. */
 export function narrow(items, typed) {
   const text = plain(typed), words = text.split(/\s+/).filter(Boolean);
   if (!words.length) return items;
@@ -44,7 +34,6 @@ export function combobox(input, { items, pick, none }) {
     all.forEach((x, i) => x.setAttribute('aria-selected', String(i === at)));
     if (at < 0) return input.removeAttribute('aria-activedescendant');
     input.setAttribute('aria-activedescendant', all[at].id);
-    // only the list scrolls, never the page
     const { offsetTop: top, offsetHeight: high } = all[at];
     if (top < list.scrollTop) list.scrollTop = top - 40; else if (top + high > list.scrollTop + list.clientHeight) list.scrollTop = top + high - list.clientHeight;
   };
@@ -67,9 +56,9 @@ export function combobox(input, { items, pick, none }) {
   };
   const open = (typed = '') => { draw(typed); list.hidden = false; input.setAttribute('aria-expanded', 'true'); };
   const close = () => { list.hidden = true; at = -1; input.value = kept; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
-  const choose = (x) => { close(); input.blur(); pick(x.value); }; // blur puts the phone's keyboard away
+  const choose = (x) => { close(); input.blur(); pick(x.value); };
 
-  list.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') e.preventDefault(); }); // a mouse press must not take the focus away
+  list.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') e.preventDefault(); });
   input.addEventListener('focus', () => { input.select(); open(); });
   input.addEventListener('click', () => { if (list.hidden) open(); });
   input.addEventListener('input', () => open(input.value));
@@ -85,7 +74,7 @@ export function combobox(input, { items, pick, none }) {
       e.preventDefault();
       if (!list.hidden && at >= 0) options()[at].click();
     } else if (e.key === 'Escape' && !list.hidden) {
-      e.preventDefault(); // closes the list and not the sheet around it
+      e.preventDefault();
       e.stopPropagation();
       close();
     }

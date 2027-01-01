@@ -1,0 +1,20 @@
+name: No comments
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: No comments in code
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - run: npm ci --prefix tools
+      - run: node --test tools/comments/*.test.mjs
+      - run: node tools/comments/check.mjs HEAD^1

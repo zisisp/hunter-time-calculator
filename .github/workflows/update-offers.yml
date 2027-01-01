@@ -2,14 +2,14 @@ name: Update offers
 
 on:
   schedule:
-    - cron: '17 2 * * *' # UTC. Offers start and end at 00:00 UTC; the agent looks at 07:38 Athens time.
+    - cron: '17 2 * * *'
   workflow_dispatch:
     inputs:
       accept_large_changes:
         description: Publish even if most prices changed at once. Only after comparing them with the store.
         type: boolean
         default: false
-  pull_request: # Reads the live store without publishing, to show that a change to the script works.
+  pull_request:
     paths: ['.github/workflows/update-offers.yml', 'tools/*offers*', 'data/item-values.json']
 
 permissions:
@@ -20,7 +20,7 @@ concurrency:
 
 defaults:
   run:
-    shell: bash # with pipefail, so that tee does not hide a failure
+    shell: bash
 
 jobs:
   try:
@@ -39,6 +39,7 @@ jobs:
     permissions:
       contents: write
       pages: write
+      statuses: write
     env:
       GH_TOKEN: ${{ github.token }}
       LOG: ${{ github.workspace }}/../offers.log
@@ -50,7 +51,7 @@ jobs:
         run: |
           rm -f data/offers.previous.json
           git checkout origin/main -- data/offers.json 2>&1 | tee "$LOG"
-          git checkout origin/main -- data/offers.previous.json || true # there is none before the first change
+          git checkout origin/main -- data/offers.previous.json || true
       - name: Read the store
         env:
           EXTRA: ${{ inputs.accept_large_changes && '--accept-large-changes' || '' }}
@@ -69,6 +70,6 @@ jobs:
           node tools/update-offers.mjs --notice-only
           bash tools/publish-offers.sh
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
-      - name: Rebuild GitHub Pages # A push made with the workflow's own token does not start one.
+      - name: Rebuild GitHub Pages
         if: steps.publish.outputs.pushed == 'true'
         run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

@@ -1,24 +1,18 @@
-// Prints what the database knows about one weapon type. The weapon experts in .claude/agents read this
-// instead of carrying numbers of their own, so they stay right after the database is updated.
-// Usage: node tools/weapon-facts.mjs <type> [name of a weapon set]     (no type: lists the types)
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const read = f => JSON.parse(fs.readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
-const MAX = 49; // index of grade 10 level 5
+const MAX = 49;
 const pct = x => `${Math.round(x * 1000) / 10}%`;
 
-/** Share of the fight a skill is up on this weapon, 0-100, or null when the source gives none. */
 export function uptimeOf(db, key, type) {
   const u = db.uptime[key];
   return u ? u[type] ?? u.weight ?? null : null;
 }
 
-// Effects that follow what the hunter actually does, so they are weighed by the moves and not by the listed uptime.
 const SHARE = { dmgAir: 'air', dmgChg: 'chg', elePctChg: 'chg', dmgArt: 'art' };
 const BY_MOVES = new Set([...Object.keys(SHARE), 'dmgSp', 'dmgAmmo']);
 
-/** Splits the modelled damage skills into those that can do something on this weapon type and those that cannot. */
 export function skillsFor(db, effects, type) {
   const works = [], idle = [], c = db.combos[type];
   const carried = new Set(db.weapons.filter(w => w.type === type).flatMap(w => (w.ammo ?? []).map(a => a.cat)));
@@ -27,12 +21,12 @@ export function skillsFor(db, effects, type) {
     const all = effects.skills[s.key];
     if (!all) continue;
     const own = all.filter(e => !e.types || e.types.includes(type)), set = own.find(e => e.uptime?.[type] !== undefined)?.uptime[type];
-    const up = set !== undefined ? set * 100 : uptimeOf(db, all.find(e => e.uptimeOf)?.uptimeOf ?? s.key, type) ?? own.find(e => e.preset !== undefined)?.preset ?? null; // effects.json can overrule the site, or fill a gap
+    const up = set !== undefined ? set * 100 : uptimeOf(db, all.find(e => e.uptimeOf)?.uptimeOf ?? s.key, type) ?? own.find(e => e.preset !== undefined)?.preset ?? null;
     const fx = own.filter(e => {
       if (SHARE[e.k]) return moves.some(m => m[SHARE[e.k]] > 0);
       if (e.k === 'dmgSp') return true;
       if (e.k === 'dmgAmmo') return e.ammo === 'ranged' ? carried.size > 0 : carried.has(e.ammo);
-      return up !== 0 || e.k === 'statusDmg'; // these two take their uptime from the combination of blights
+      return up !== 0 || e.k === 'statusDmg';
     });
     const when = fx.every(e => BY_MOVES.has(e.k)) ? 'counts on the matching moves only' : fx.some(e => e.k === 'statusDmg') ? 'uptime depends on the self-inflicted blights' : up == null ? 'no uptime listed' : `${up}%`;
     (fx.length ? works : idle).push({ name: s.name, up, fx, when, why: !own.length ? 'other weapon types only' : own.every(e => BY_MOVES.has(e.k)) ? 'no matching moves or ammo' : 'uptime 0' });
@@ -82,7 +76,6 @@ export function facts(db, effects, type) {
   return out.join('\n');
 }
 
-/** Every weapon of this type whose set name contains the text, with its values per grade. */
 export function weaponDetail(db, type, text) {
   const hit = db.weapons.filter(w => w.type === type && (db.sets.find(s => s.key === w.set)?.name ?? w.set).toLowerCase().includes(text.toLowerCase()));
   return hit.map(w => {

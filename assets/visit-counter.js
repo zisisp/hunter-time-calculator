@@ -1,16 +1,7 @@
-// Anonymous visit counting with GoatCounter (no cookies, no personal data), shared by all pages.
-// The only thing kept in the browser is a flag saying it was already counted as a visitor.
-//
-// Add <script src="assets/visit-counter.js"></script> to a page to count it.
-// An element with id="visitorCount" and the hidden attribute shows the number of unique visitors,
-// in the element inside it that has the data-count attribute.
-// countEventOnce(name, title) counts an event at most once per page load.
 (function () {
-  // The first part of the dashboard address: https://CODE.goatcounter.com
-  // Leave it empty to turn counting off.
   const goatCounterCode = 'hunter-time-calculator';
 
-  const events = new Map(); // name -> {title, sent}
+  const events = new Map();
 
   window.countEventOnce = function (name, title) {
     if (!events.has(name)) {
@@ -19,7 +10,6 @@
     }
   };
 
-  // Events that happen before GoatCounter's script has loaded are sent when it loads.
   function sendEvents() {
     if (!window.goatcounter || !window.goatcounter.count) {
       return;
@@ -32,8 +22,6 @@
     });
   }
 
-  // Count one "new-visitor" event the first time a browser opens the site, so that
-  // people who come back are not counted again. GoatCounter's own visits restart after 8 hours.
   function countNewVisitor() {
     try {
       if (localStorage.getItem('visitorCounted') || window.goatcounter.filter()) {
@@ -41,13 +29,11 @@
       }
       localStorage.setItem('visitorCounted', '1');
     } catch (e) {
-      return; // No storage: a returning visitor can't be recognised, so don't count.
+      return;
     }
     window.goatcounter.count({path: 'new-visitor', title: 'New visitor', event: true, no_session: true});
   }
 
-  // Needs "Allow adding visitor counts on your website" in the GoatCounter settings.
-  // GoatCounter caches the number for up to 4 hours. If it is unavailable, nothing is shown.
   function showVisitorCount(element) {
     fetch(`https://${goatCounterCode}.goatcounter.com/counter/new-visitor.json`)
       .then(response => response.ok ? response.json() : null)
@@ -64,7 +50,6 @@
     return;
   }
 
-  // Include the host, so visits on Vercel and on GitHub Pages are listed separately.
   window.goatcounter = {path: '/' + location.host + location.pathname};
 
   const script = document.createElement('script');

@@ -32,4 +32,6 @@ Read first: `docs/HANDOFF.md` (goals, page notes, and what must be labelled as a
 
 `backend-architect` owns the data files and their shape: agree on a change there before relying on it. `algorithm-engineer` owns the engine: agree on the messages to and from the worker (input, progress, result, error, cancel) before either side is written. `ux-marketing-reviewer` reviews every page before it is called finished: make its must-fixes, or say why not. The weapon experts can tell you which choices a player really makes for a weapon.
 
-Page copy, code and comments are in English. When you review, lead with what breaks for the player, with file and line. When a request would make the page worse, say so and offer the better design.
+Page copy and code are in English. Never write a comment in code, in a fix or an update either: the only one allowed is a bare link to the pull request or action run that solves the problem there. What a comment would say goes in names, the commit message or `docs/CODE_NOTES.md`. `CLAUDE.md` has the full rule.
+
+When you review, lead with what breaks for the player, with file and line. When a request would make the page worse, say so and offer the better design.
