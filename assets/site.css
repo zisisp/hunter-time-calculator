@@ -34,6 +34,12 @@
   --rarity-5: #f0b83a;
   --rarity-6: #fd6b6b;
   --on-rarity: #2c1810;
+  --rarity-1-text: #93abab;
+  --rarity-2-text: #48b955;
+  --rarity-3-text: #6ba3dc;
+  --rarity-4-text: #cb7ee8;
+  --rarity-5-text: #f0b83a;
+  --rarity-6-text: #fd7b7b;
 
   --font: 'Saira Semi Condensed', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic', Meiryo, sans-serif;
   --radius-sm: 10px;
@@ -70,6 +76,12 @@
   --parchment: #f3e8c6;  /* the top of the page */
   --veil: rgb(58 45 37 / 0.5);
   --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%233b2f23'%3E%3Cpath d='M216.5 104.5l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.5-71.5a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");
+  --rarity-1-text: #56706f;
+  --rarity-2-text: #267a33;
+  --rarity-3-text: #2f6ba8;
+  --rarity-4-text: #9539b8;
+  --rarity-5-text: #8a6200;
+  --rarity-6-text: #c23333;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
