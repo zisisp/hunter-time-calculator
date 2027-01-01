@@ -209,3 +209,12 @@ More than 30% of the weapons or armor changing at once, or a weapon losing half 
 - `node tools/check-game-data.mjs [--no-news] [--reviewed "<skill name>"] [--known "<gap>"]`. Exit code 2: a `Check:` line needs a look. `--reviewed` records that a skill was compared with `data/effects.json`, `--known` that nobody can fill a gap yet; nothing else is ever written.
 - `bash tools/publish-data.sh "<commit subject>" <file in data/> ...` puts only those files on top of `main`. It tries three times, because another workflow may push at the same moment.
 - The workflow, started by hand on another branch, runs that branch's script and publishes only the two data files to `main`. GitHub often starts the nightly run hours late, so the morning agent starts it when there is none yet.
+
+**Reading mhn.quest** (`tools/update-db.mjs`):
+
+- New weapons can appear there before their element values do; they get zeros and `partial: true`.
+- The strength of monster attacks is a table in its main script, `{monster: {move: power or [power, ...]}}`, found by three known monster keys.
+- `uptime` is the share of a hunt each skill is active, in %, from its Compare page. `elder` is for elder dragons, whose hunts are longer, and `fixed` means always active.
+- Japanese names are its own, looked up by the English one. What it has not translated comes from the official Japanese pages.
+- A weapon's values start at the grade it is forged at. One that gets weaker when upgraded is taken for a typo at the source: the value stays and is flagged `suspect`, and the update stops only if that happens to more than 5% of weapons.
+- `mhn.json` is written with one record per line, so that the diff of each update can be read.

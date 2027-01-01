@@ -38,7 +38,6 @@ const en = JSON.parse(await get(`assets/${enFile}`));
 const d = data.default, stones = smelt.default;
 if (!d?.eq || !d?.set || !d?.weaponVal || !stones?.color || !motions?.default) throw new Error('a data table of mhn.quest is missing');
 
-// skills --------------------------------------------------------------------
 const keys = new Set();
 const each = (l, f) => l.forEach(x => f(x.skill));
 for (const s of Object.values(d.eq)) for (const l of Object.values(s)) if (Array.isArray(l)) each(l, k => keys.add(k));
@@ -48,7 +47,6 @@ const skills = [...keys].map(key => ({ key, name: en['skill-name'][key] ?? key, 
 const id = Object.fromEntries(skills.map((s, i) => [s.key, i]));
 const list = l => l.map(e => ({ s: id[e.skill], at: [].concat(e.unlock), lv: [].concat(e.lv), ...(e.sc ? { sc: e.sc } : {}) }));
 
-// equipment -----------------------------------------------------------------
 const ELE = new Set(d.elements);
 const title = k => en['monster-name'][k] ?? k;
 const sets = Object.entries(d.set).filter(([k, v]) => !v.hidden && !v.notReleased && d.eq[k]).map(([key, v]) => ({ key, name: title(key), unlock: v.unlock, ...(v.evtOnly ? { event: true } : {}) }));
@@ -61,7 +59,7 @@ for (const { key } of sets) {
     if (!vals || !d.weaponVal[vals.base]) continue;
     const ele = eff.replace(/\d/, ''), sc = v.sc && (v.sc[type] ?? v.sc.all);
     const w = { set: key, type, ele: ele === 'white' ? null : ele, atk: d.weaponVal[vals.base].slice(0, 50), skills: list(eq[type] ?? eq.weapon ?? []) };
-    if (vals.ele) { w.eleVal = d.weaponVal[vals.ele]?.slice(0, 50); if (!w.eleVal) { w.eleVal = Array(50).fill(0); w.partial = true; } } // new weapons can appear before their element values do
+    if (vals.ele) { w.eleVal = d.weaponVal[vals.ele]?.slice(0, 50); if (!w.eleVal) { w.eleVal = Array(50).fill(0); w.partial = true; } }
     if (vals.crit) w.aff = d.weaponVal[vals.crit].slice(0, 50);
     if (sc) w.sc = sc;
     if (type === 'bow') w.arrow = (v.arrow ?? []).map(a => a.join(''));
@@ -80,14 +78,12 @@ const drift = [
   { key: 'general', name: 'Any driftstone', skills: stones.general.skills.map(s => id[s]), rare: [] },
   ...Object.entries(stones.event).map(([k, v]) => ({ key: k, name: `Mysterious driftstone ${k.replace('event-', '').toUpperCase()}`, event: true, skills: v.skills.map(s => id[s]), rare: (v.rare ?? []).map(s => id[s]) })),
 ];
-// strength of each monster's attacks: a table in the main script, {monster: {move: power or [power, ...]}}
 const moves = readLiterals(code, { all: true }).find(v => v && typeof v === 'object' && !Array.isArray(v) && ['rado', 'khez', 'rathi'].every(k => Object.values(v[k] ?? {}).flat().some(x => typeof x === 'number'))) ?? {};
 const power = key => { const l = Object.values(moves[key] ?? {}).flatMap(v => [v].flat().filter(x => typeof x === 'number' && x > 0)); return l.length ? { power: Math.round(l.reduce((a, b) => a + b, 0) / l.length) } : {}; };
 const immune = g => { const l = ['poison', 'paralysis', 'sleep', 'blast'].filter(k => g[k] === 0); return l.length ? { immune: l } : {}; };
 const monsters = Object.entries(d.guide).map(([key, g]) => ({ key, name: title(key), weak: g.weakness ?? {}, roar: !!g.shout, ...immune(g), ...power(key), ...(d.set[key]?.elder ? { elder: true } : {}),
   parts: Object.entries(g.physiology ?? {}).filter(([k, p]) => /^[a-z-]+$/.test(k) && !k.startsWith('-') && k !== 'mud' && typeof p[0] === 'number').map(([k, p]) => ({ name: en['monster-parts'][k] ?? k, hz: [p[0], p[1] ?? p[0], p[2] ?? p[0]] })) }));
 
-// share of the fight each skill is active, in %, from the site's Compare page. `elder`: against elder dragons, whose hunts are longer. `fixed`: always active
 const uptime = {};
 for (const [k, v] of Object.entries(d.compareSkills)) { const { icon, ...w } = v; uptime[k] = w; }
 const label = (type, k) => { const t = en.motion[['light-gun', 'heavy-gun'].includes(type) ? 'bowgun' : type]?.[k] ?? en.motion[k]; return typeof t === 'string' ? t : k.replace(/-/g, ' '); };
@@ -103,7 +99,6 @@ const db = {
   frames: { recoil: d.recoilSpeeds, reload: d.reloadSpeeds },
 };
 
-// the site's own Japanese names, looked up by the English one
 const jaFile = pick(code, /\.\/(lang-ja-[\w-]+\.js)/, 'the Japanese texts');
 const ja = readLiterals(await get(`assets/${jaFile}`)).default ?? {}, namesJa = {};
 const pair = (a, b) => { for (const [k, v] of Object.entries(a ?? {})) { if (typeof v === 'string' && typeof b?.[k] === 'string') namesJa[v.replace(/ Style$/, '')] ??= b[k].replace(/スタイル$/, ''); else if (v && typeof v === 'object') pair(v, b?.[k]); } };
@@ -128,17 +123,15 @@ if ([...db.skills, ...db.monsters].some(x => !namesJa[x.name])) {
 }
 const { weapons, armor, skills, sets, monsters, driftstones: drift, combos } = db, title = k => sets.find(s => s.key === k)?.name ?? k;
 
-// checks: never replace a good database with a broken or shrunken one ---------
 const problems = [];
 const need = (n, min, what) => n >= min || problems.push(`only ${n} ${what}`);
 need(weapons.length, 700, 'weapons'); need(drift.length, 7, 'driftstones'); need(skills.length, 120, 'skills'); need(monsters.length, 50, 'monsters');
 Object.keys(armor).forEach(p => need(armor[p].length, 60, p));
 for (const w of weapons) if (w.atk.length < 50 || !(w.atk[49] > 0) || (db.elements.includes(w.ele) && !w.eleVal)) problems.push(`bad values for ${w.set} ${w.type}`);
-// a weapon that gets weaker when upgraded is a typo at the source: keep the value, flag it, and stop only if it is everywhere
 const odd = [];
 if (monsters.filter(m => m.power).length < monsters.length * 0.4) problems.push('the strength of most monster attacks is missing');
 for (const w of weapons) {
-  const i = [w.atk, w.eleVal ?? []].flatMap(v => v.flatMap((x, i) => i && x < v[i - 1] ? [i] : [])); // values start at the grade the weapon is forged at
+  const i = [w.atk, w.eleVal ?? []].flatMap(v => v.flatMap((x, i) => i && x < v[i - 1] ? [i] : []));
   if (i.length) { w.suspect = i; odd.push(`${title(w.set)} ${w.type} grade ${Math.floor(i[0] / 5) + 1} level ${i[0] % 5 + 1}`); }
 }
 if (odd.length > weapons.length * 0.05) problems.push(`${odd.length} weapons lose power when upgraded`);
@@ -156,7 +149,6 @@ const strip = x => { const { updated, source, ...r } = x ?? {}; return JSON.stri
 if (old && strip(old) === strip(db)) console.log('No changes.');
 else {
   db.updated = new Date().toISOString().slice(0, 10);
-  // one record per line keeps the diffs of each update readable
   const rows = v => Array.isArray(v) && v.length > 14 ? `[\n${v.map(x => JSON.stringify(x)).join(',\n')}\n]` : v && typeof v === 'object' && !Array.isArray(v) ? `{\n${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}:${Array.isArray(x) && x.length > 14 ? rows(x) : JSON.stringify(x)}`).join(',\n')}\n}` : JSON.stringify(v);
   fs.writeFileSync(OUT, `{\n${Object.entries(db).map(([k, v]) => `${JSON.stringify(k)}:${rows(v)}`).join(',\n')}\n}\n`);
   JSON.parse(fs.readFileSync(OUT, 'utf8'));
