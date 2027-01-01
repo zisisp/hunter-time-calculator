@@ -59,7 +59,7 @@ On `origin/main`, run `npm ci --prefix tools`, `NODE_USE_ENV_PROXY=1 node tools/
 
 ## 4. Repairing a script
 
-Make the smallest change in `tools/official-data.mjs`, `tools/game-news.mjs`, `tools/check-game-data.mjs`, `tools/update-db.mjs`, `tools/read-literals.mjs` or `tools/combos.mjs` that supports what is new, on the same kind of branch, with a small test in `tools/game-data.test.mjs`. Do not loosen a check, a limit or a test to get past an error. Downloaded code is read as text and never executed. To work on saved pages, see `--from` at the top of `update-db.mjs`.
+Make the smallest change in `tools/official-data.mjs`, `tools/game-news.mjs`, `tools/check-game-data.mjs`, `tools/update-db.mjs`, `tools/read-literals.mjs` or `tools/combos.mjs` that supports what is new, on the same kind of branch, with a small test in `tools/game-data.test.mjs`. Do not loosen a check, a limit or a test to get past an error. Downloaded code is read as text and never executed. To work on saved pages, see `--from` in `docs/HANDOFF.md`, section D. Write no comments in code; if one is unavoidable, it is only a link to the pull request or action that solved the problem.
 
 Never type a number into `data/mhn.json`, guess one, or commit that file or `data/names-ja.json`; the workflow does that.
 

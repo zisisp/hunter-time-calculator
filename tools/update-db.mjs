@@ -1,8 +1,3 @@
-// Rebuilds data/mhn.json from mhn.quest, with the official site's numbers on top (official-data.mjs).
-// If mhn.quest cannot be read, its part stays as it was and only the official numbers are brought up to date.
-// Usage: node update-db.mjs [--from <folder with downloaded files>] [--accept-large-changes]
-// In that folder: mhn.quest's index.html and assets, and official-<page>.html and official-<page>-ja.html.
-// Exit code: 0 all fine, 1 nothing written, 2 written, but without mhn.quest.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,8 +10,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(root, 'data/mhn.json');
 const from = process.argv.includes('--from') ? process.argv[process.argv.indexOf('--from') + 1] : null;
 const fail = m => { console.error(`Database NOT updated: ${m}`); process.exit(1); };
-const ALL_AT_ONCE = 0.3; // a larger share of weapons changing in one night is more likely a misread page than a rebalance
-process.on('uncaughtException', e => fail(`${e.message} (${e.stack?.split('\n')[1]?.trim() ?? 'no position'})`)); // the nightly report quotes this line
+const ALL_AT_ONCE = 0.3;
+process.on('uncaughtException', e => fail(`${e.message} (${e.stack?.split('\n')[1]?.trim() ?? 'no position'})`));
 
 async function download(url, what) {
   const r = await fetch(url, { headers: { 'user-agent': 'mhn-helper (daily data sync)' }, signal: AbortSignal.timeout(60_000) });
@@ -31,7 +26,6 @@ const officialPage = async (page, lang) => readPage(from ? fs.readFileSync(path.
 const old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : null, JA = path.join(root, 'data/names-ja.json');
 const effects = JSON.parse(fs.readFileSync(path.join(root, 'data/effects.json'), 'utf8')).skills;
 
-/** Everything mhn.quest has. Throws when it cannot be read. */
 async function readMhnQuest() {
 const pick = (text, re, what) => { const m = re.exec(text); if (!m) throw new Error(`could not find ${what}; the layout of mhn.quest has changed`); return m[1]; };
 const html = await get('');
@@ -120,7 +114,6 @@ if (skills.filter(s => namesJa[s.name]).length < skills.length * 0.9) throw new 
 return { db, namesJa };
 }
 
-// both sources together -------------------------------------------------------
 let quest = null, lost = null;
 try { quest = await readMhnQuest(); } catch (e) { if (!old) throw e; lost = e.message; }
 const db = quest?.db ?? structuredClone(old), namesJa = quest?.namesJa ?? JSON.parse(fs.readFileSync(JA, 'utf8'));
@@ -128,7 +121,7 @@ for (const w of db.weapons) delete w.suspect;
 const official = Object.fromEntries(await Promise.all(PAGES.map(async p => [p, await officialPage(p, 'en')])));
 const { corrected, notes } = overlay(db, official, new Set(Object.keys(effects)));
 db.source = { ...db.source, official: pageUrl('weapons') };
-if ([...db.skills, ...db.monsters].some(x => !namesJa[x.name])) { // new ones that mhn.quest has not translated
+if ([...db.skills, ...db.monsters].some(x => !namesJa[x.name])) {
   const ja = Object.fromEntries(await Promise.all(['skills', 'monsters'].map(async p => [p, await officialPage(p, 'ja').catch(e => { notes.push(`Japanese names: ${e.message}`); })])));
   const names = japaneseNames(official, ja);
   for (const x of [...db.skills, ...db.monsters]) if (names[x.name]) namesJa[x.name] ??= names[x.name];

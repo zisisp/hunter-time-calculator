@@ -1,9 +1,3 @@
-// Looks for what the nightly update cannot settle by itself. Writes nothing, except with --reviewed.
-// Usage: node check-game-data.mjs [--reviewed "<skill name>" ...] [--no-news]
-//   1. Damage skills that are new or whose numbers changed since somebody compared them with data/effects.json.
-//      --reviewed records that this was done for a skill, after data/effects.json was corrected.
-//   2. Monsters and skills that the official news announced and the database still lacks.
-// Exit code: 0 all fine, 2 something in the "Check:" lines needs a look.
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -11,13 +5,11 @@ import { createHash } from 'node:crypto';
 import { NEWS_URL, announcements, missingFrom, readAnnouncement } from './game-news.mjs';
 
 const at = (p) => new URL(`../${p}`, import.meta.url), json = (p) => JSON.parse(fs.readFileSync(at(p), 'utf8'));
-const REVIEWED = 'tools/skills-reviewed.json', INDEX_PAGES = 6; // a season lasts about 13 weeks, four or five pages of news
+const REVIEWED = 'tools/skills-reviewed.json', INDEX_PAGES = 6;
 
-/** Changes when the game's numbers for a skill change. Event skills are not on the official site, so there the text counts. */
 export const fingerprint = (s) => createHash('sha256').update(JSON.stringify([s.max, s.game ?? s.desc])).digest('hex').slice(0, 12);
 export const concernsDamage = (s, effects) => s.key in effects.skills || /damage|attack power|affinity|element value/i.test(s.desc.join(' '));
 
-/** Names of skills to compare with effects.json, each with the reason. */
 export function skillsToReview(db, effects, reviewed) {
   const out = [];
   for (const s of db.skills) {

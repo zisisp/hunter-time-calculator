@@ -193,3 +193,10 @@ Suggested shape:
 - Monsters and skills on the cards of the newest `seasonNNannounce` news page that the database still lacks three days after the season starts. What arrives in the middle of a season has no such cards.
 
 More than 30% of the weapons changing at once stops the update, unless it is started with `accept_large_changes`.
+
+**Running it by hand.**
+
+- `node tools/update-db.mjs [--from <folder>] [--accept-large-changes]`. Exit code 0: all fine. 1: nothing written. 2: written, but without mhn.quest. The folder holds saved pages: mhn.quest's `index.html` and assets, and `official-<page>.html` (and `official-<page>-ja.html`) for weapons, armor, skills and monsters.
+- `node tools/check-game-data.mjs [--no-news] [--reviewed "<skill name>"]`. Exit code 2: a `Check:` line needs a look. `--reviewed` records that a skill was compared with `data/effects.json`; nothing else is ever written.
+- `bash tools/publish-data.sh "<commit subject>" <file in data/> ...` puts only those files on top of `main`. It tries three times, because another workflow may push at the same moment.
+- The workflow, started by hand on another branch, runs that branch's script and publishes only the two data files to `main`. GitHub often starts the nightly run hours late, so the morning agent starts it when there is none yet.

@@ -1,8 +1,3 @@
-// Lays the numbers of the official site (monsterhunternow.com) over a database made from mhn.quest.
-// The official pages carry every weapon, armor piece, skill, driftstone and monster as JSON in the `props` of their main element.
-// They do not have event gear, motion values, hit zones, the share of a hunt a skill is active, or Style Customization bonuses:
-// those stay as mhn.quest gives them. Nothing here touches the network or the disk.
-
 export const PAGES = ['weapons', 'armor', 'skills', 'monsters'];
 export const pageUrl = (page, lang = 'en') => `https://monsterhunternow.com/${lang}/${page}`;
 
@@ -19,7 +14,6 @@ const typeOf = (category) => TYPES[category] ?? category.toLowerCase().replaceAl
 const unescape = (s) => s.replace(/&(?:quot|apos|lt|gt|amp|#(\d+)|#x([0-9a-f]+));/gi, (m, d, x) => (d ? String.fromCodePoint(+d) : x ? String.fromCodePoint(parseInt(x, 16)) : { '&quot;': '"', '&apos;': "'", '&lt;': '<', '&gt;': '>', '&amp;': '&' }[m.toLowerCase()]));
 const values = (x) => (Array.isArray(x) ? x : Object.values(x ?? {}));
 
-/** The data of one page: the largest block of JSON that has the list the page is named after. */
 export function readPage(html, page) {
   const found = [...html.matchAll(/<root-island\b[^>]*?\sprops="([^"]*)"/g)].map((m) => m[1]).sort((a, b) => b.length - a.length);
   for (const text of found) {
@@ -33,7 +27,6 @@ export function readPage(html, page) {
   throw new Error(`the official ${page} page has no data block with "${page}"; its layout has changed`);
 }
 
-/** {name key: [English, Japanese]} pairs for names that mhn.quest does not have yet. */
 export function japaneseNames(english, japanese) {
   const out = {};
   for (const page of ['skills', 'monsters']) for (const [k, name] of Object.entries(english[page].guideTranslations)) {
@@ -43,13 +36,11 @@ export function japaneseNames(english, japanese) {
   return out;
 }
 
-/** The text of each level of a skill, with its numbers filled in. */
 function describe(skill, words) {
   return skill.levels.map((l) => String(words[l.description] ?? '').replace(/<[^>]+>/g, '')
     .replace(/\{(effect|condition)_amount_(\d+)\}/g, (m, kind, n) => l[`${kind}Amount`]?.[n - 1] ?? m));
 }
 
-/** [{grade, skills: [{kind, level}]}] as the lists of grades and levels the database uses. */
 function unlocks(id, grades, idOf) {
   const out = new Map();
   for (const g of grades) for (const { kind, level } of g.skills) {
@@ -62,17 +53,10 @@ function unlocks(id, grades, idOf) {
 }
 const sameSkills = (a, b) => { const f = (l) => JSON.stringify(l.filter((k) => !k.sc).map((k) => [k.s, k.at, k.lv]).sort((x, y) => x[0] - y[0])); return f(a) === f(b); };
 
-/**
- * Changes `db` in place.
- * @param pages {weapons, armor, skills, monsters} from readPage
- * @param modelled skill keys that have an entry in data/effects.json
- * @returns {corrected: lines on what differed from mhn.quest, notes: lines on what neither site has}
- */
 export function overlay(db, pages, modelled = new Set()) {
   const corrected = [], notes = [], words = Object.assign({}, ...PAGES.map((p) => pages[p].guideTranslations));
   const tell = (what, text) => corrected.push(`${what}: ${text}`);
 
-  // skills: the same English name is the same skill
   const index = new Map(db.skills.map((s, i) => [plain(s.name), i])), ids = {};
   for (const s of values(pages.skills.skills)) {
     const name = words[s.name], desc = describe(s, words);
@@ -82,16 +66,15 @@ export function overlay(db, pages, modelled = new Set()) {
       i = db.skills.push({ key: s.kind, name, max: s.maxLevel, desc, ...(modelled.has(s.kind) ? {} : { unmodelled: true }) }) - 1;
       index.set(plain(name), i);
       tell('new skill', name);
-    } else if (db.skills[i].max !== s.maxLevel) { // otherwise the text of mhn.quest stays: it often says more
+    } else if (db.skills[i].max !== s.maxLevel) {
       tell('skill', `${name}, levels ${db.skills[i].max} -> ${s.maxLevel}`);
       Object.assign(db.skills[i], { max: s.maxLevel, desc });
     }
-    db.skills[i].game = s.levels.map((l) => [...(l.conditionAmount ?? []), ...(l.effectAmount ?? [])]); // the game's own numbers, level by level
+    db.skills[i].game = s.levels.map((l) => [...(l.conditionAmount ?? []), ...(l.effectAmount ?? [])]);
     ids[s.kind] = i;
   }
   const idOf = (kind, where) => { if (!(kind in ids)) throw new Error(`${where} has the skill ${kind}, which the official skill page does not list`); return ids[kind]; };
 
-  // monsters
   const names = new Map();
   for (const m of values(pages.monsters.monsters)) {
     const name = Object.entries(words).find(([k, v]) => plain(v) === plain(m.id) && !/^(?:SKILL|WEAPON|ARMOR)_/.test(k))?.[1];
@@ -104,7 +87,6 @@ export function overlay(db, pages, modelled = new Set()) {
     } else if (weak.length && !weak.some((e) => known.weak[e])) notes.push(`${known.name} is weak to ${weak.join(', ')} on the official site, but not on mhn.quest`);
   }
 
-  // sets: weapons and armor made from the same materials
   const sets = new Map(db.sets.map((s) => [plain(s.name), s]));
   const setOf = (x) => {
     const n = plain(x.series.replace('SERIES_', '')), name = n.startsWith('boneweapon') ? 'bone' : n;
@@ -117,7 +99,6 @@ export function overlay(db, pages, modelled = new Set()) {
     return sets.get(name);
   };
 
-  // weapons
   const all = new Map(db.weapons.map((w) => [`${w.set} ${w.type}`, w])), official = values(pages.weapons.weapons);
   const types = new Set(db.types.map((t) => t.key)), ammo = new Map(), special = new Map(), noBonus = new Set();
   const pairs = official.map((x) => {
@@ -125,7 +106,7 @@ export function overlay(db, pages, modelled = new Set()) {
     if (!types.has(type)) throw new Error(`${x.id} is of an unknown weapon type, ${x.category}`);
     if (!x.grades?.length || x.grades.some((g) => !(g.grade >= 1 && g.grade <= 10) || g.levels.length !== 5 || g.levels.some((l) => !(l.attack > 0)))) throw new Error(`${x.id} has missing grades, levels or attack`);
     const set = setOf(x), w = all.get(`${set.key} ${type}`);
-    if (w && x.bowgunSpec) { // what the ammo and specials of known guns are called teaches the names for new ones
+    if (w && x.bowgunSpec) {
       x.bowgunSpec.ammo.forEach((a, i) => { if (w.ammo?.[i]) ammo.set(a.type.id, w.ammo[i]); });
       if (type === 'heavy-gun') special.set(x.grades.at(-1).specialSkill?.kind, w.v);
     }
@@ -146,10 +127,8 @@ export function overlay(db, pages, modelled = new Set()) {
     const v = x.chargeBladeSpec ? (x.chargeBladeSpec.phialType === 'PHIAL_IMPACT' ? 'impact' : 'element') : x.gunlanceSpec ? plain(x.gunlanceSpec.shellingType.replace('SHELLING_', '')) : w.v;
     if (v !== w.v) { wrong.add('phial or shelling'); w.v = v; }
 
-    // skills that need Style Customization are in the official list too, but only mhn.quest says what they need
     const bound = w.skills.filter((k) => k.sc), free = unlocks(x.id, x.grades, idOf).filter((k) => !bound.some((b) => b.s === k.s));
     if (!sameSkills(w.skills, free)) { wrong.add('skills'); w.skills = [...free, ...bound]; }
-    // the official site says that a weapon can be customized, but not what that adds
     if (x.customizationSpec?.customizable && !w.sc) { w.sc = 'unknown'; noBonus.add(set.name); }
 
     if (!known) {
@@ -169,7 +148,6 @@ export function overlay(db, pages, modelled = new Set()) {
     notes.push(`Style Customization bonuses not published on mhn.quest yet: ${[...noBonus].join(', ')}`);
   }
 
-  // armor
   for (const x of values(pages.armor.armor)) {
     const part = PARTS[x.category];
     if (!part || !x.grades?.length) throw new Error(`${x.id} is an unknown kind of armor, or has no grades`);
@@ -182,7 +160,6 @@ export function overlay(db, pages, modelled = new Set()) {
     if (wrong.length) tell('armor', `${set.name} ${part} (${wrong.join(', ')})`);
   }
 
-  // driftstones: what all six colors can give is listed once, under "general"
   const stones = Object.entries(STONES).map(([id, key]) => {
     const list = pages.skills.driftstones[id]?.skills;
     if (!list?.length) throw new Error(`the official site does not list what ${id} gives`);

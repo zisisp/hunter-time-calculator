@@ -1,5 +1,3 @@
-// Run with: node --test tools/game-data.test.mjs
-// The nightly game data update: the official site's numbers, the news, and what needs a look. No network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { overlay, readPage, japaneseNames } from './official-data.mjs';

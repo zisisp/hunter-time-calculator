@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Usage: publish-data.sh "<commit subject>" <file in data/> ...
-# Commits these data files on top of main and pushes them. Used by .github/workflows/update-game-data.yml.
-# Nothing else of the current branch reaches main. A file that does not exist is skipped.
 set -euo pipefail
 
 subject=$1
@@ -12,7 +9,7 @@ for name in "$@"; do
   if [ -f "data/$name" ]; then cp "data/$name" "$new/"; names+=("$name"); fi
 done
 
-for attempt in 1 2 3; do # another workflow may push at the same moment
+for attempt in 1 2 3; do
   git fetch origin main
   git checkout --force --detach origin/main
   for name in "${names[@]}"; do cp "$new/$name" data/; git add "data/$name"; done

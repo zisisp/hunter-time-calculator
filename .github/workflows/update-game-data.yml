@@ -1,22 +1,15 @@
-# Reads the official site and mhn.quest every day and publishes the weapons, armor, skills, driftstones and monsters.
-# No AI is involved. Anything the script does not understand, or a failing test, publishes nothing and fails the run.
-# A new skill that data/effects.json has to learn fails it too, but only after the new data is published.
-# No public issue is opened: an agent looks at the runs every morning, records a failure on the private board and sends
-# a fix: .claude/skills/update-game-data/SKILL.md
-#
-# Started by hand on another branch, it runs that branch's script and publishes only the data files to main.
 name: Update game data
 
 on:
   schedule:
-    - cron: '47 2 * * *' # UTC. GitHub often starts it hours late; the morning agent starts it when it has not run yet.
+    - cron: '47 2 * * *'
   workflow_dispatch:
     inputs:
       accept_large_changes:
         description: Publish even if many weapons changed at once. Only after comparing them with the official site.
         type: boolean
         default: false
-  pull_request: # Reads the live sites without publishing, to show that a change to the scripts works.
+  pull_request:
     paths: ['.github/workflows/update-game-data.yml', 'tools/update-db.mjs', 'tools/official-data.mjs', 'tools/read-literals.mjs', 'tools/combos.mjs', 'tools/*game*', 'tools/publish-data.sh', 'tools/skills-reviewed.json', 'data/effects.json']
 
 permissions:
@@ -27,7 +20,7 @@ concurrency:
 
 defaults:
   run:
-    shell: bash # with pipefail, so that tee does not hide a failure
+    shell: bash
 
 jobs:
   try:
@@ -62,7 +55,7 @@ jobs:
         id: read
         env:
           EXTRA: ${{ inputs.accept_large_changes && '--accept-large-changes' || '' }}
-        run: | # exit code 2: the official numbers are in, but mhn.quest could not be read. Publish, then fail.
+        run: |
           code=0
           node tools/update-db.mjs $EXTRA 2>&1 | tee -a "$LOG" || code=$?
           if [ "$code" = 2 ]; then echo 'incomplete=true' >> "$GITHUB_OUTPUT"; exit 0; fi
@@ -76,10 +69,10 @@ jobs:
       - name: Publish
         id: publish
         run: bash tools/publish-data.sh 'Update game data' mhn.json names-ja.json 2>&1 | tee -a "$LOG"
-      - name: Rebuild GitHub Pages # A push made with the workflow's own token does not start one.
+      - name: Rebuild GitHub Pages
         if: steps.publish.outputs.pushed == 'true'
         run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
-      - name: Fail if something needs a look # The data is published by now. The agent reads the "Check:" lines in this log.
+      - name: Fail if something needs a look
         if: steps.look.outcome == 'failure' || steps.read.outputs.incomplete == 'true'
         run: |
           echo 'The data was published, but something needs a look:'
