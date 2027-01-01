@@ -50,6 +50,15 @@
 .ghost span { height: 14px; border-radius: 7px; background: var(--raised); }
 .ghost span:first-child { width: 55%; }
 
+/* Premium quests: one monster at a time */
+
+.quests { margin: 20px 0 24px; }
+.quests select { max-width: 360px; margin: 12px 0; }
+.quests .answer { margin-bottom: 8px; }
+.quests .whole > * { font-weight: 700; }
+.quests details { border: 0; }
+.range { white-space: nowrap; }
+
 /* Folded parts */
 
 .offers + .quiet { margin: 8px 0 16px; font-size: 15px; }

@@ -185,3 +185,28 @@ test('the first reading of the real store converts without surprises', async () 
   assert.equal(data.offers.length, 42);
   assert.equal(data.gemPacks.length, 6);
 });
+
+test('a premium quest lists what it gives, and keeps its price when that cannot be read', () => {
+  const reward = (id, qty, rarity) => {
+    const body = [10, id.length, ...Buffer.from(id), 16, ...(qty < 128 ? [qty] : [(qty & 127) | 128, qty >> 7]), ...(rarity ? [24, rarity, 34, 1, 48] : [])];
+    return [10, body.length, ...body];
+  };
+  const read = (data) => {
+    const p = page();
+    const common = p.props.pageProps._nextI18Next.initialI18nStore.en.common;
+    common.item = { name: { X_PLATE: 'X Plate', ZENNY: 'Zenny' } };
+    common.sku['title.web.quest'] = 'X Premium Quest';
+    p.props.pageProps.catalog.webstoreCategories.push({ category: 'PREMIUM_QUESTS', items: [item('q', { skuId: 'web.quest', localizationNameKey: 'sku.title.web.quest', bundledItem: [{ itemId: 'SKU_NEW', quantity: 1 }], gameValues: { type: 'Buffer', data } })] });
+    const { data: file, warnings } = buildOffers(readCatalog(p), itemFile, DAY, { X_PLATE: 'X鱗' });
+    return { quest: file.offers.at(-1), warnings };
+  };
+  const good = read([...reward('X_PLATE', 5, 6), ...reward('ZENNY', 200), 16, 4]);
+  assert.deepEqual(good.warnings, []);
+  assert.deepEqual(good.quest.rewards, [{ id: 'X_PLATE', name: 'X Plate', nameJa: 'X鱗', qty: 5, rarity: 6 }, { id: 'ZENNY', name: 'Zenny', qty: 200 }]);
+  for (const data of [undefined, [], [10, 99, 1], reward('X_PLATE', 0, 6), reward('NO_NAME', 5, 6), reward('ZENNY', 5)]) {
+    const bad = read(data);
+    assert.equal(bad.quest.price.money, 14.99);
+    assert.equal('rewards' in bad.quest, false);
+    assert.equal(bad.warnings.length, 1);
+  }
+});

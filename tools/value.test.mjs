@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  addUp, daysSince, gemPacksIn, gemRates, hasEnded, hasStarted, judge, offersIn, parseAmount, priceIn, restoreValues, toInputText, webExtras,
+  addUp, daysSince, gemPacksIn, gemRates, hasEnded, hasStarted, itemPrices, judge, offersIn, parseAmount, priceIn, questMaterials, restoreValues, splitPrice, toInputText, webExtras,
 } from '../assets/value.js';
 import { guessSettings, mergeSettings } from '../assets/site.js';
 import { TEXT } from '../assets/value-text.js';
@@ -138,4 +138,39 @@ test('data/shop-prices.json: tiers rise in every currency and the page can use t
     assert.ok(low.perGem > 0 && low.perGem < high.perGem);
   }
   assert.ok(pricesFile.asOf && pricesFile.sources.every((s) => s.url.startsWith('https://')));
+});
+
+test('a price is split over the contents, and nothing is guessed about two unknown items', () => {
+  const valueOf = (id) => ({ gem: 1, a: 60, b: 30 }[id] ?? null);
+  const each = (contents, price = 10) => splitPrice(contents, price, valueOf, 0.005).map((r) => r.each);
+  const [gem, a] = each([{ item: 'gem', qty: 400 }, { item: 'a', qty: 10 }]);
+  near(gem, 0.01);
+  near(a, 0.6);
+  near(400 * gem + 10 * a, 10);
+  const [known, stone] = each([{ item: 'a', qty: 10 }, { item: 'driftstone', qty: 7 }]);
+  near(known, 0.3);
+  near(stone, 1);
+  assert.deepEqual(each([{ item: 'driftstone', qty: 5 }]), [2]);
+  near(each([{ item: 'gem', qty: 4000 }, { item: 'driftstone', qty: 5 }])[1], 0);
+  near(each([{ item: 'gem', qty: 4000 }, { item: 'driftstone', qty: 5 }])[0], 10 / 4000);
+  assert.deepEqual(each([{ item: 'x', qty: 1 }, { item: 'y', qty: 1 }, { item: 'a', qty: 1 }]), [null, null, null]);
+  assert.deepEqual(each([{ item: 'a', qty: null }]), [null]);
+});
+
+test('each item lists its offers, cheapest first, without gems, passes and quests', () => {
+  const offer = (id, price, contents, category = 'BUNDLE_PACKS') => ({ id, category, price, contents });
+  const list = itemPrices([
+    offer('dear', 10, [{ item: 'a', qty: 5 }]), offer('cheap', 10, [{ item: 'a', qty: 10 }, { item: 'gem', qty: 1 }]),
+    offer('pass', 1, [{ item: 'a', qty: 10 }], 'PASSES'), offer('quest', 1, [{ item: 'q', qty: 1 }], 'PREMIUM_QUESTS'),
+  ], (o) => o.price, (id) => ({ a: 60, gem: 1 }[id] ?? null), 0.005);
+  assert.deepEqual(list.map((i) => [i.item, i.places.map((p) => p.offer.id)]), [['a', ['cheap', 'dear']]]);
+});
+
+test('the materials of a quest pay its whole price together, rarest first', () => {
+  const rewards = [{ id: 'SCALE', qty: 25, rarity: 1 }, { id: 'ZENNY', qty: 20000 }, { id: 'PLATE', qty: 5, rarity: 6 }];
+  const materials = questMaterials({ rewards });
+  assert.deepEqual(materials.map((m) => [m.id, m.share]), [['PLATE', 0.1], ['SCALE', 0.02]]);
+  near(materials.reduce((sum, m) => sum + m.share * m.qty, 0), 1);
+  for (const quest of offersFile.offers.filter((o) => o.rewards)) near(questMaterials(quest).reduce((sum, m) => sum + m.share * m.qty, 0), 1);
+  assert.ok(pricesFile.appQuest.gems > pricesFile.appQuest.saleGems && pricesFile.appQuest.source.startsWith('https://'));
 });
