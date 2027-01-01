@@ -28,6 +28,8 @@ Weapon experts: `sword-and-shield-expert`, `great-sword-expert`, `hammer-expert`
 
 If you cannot start other agents where you run, return the plan instead: which agent, in which order, with the brief for each.
 
+Bugs that an agent finds outside its task go to the private board, and visitors' posts go through the daily refinement: `.claude/skills/refine-board/SKILL.md`.
+
 ## When agents disagree
 
 - What is true in the game: the weapon expert, with evidence from the database.
