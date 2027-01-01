@@ -130,6 +130,9 @@ if ([...db.skills, ...db.monsters].some(x => !namesJa[x.name])) {
 }
 const { weapons, armor, skills, sets, monsters, driftstones: drift, combos } = db, title = k => sets.find(s => s.key === k)?.name ?? k;
 
+const strength = weapons.filter(w => w.type !== 'gunlance' && w.atk[49] > 0).map(w => w.atk[49] + (['fire', 'water', 'thunder', 'ice', 'dragon'].includes(w.ele) ? w.eleVal?.[49] ?? 0 : 0)).sort((a, b) => a - b);
+if (combos.gunlance?.fixed) combos.gunlance.worth = Math.round(combos.gunlance.fixed[9] / strength[strength.length >> 1] * 100) / 100;
+
 const problems = db.types.filter(t => combos[t.key].styles.length && combos[t.key].styles.length !== t.styles.length).map(t => `${t.key} does not have the styles in data/styles.json`);
 const need = (n, min, what) => n >= min || problems.push(`only ${n} ${what}`);
 need(weapons.length, 700, 'weapons'); need(drift.length, 7, 'driftstones'); need(skills.length, 120, 'skills'); need(monsters.length, 50, 'monsters');
@@ -145,6 +148,7 @@ if (odd.length > weapons.length * 0.05) problems.push(`${odd.length} weapons los
 for (const { key: t } of db.types) if (!combos[t] || !combos[t].sp.length || (!combos[t].combos.length && !combos[t].ammo)) problems.push(`no moves for ${t}`);
 const fixed = combos.gunlance?.fixed ?? [];
 if (fixed.length !== 10 || fixed.some((x, i) => !(x > (fixed[i - 1] ?? 0)))) problems.push('the fixed damage of gunlance shells is missing');
+if (!(combos.gunlance?.worth > 0.2 && combos.gunlance.worth < 1.2)) problems.push(`a gunlance shell is worth ${combos.gunlance?.worth} of a normal hit`);
 if (JSON.stringify([weapons, armor, drift]).includes('null,null')) problems.push('missing references');
 if (old) for (const k of ['weapons', 'skills', 'sets', 'monsters']) if (db[k].length < old[k].length * 0.95) problems.push(`${k} shrank from ${old[k].length} to ${db[k].length}`);
 if (old) problems.push(...lostParts(old, db));

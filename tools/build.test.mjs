@@ -203,6 +203,26 @@ test('gunlance shells do fixed damage by weapon grade, whatever the attack, elem
   assert.equal(weaponValues(db, db.weapons.find((x) => x.type === 'lance'), 10, 5, 0)[0].shell, 0);
 });
 
+test('gunlance loops: buffs raise damage and not time, one cannon per Erupting Cannon, and the best chain is as strong as that of other weapons', () => {
+  const g = db.combos.gunlance, loops = g.combos.filter((c) => !c.counter), worth = (c) => c.mv - c.art * (1 - g.worth);
+  const strongest = Math.max(...loops.filter((c) => !c.style).map((c) => worth(c) / comboSeconds(db, 'gunlance', c)));
+  near(strongest, PACE.mvPerSecond, 'pace');
+  for (const c of g.combos) {
+    const cannons = c.steps.filter((s) => s.startsWith('erupting-cannon'));
+    assert.ok(cannons.length <= 1 && (!cannons.length || cannons[0].endsWith('enhanced') === c.counter), c.names.join());
+    assert.equal(!!c.shellBoost, c.style === 1 && c.steps.includes('ground-splitter'));
+    assert.equal(!!c.thrustBoost, cannons.length === 1);
+    assert.ok(!c.extraShells || c.style === 2 && comboSeconds(db, 'gunlance', c) <= 15, 'the buff lasts the whole loop');
+    assert.ok(!c.shellBoost || comboSeconds(db, 'gunlance', c) <= 25, 'the buff lasts the whole loop');
+    const { shellBoost, thrustBoost, extraShells, ...plain } = c;
+    assert.equal(comboSeconds(db, 'gunlance', plain), comboSeconds(db, 'gunlance', c));
+  }
+  const w = db.weapons.find((x) => x.type === 'gunlance' && x.v === 'wide'), loop = rotations(db, w, 2, { counters: 0 }).find((r) => r.main.name.startsWith('Rising Slash → Fire Thrust')).main;
+  const c = loops.find((x) => x.style === 2 && x.v === 'wide' && x.steps.length === 4 && x.steps[0] === 'rising-slash'), t = comboSeconds(db, 'gunlance', c);
+  near(loop.rate, (37 + 32) * 1.2 / t, 'thrusts');
+  near(loop.shells[0], (160 + 2 * 82) / t, 'shells');
+});
+
 test('a skill counts for the share of the hunt it is active', () => {
   const w = db.weapons.find((x) => x.type === 'lance' && !x.ele && x.atk[49] > 0), monster = (key) => db.monsters.find((m) => m.key === key);
   const rot = rotations(db, w, 0)[0], values = weaponValues(db, w, 10, 5, 20)[0];
