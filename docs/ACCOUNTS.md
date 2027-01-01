@@ -32,6 +32,12 @@ Done on 2027-01-01: project `mhn-helper-23fef` in Zed's Google account, free Spa
 4. Firestore Database: create a database in production mode, in a European location. The location cannot be changed later.
 5. Firestore Database, Rules: paste `firestore.rules` and publish. Repeat this each time that file changes.
 6. Project settings, Your apps: add a web app and put its `firebaseConfig` in `assets/account-config.js`. Those values are public by design; the rules are what protects the data.
+7. Hosting, Add another site: `monster-hunter-now-helper`. Nothing is deployed there; it only serves Firebase's own sign-in pages under `/__/auth/`.
+8. Authentication, Settings, Authorized domains: add `monster-hunter-now-helper.web.app`.
+9. Google Cloud console, Google Auth Platform, Clients, the web client: add the redirect URI `https://monster-hunter-now-helper.web.app/__/auth/handler`, and keep the old one.
+10. Set `authDomain` in `assets/account-config.js` to `monster-hunter-now-helper.web.app`.
+
+Google's sign-in window shows the `authDomain`, not the site's name, until Google has verified the brand. Steps 7 to 10 replace the project's numbered address there. Showing the name and a logo needs brand verification, with a home page on a domain that Zed owns. Do steps 7 to 9 before step 10, or sign-in fails with `redirect_uri_mismatch`.
 
 The free Spark plan covers 50,000 users a month, and 50,000 reads and 20,000 writes a day. A signed-in visitor costs one read per page opened. It sends only 5 sign-in emails a day, so signing in by email link needs the paid plan.
 
