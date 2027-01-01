@@ -3,13 +3,14 @@
 .offer + .offer { border-top: 1px solid var(--line); }
 .offer-head {
   display: grid;
-  grid-template: 'times title price' auto 'times worth turn' auto 'times ends ends' auto / 60px minmax(0, 1fr) auto;
+  grid-template: 'times title price' auto 'times worth turn' auto 'times ends ends' auto / 68px minmax(0, 1fr) auto;
   gap: 0 12px;
   width: 100%;
   padding: 14px 0;
   text-align: left;
 }
-.times { display: grid; grid-area: times; place-items: center; align-self: start; min-width: 60px; height: 48px; border-radius: var(--radius-sm); background: var(--raised-high); font-size: 20px; font-weight: 700; }
+.times { display: grid; grid-area: times; place-content: center; justify-items: center; align-self: start; min-width: 68px; height: 54px; flex: none; border-radius: var(--radius-sm); background: var(--raised-high); font-size: 20px; font-weight: 700; line-height: 1.15; }
+.times .unit { font-size: 14px; font-weight: 600; }
 .times.good { background: var(--health); color: var(--ink); }
 .offer-head .title { grid-area: title; font-size: 17px; font-weight: 600; line-height: 1.35; }
 .price { grid-area: price; justify-self: end; font-size: 18px; font-weight: 700; line-height: 1.3; }
@@ -32,7 +33,7 @@
 
 .fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 240ms var(--ease-out), opacity 240ms var(--ease-out); }
 .fold:not([inert]) { grid-template-rows: 1fr; opacity: 1; }
-.fold > div { min-height: 0; overflow: hidden; padding-left: 72px; visibility: hidden; transition: visibility 240ms; }
+.fold > div { min-height: 0; overflow: hidden; padding-left: 80px; visibility: hidden; transition: visibility 240ms; }
 .fold:not([inert]) > div { visibility: visible; }
 .fold p { padding: 4px 0 18px; font-size: 15px; }
 .fold .block { margin-bottom: 14px; }
@@ -78,7 +79,7 @@ td, tbody th { vertical-align: middle; }
 .own-price { display: flex; gap: 12px; max-width: 360px; margin-bottom: 12px; }
 .own-price label { flex: 1; min-width: 0; }
 .own-price span { display: block; margin-bottom: 6px; font-weight: 600; }
-.own-verdict { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 20px; font-weight: 600; }
+.own-verdict { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 17px; font-weight: 600; }
 #ownResult:not(:empty) { margin-top: 20px; }
 
 .notice { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--amber); border-radius: var(--radius); color: var(--text); }
@@ -89,7 +90,7 @@ td, tbody th { vertical-align: middle; }
 #footer li a { display: flex; align-items: center; min-height: 44px; }
 
 @media (min-width: 800px) {
-  .offer-head { grid-template: 'times title price turn' auto 'times worth worth worth' auto / 60px minmax(0, 1fr) auto 20px; }
+  .offer-head { grid-template: 'times title price turn' auto 'times worth worth worth' auto / 68px minmax(0, 1fr) auto 20px; }
   .offer-head .ends { grid-area: worth; justify-self: end; }
 }
 

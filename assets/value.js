@@ -274,7 +274,8 @@ function initPage() {
     const known = times !== null;
     return el('b', { className: `times number${known && times >= 1 ? ' good' : ''}` },
       el('span', { 'aria-hidden': 'true' }, known ? `${times.toFixed(1)}×${plus}` : '?'),
-      el('span', { className: 'unseen' }, known ? t('timesSpoken', { times: times.toFixed(1) }) : t('worthUnknown')));
+      known ? el('span', { className: 'unit', 'aria-hidden': 'true' }, t('theValue')) : null,
+      known ? el('span', { className: 'unseen' }, `${t(plus ? 'timesAtLeast' : 'timesSpoken', { times: times.toFixed(1) })} `) : null);
   }
 
   function offerItem({ offer, sum, price, times }) {
@@ -530,14 +531,14 @@ function initPage() {
     if (message) nodes.push(el('p', { className: 'error' }, message));
     if (contents.length) {
       const sum = addUp(contents, valueOf);
-      if (sum.gems !== null) nodes.push(contentsTable(sum));
       if (value === null) nodes.push(el('p', {}, t('ownNeedsPrice')));
       else {
         const worth = sum.gems === null ? null : sum.gems * (own.unit === 'money' ? rate.perGem : 1);
         const paid = own.unit === 'money' ? money(value) : `${number(value, 1)} ${t('gems')}`;
-        nodes.push(el('p', { className: 'own-verdict' }, timesTile(timesYourMoney(worth, value), sum.isMinimum ? '+' : ''), el('span', {}, t('paidPrice', { price: paid }))));
+        nodes.push(el('p', { className: 'own-verdict' }, timesTile(timesYourMoney(worth, value), sum.isMinimum ? '+' : ''), el('span', {}, t('paidPrice', { price: paid, worth: worth === null ? t('worthUnknown') : t('worthRange', { range: own.unit === 'money' ? worthText(sum) : `${gemText(sum.gems, sum.isMinimum)} ${t('gems')}` }) }))));
         nodes.push(ownPrices(contents, value));
       }
+      if (sum.gems !== null) nodes.push(contentsTable(sum));
     }
     $('ownResult').replaceChildren(...nodes);
   }
