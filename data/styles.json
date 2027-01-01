@@ -1,0 +1,20 @@
+{
+  "about": "The two hunting styles of each weapon type, as the official help pages name and number them. Written by hand. The pages describe the moves but give no damage; numbers come from mhn.quest where it has them.",
+  "checked": "2027-01-01",
+  "styles": {
+    "shield-sword": {"names": ["Drill Slash", "Perfect Rush"], "namesJa": ["穿ち斬り", "ジャストラッシュ"], "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2291-styles-sword-shield/"},
+    "great-sword": {"names": ["Surge Slash", "Rage Slash"], "namesJa": ["流斬り", "激昂斬"], "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2294-styles-great-sword/"},
+    "hammer": {"names": ["Water Strike", "Impact Crater"], "namesJa": ["水面打ち", "インパクトクレーター"], "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2295-styles-hammer/"},
+    "long-sword": {"names": ["Sacred Sheathe Combo", "Spirit Reckoning"], "namesJa": ["威合", "気刃無双斬り"], "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2292-styles-long-sword/"},
+    "light-gun": {"names": ["Stepping Shot", "Sliding Reload"], "namesJa": ["ステップショット", "スライディングリロード"], "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2293-styles-light-bowgun/"},
+    "bow": {"names": ["Dodgebolt", "Power Volley"], "namesJa": ["身躱し矢斬り", "剛連射"], "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2300-styles-bow/"},
+    "dual-blades": {"names": ["Feral Demon Mode", "Spiral Slash"], "namesJa": ["鬼人化【獣】", "螺旋斬"], "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2303-styles-dual-blades/"},
+    "lance": {"names": ["Shield Tackle", "Insta-Block"], "namesJa": ["シールドタックル", "ジャストガード"], "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2307-styles-lance/"},
+    "charge-blade": {"names": ["Sword Boost", "Axe Boost"], "namesJa": ["剣強化", "斧強化"], "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2308-styles-charge-blade/"},
+    "gunlance": {"names": ["Blast Dash", "Guard Reload"], "namesJa": ["ブラストダッシュ", "ガードリロード"], "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2296-styles-gunlance/"},
+    "heavy-gun": {"names": ["Guard Reload", "Crouching Shot"], "namesJa": ["ガードリロード", "しゃがみ撃ち"], "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2306-styles-heavy-bowgun/"},
+    "switch-axe": {"names": ["Soaring Wyvern Blade", "Elemental Burst Counter"], "namesJa": ["飛翔竜剣", "属性充填カウンター"], "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2309-styles-switch-axe/"},
+    "hunting-horn": {"names": ["Fleeting Melody", "Shockwave"], "namesJa": ["敏捷の旋律", "響打"], "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2310-styles-hunting-horn/"},
+    "insect-glaive": {"names": ["Kinsect Slash", "Awakened Kinsect Attack"], "namesJa": ["操虫斬り", "覚蟲撃"], "source": "https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2311-styles-insect-glaive/"}
+  }
+}
