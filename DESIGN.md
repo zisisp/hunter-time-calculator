@@ -126,7 +126,7 @@ Two sets with the same roles. **Volcano** is the dark one: warm ash and lava ora
 - **Low**, orange in Volcano and brick in Snow, is only the health that is not enough to hunt.
 - **Health green** means ready, or worth it. **Amber** is for a warning.
 - **Paper** and **ink** are the strongest contrast pair: the handle and the price line. Ink is also the text on accent, low and health.
-- Colour never carries a meaning alone. A verdict has an icon and a text for screen readers too.
+- Colour never carries a meaning alone. The value of an offer is a number on its tile, green from 1× up.
 - **Rarity 1 to 6** are the game's own colours for its materials, and only for that: behind the icon of a material, and in the `-text` shade, which is readable on the page, on the words "Rarity 6" next to it. The words are always there. Rarity 7 and above would use the last colour.
 - No purple or berry: Zed does not like it. Rarity 4 is the one exception, because it is purple in the game.
 

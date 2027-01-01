@@ -88,7 +88,6 @@ The code has no comments (see `CLAUDE.md`). This file holds what someone must kn
 - "1,250" is 1250 to some people and 1.25 to others, so `parseAmount` refuses to guess: `value` is null and `error` is a key of `TEXT`.
 - Shops use price tiers, not exchange rates, so a US price becomes the price of the same tier. Without one, the ratio of the nearest tier gives an estimate.
 - When an offer is added up, `gems` is null if nothing in it has a value, and a minimum if something has none. A price in gems is worth it when the contents are worth at least as many gems.
-- The bar of an offer ends at four times its price; the white line is the price.
 - A price typed by hand is cleared when the currency changes, because it was typed in the old one. Saved values of items that no longer exist are dropped.
 - In `value-text.js`, `{name}` is filled in by the page.
 
