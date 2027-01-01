@@ -353,7 +353,6 @@ function drawRanking() {
   $('rankMore').textContent = t.more(ranks.length);
 }
 
-const SELECTS = ['grade', 'level', 'sc', 'armorGrade', 'counters'];
 const CHECKS = ['eventGear', 'driftstones', 'events', 'situational', 'group', 'poison', 'paralysis'];
 const range = (from, to) => Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => from + (to > from ? i : -i));
 
@@ -437,12 +436,7 @@ function route() {
 
 function fillChoices() {
   const t = T();
-  const fill = (id, nodes) => { $(id).replaceChildren(...nodes); $(id).value = String(choice[id]); };
-  fill('grade', range(10, 1).map((g) => new Option(g, g)));
-  fill('level', range(5, 1).map((l) => new Option(l, l)));
-  fill('sc', range(20, 0).map((l) => new Option(t.styleLevel(l), l)));
-  fill('armorGrade', range(10, 1).map((g) => new Option(g, g)));
-  fill('counters', Object.entries(t.counters).map(([n, often]) => new Option(`${n} · ${often}`, n)));
+  for (const [id, items] of Object.entries(NUMBERS)) boxes[id].show(textOf(items(), choice[id]));
   CHECKS.forEach((id) => { $(id).checked = choice[id]; });
   $('eventsField').hidden = !choice.driftstones;
   const names = (list) => list.map(say).join(settings.lang === 'ja' ? '、' : ', ');
@@ -493,13 +487,30 @@ const skillItems = (without, first = []) => {
   return [...first.filter((k) => !without(k)).map((k) => item(skillOf(k), T().oftenAsked)), ...db.skills.filter((s, i) => found.has(i) && !without(s.key) && !first.includes(s.key)).map((s) => item(s, first.length ? T().allSkills : undefined)).sort(byName)];
 };
 const boxes = {};
+const levelItems = (from, to, text = String) => range(from, to).map((value) => ({ value, text: text(value), also: String(value) }));
+const textOf = (items, value) => items.find((x) => x.value === value).text;
+const NUMBERS = {
+  grade: () => levelItems(10, 1),
+  level: () => levelItems(5, 1),
+  sc: () => levelItems(20, 0, T().styleLevel),
+  armorGrade: () => levelItems(10, 1),
+  counters: () => Object.entries(T().counters).map(([n, often]) => ({ value: Number(n), text: `${n} · ${often}` })),
+};
+const noMatch = () => T().noMatch;
+
+function numberBox(label, items, value, pick) {
+  const input = el('input', { type: 'text', inputMode: 'numeric', 'aria-label': label }), box = el('div', {}, input);
+  combobox(input, { none: noMatch, items: () => items, pick }).show(textOf(items, value));
+  return box;
+}
 
 function buildBoxes() {
-  const none = () => T().noMatch, named = (x) => ({ value: x.key, text: say(x.name), also: x.name });
+  const none = noMatch, named = (x) => ({ value: x.key, text: say(x.name), also: x.name });
   boxes.want = combobox($('wantMore'), { none, items: () => skillItems((k) => choice.want[k], QUICK), pick: (key) => { require(key, skillOf(key).max); again(); } });
   boxes.out = combobox($('skillOut'), { none, items: () => skillItems((k) => choice.skillsOut.includes(k)), pick: (key) => { leaveOutSkill(key); again(); } });
   boxes.gear = combobox($('gearSet'), { none, items: () => db.sets.map(named).sort(byName), pick: (key) => { gearSet = key; fillWishes(); } });
   boxes.monster = combobox($('monster'), { none, items: () => [{ value: '', text: T().anyMonster }, ...db.monsters.map(named).sort(byName)], pick: (key) => { choice.monster = key; again(); } });
+  for (const [id, items] of Object.entries(NUMBERS)) boxes[id] = combobox($(id), { none, items, pick: (value) => { choice[id] = value; again(); } });
 }
 
 function fillWishes() {
@@ -510,15 +521,11 @@ function fillWishes() {
   $('gearSet').placeholder = t.findMonster;
   boxes.gear.show(gearSet ? setName(gearSet) : '');
   boxes.monster.show(choice.monster ? say(db.monsters.find((m) => m.key === choice.monster).name) : t.anyMonster);
-  const focus = document.activeElement?.dataset?.want;
   $('wantList').replaceChildren(...Object.entries(choice.want).map(([key, level]) => {
     if (skillOf(key).max === 1) return chip(name(key), t.stop(name(key)), () => require(key, 0));
-    const levels = el('select', { 'aria-label': t.skillLevel(name(key)), 'data-want': key }, ...range(skillOf(key).max, 1).map((l) => new Option(l, l)));
-    levels.value = String(level);
-    levels.addEventListener('change', () => { require(key, Number(levels.value)); again(); });
+    const levels = numberBox(t.skillLevel(name(key)), levelItems(skillOf(key).max, 1), level, (l) => { require(key, l); again(); });
     return chip(name(key), t.stop(name(key)), () => require(key, 0), levels);
   }));
-  if (focus) $('wantList').querySelector(`[data-want="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
   fillGearParts();
   fillUptimes();
   $('outList').replaceChildren(...outRows().map(([label, remove]) => chip(label, t.back(label), remove)));
@@ -530,17 +537,15 @@ function partTime() {
 }
 
 function fillUptimes() {
-  const t = T(), focus = document.activeElement?.dataset?.uptime;
+  const t = T();
   $('uptimeList').replaceChildren(...partTime().map(({ key, preset, never }) => {
     const name = say(skillOf(key).name), own = choice.uptime[key];
     if (never) return el('li', { className: 'never' }, el('span', { textContent: name }), el('span', { textContent: t.never(never, t.elements[never] ?? '') }));
-    const list = el('select', { 'aria-label': t.uptimeOf(name), 'data-uptime': key }, new Option(t.preset(preset), ''), ...range(20, 0).map((n) => new Option(n ? `${n * 5}%` : t.off, n * 5)));
-    list.value = own === undefined ? '' : String(own);
-    list.addEventListener('change', () => { if (list.value === '') delete choice.uptime[key]; else choice.uptime[key] = Number(list.value); again(); });
+    const shares = [{ value: '', text: t.preset(preset) }, ...range(20, 0).map((n) => ({ value: n * 5, text: n ? `${n * 5}%` : t.off, also: String(n * 5) }))];
+    const list = numberBox(t.uptimeOf(name), shares, own ?? '', (share) => { if (share === '') delete choice.uptime[key]; else choice.uptime[key] = share; again(); });
     return el('li', { className: own === undefined ? '' : 'changed' }, el('span', { textContent: name }), list);
   }));
   $('uptimeReset').hidden = !Object.keys(choice.uptime).length;
-  if (focus) $('uptimeList').querySelector(`[data-uptime="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 
 function fillGearParts() {
@@ -559,7 +564,7 @@ function fillGearParts() {
 }
 
 function changed(id) {
-  choice[id] = CHECKS.includes(id) ? $(id).checked : Number($(id).value);
+  choice[id] = $(id).checked;
   again();
 }
 
@@ -597,7 +602,7 @@ const loadJapanese = async () => { if (settings.lang === 'ja' && !Object.keys(ja
   tidy();
   buildBoxes();
   route();
-  [...SELECTS, ...CHECKS].forEach((id) => $(id).addEventListener('change', () => changed(id)));
+  CHECKS.forEach((id) => $(id).addEventListener('change', () => changed(id)));
   $('uptimeReset').addEventListener('click', () => { choice.uptime = {}; again(); });
   $('monsterFilter').addEventListener('input', drawPicker);
   $('monsterFilter').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('weaponList').querySelector('button')?.focus(); });

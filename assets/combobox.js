@@ -5,8 +5,10 @@ export function narrow(items, typed) {
   if (!words.length) return items;
   const names = (x) => [x.text, x.also ?? ''].map(plain);
   const found = items.filter((x, i) => names(x).some((n) => words.every((w) => n.includes(w))) && items.findIndex((y) => y.value === x.value) === i);
-  const first = (x) => (names(x).some((n) => n.startsWith(text)) ? 0 : 1);
-  return found.sort((a, b) => first(a) - first(b));
+  const spaced = (n) => ` ${(n.match(/\d+|[^\d\s\p{P}]+/gu) ?? []).join(' ')} `;
+  const rank = (n) => (n.startsWith(text) ? 0 : 2) + (spaced(n).includes(spaced(text)) ? 0 : 1);
+  const best = (x) => Math.min(...names(x).map(rank));
+  return found.sort((a, b) => best(a) - best(b));
 }
 
 let count = 0;
@@ -18,7 +20,6 @@ export function combobox(input, { items, pick, none }) {
   list.className = 'combo-list';
   list.role = 'listbox';
   list.hidden = true;
-  list.setAttribute('aria-label', input.labels?.[0]?.textContent ?? '');
   input.after(list);
   input.parentElement.classList.add('combo');
   Object.assign(input, { type: 'text', role: 'combobox', autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' });
@@ -30,7 +31,7 @@ export function combobox(input, { items, pick, none }) {
   const options = () => [...list.querySelectorAll('[role=option]')];
   const mark = (n) => {
     const all = options();
-    at = all.length ? (n + all.length) % all.length : -1;
+    at = all.length && n !== null ? (n + all.length) % all.length : -1;
     all.forEach((x, i) => x.setAttribute('aria-selected', String(i === at)));
     if (at < 0) return input.removeAttribute('aria-activedescendant');
     input.setAttribute('aria-activedescendant', all[at].id);
@@ -40,7 +41,8 @@ export function combobox(input, { items, pick, none }) {
   const draw = (typed) => {
     const nodes = [];
     let group;
-    narrow(items(), typed).forEach((x, i) => {
+    const found = narrow(items(), typed);
+    found.forEach((x, i) => {
       if (!plain(typed) && x.group !== group) {
         group = x.group;
         nodes.push(Object.assign(document.createElement('li'), { role: 'presentation', className: 'combo-group', textContent: group }));
@@ -52,18 +54,28 @@ export function combobox(input, { items, pick, none }) {
     if (!nodes.length) nodes.push(Object.assign(document.createElement('li'), { role: 'presentation', className: 'combo-none', textContent: none() }));
     list.replaceChildren(...nodes);
     list.scrollTop = 0;
-    mark(plain(typed) ? 0 : -1);
+    const now = found.findIndex((x) => x.text === kept);
+    mark(plain(typed) ? 0 : now < 0 ? null : now);
+    if (!plain(typed) && at >= 0) list.scrollTop = options()[at].offsetTop - list.clientHeight / 2 + 22;
   };
-  const open = (typed = '') => { draw(typed); list.hidden = false; input.setAttribute('aria-expanded', 'true'); };
-  const close = () => { list.hidden = true; at = -1; input.value = kept; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+  const pressOutside = (e) => { if (!input.parentElement.contains(e.target)) close(); };
+  const open = (typed = '') => {
+    list.setAttribute('aria-label', input.labels?.[0]?.textContent || input.getAttribute('aria-label') || '');
+    const opening = list.hidden;
+    list.hidden = false;
+    draw(typed);
+    if (opening) list.scrollIntoView({ block: 'nearest' });
+    input.setAttribute('aria-expanded', 'true');
+    document.addEventListener('pointerdown', pressOutside);
+  };
+  const close = () => { document.removeEventListener('pointerdown', pressOutside); list.hidden = true; at = -1; input.value = kept; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
   const choose = (x) => { close(); input.blur(); pick(x.value); };
 
   list.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') e.preventDefault(); });
   input.addEventListener('focus', () => { input.select(); open(); });
-  input.addEventListener('click', () => { if (list.hidden) open(); });
+  input.addEventListener('click', () => { if (input.value === kept) input.select(); if (list.hidden) open(); });
   input.addEventListener('input', () => open(input.value));
   input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input && !list.matches(':active')) close(); }, 120));
-  document.addEventListener('pointerdown', (e) => { if (!list.hidden && !input.parentElement.contains(e.target)) close(); });
   input.addEventListener('keydown', (e) => {
     if (e.isComposing) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
