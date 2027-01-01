@@ -203,3 +203,15 @@ test('an outfit is worth what the visitor says its parts are worth, and unknown 
   assert.equal(outfitValue(['chest', 'legs'], valueOf), 1500);
   assert.equal(outfitValue(['chest', 'arms'], valueOf), null);
 });
+
+test('the offers of the app name known items, have one price and an end, and disappear after it', () => {
+  const ids = new Set(offersFile.items.map((i) => i.id));
+  for (const offer of pricesFile.appOffers) {
+    assert.ok(offer.contents.every((c) => ids.has(c.item) && c.qty > 0), offer.id);
+    assert.ok(Object.keys(offer.price).length === 1 && Object.values(offer.price)[0] > 0 && Date.parse(offer.to), offer.id);
+  }
+  const shown = (now) => offersIn('app', offersFile, pricesFile, new Date(now)).filter((o) => o.id.startsWith('app.')).length;
+  assert.equal(shown('2027-01-01T12:00Z'), pricesFile.appOffers.length);
+  assert.equal(shown('2027-03-01T00:00Z'), 0);
+  assert.ok(pricesFile.looks.every((look) => look.gems > 0 && (look.to || (look.sold && look.source))));
+});
