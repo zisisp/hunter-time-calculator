@@ -256,7 +256,8 @@ body:has(.site-settings > :nth-child(2)) .page > h1 { padding-right: 112px; }
 
 @media (max-width: 349px) { .chip .icon { display: none; } }
 
-.page-foot { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 18px; color: var(--text-quiet); font-size: 14px; }
+.page-foot { display: flex; flex-wrap: wrap; gap: 0 16px; min-height: 21px; margin-top: 18px; color: var(--text-quiet); font-size: 14px; }
+.site-version { font-size: 13px; }
 
 /* Folded parts */
 

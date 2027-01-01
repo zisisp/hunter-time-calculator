@@ -34,6 +34,11 @@ export const contactLinks = (page) => ({
   forum: `${REPOSITORY}/discussions`,
 });
 
+export function versionText({ version, updated }) {
+  const day = (locale) => new Date(updated).toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  return { en: `Version ${version}, updated ${day('en-GB')}`, ja: `バージョン${version}（${day('ja')}更新）` };
+}
+
 const KEY = CHOICES.settings;
 export const settings = { lang: 'en', currency: 'USD' };   // and theme, once the visitor has chosen one; until then it is Snow
 
@@ -180,6 +185,20 @@ function buildContact() {
       chip(links.forum, 'chat', 'Forum', 'フォーラム'))));
 }
 
+async function showVersion() {
+  const foot = document.querySelector('.page-foot');
+  if (!foot) return;
+  try {
+    const response = await fetch(new URL('../data/site.json', import.meta.url), { cache: 'no-cache' });
+    if (!response.ok) return;
+    const { en, ja } = versionText(await response.json());
+    foot.append(bilingual('span', en, ja, { className: 'site-version' }));
+    translatePage();
+  } catch {
+    return;
+  }
+}
+
 function buildToTop() {
   const button = node('button', { type: 'button', className: 'round to-top' }, icon('down'));
   button.setAttribute('aria-label', 'Back to top');
@@ -206,6 +225,7 @@ if (typeof document !== 'undefined') {
   buildControls();
   buildContact();
   buildToTop();
+  showVersion();
   wireSheets();
   apply();
 }
