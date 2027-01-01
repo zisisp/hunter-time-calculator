@@ -41,7 +41,7 @@ Read the issue and its latest comment, then run `NODE_USE_ENV_PROXY=1 node tools
 
 1. `git checkout -B claude/fix-offers-<issue number> origin/main`
 2. Save the page outside the repository: `curl -sS https://store.monsterhunternow.com/ -o /tmp/store.html`, and the Japanese one, read only for names, from `https://store.monsterhunternow.com/ja` to `/tmp/store-ja.html`. Work on them with `node tools/update-offers.mjs --from /tmp/store.html --from-ja /tmp/store-ja.html --dry-run`.
-3. Make the smallest change in `tools/store-offers.mjs` that supports what is new. Do not loosen a check, a limit or a test to get past an error, and do not restructure.
+3. Make the smallest change in `tools/store-offers.mjs` that supports what is new. Do not loosen a check, a limit or a test to get past an error, and do not restructure. Write no comments in the script or the test; say why in the pull request (`CLAUDE.md`).
 4. Add a small test for the new form to `tools/store-offers.test.mjs`.
 
 Prices come only from the script. Never type one in, guess one, convert a currency or fake a location. Never edit or commit `data/offers.json` or `data/offers.previous.json`; the workflow does that. Leave `data/shop-prices.json` alone too; it is kept by hand. If it is unclear which number is the price, or a small change is not enough, stop and report what changed in the store.

@@ -1,32 +1,13 @@
-//! Finds a very good set, almost always the best one, without proving it.
-//!
-//! Simulated annealing: change one thing at a time (a piece, a driftstone, the
-//! rotation, the bonuses, the stance), always keep a gain and sometimes keep a small
-//! loss, less often as the run goes on. The losses are what gets it past skills that
-//! only pay off together, such as an advanced skill that needs its base at level 5.
-//! Only the sums that change are updated, so a step takes about 0.14 microseconds.
-//!
-//! Many short runs find more than one long run, and they give a stopping rule: when
-//! independent runs from nothing keep ending at the same best set, there is probably
-//! nothing better. That is evidence, not proof.
-
 use crate::model::*;
 
-/// The size of the losses that are still kept now and then, at the start and the end of a run.
 const HOT: f64 = 0.02;
 const COLD: f64 = 0.002;
-/// What a missing level of a skill the hunter asked for costs: a factor on the damage. It is small
-/// at the start of a run, so that the search can move the skill to another piece, and grows during it.
-/// `HARD` holds everywhere else: a set without a missing level always beats one with.
 const EASY: f64 = 0.96;
 const STRICT: f64 = 0.4;
 const HARD: f64 = 1e-3;
-/// How many good sets to improve further. More of them keep more kinds of sets alive.
 const ELITE: usize = 3;
-/// Scores closer than this are the same; the difference is rounding.
 const SAME: f64 = 1.0 - 1e-11;
 
-/// A complete set with everything needed to score a small change quickly.
 #[derive(Clone, Copy)]
 pub struct State {
     pub score: f64,
@@ -36,13 +17,12 @@ pub struct State {
     pub piece: [u8; 5],
     stones: [u8; MAX_SLOTS],
     filled: usize,
-    pub missing: i32, // levels of the skills asked for
-    lack: f64,        // what each of them costs now
+    pub missing: i32,
+    lack: f64,
     levels: Levels,
     sums: Sums,
     fight: Fight,
-    stale: bool, // the fight no longer fits the sums
-    // what the sums were before the latest changes, to take them back
+    stale: bool,
     old: [f64; LOG],
     was: [u8; LOG],
     logged: usize,
@@ -54,7 +34,6 @@ impl State {
     }
 }
 
-/// Small fixed generator: the same problem always gives the same answer.
 struct Random(u64);
 impl Random {
     #[inline]
@@ -66,7 +45,6 @@ impl Random {
     }
 }
 
-/// What is worth wearing in one stance.
 #[derive(Default)]
 struct Arena {
     parts: [Vec<u8>; 5],
@@ -74,15 +52,11 @@ struct Arena {
 }
 
 impl Arena {
-    /// Leaves out every piece that another one of the part can replace without loss, its free
-    /// slots standing in for missing levels. The page has done the same for the weapon type;
-    /// knowing the stance, the rotations and the weapon's own skills rules out many more.
     fn new(c: &Ctx, w: &Weapon, stance: usize) -> Arena {
         let sums = w.useful_sums(stance);
         let n = c.skills.len();
         let mut own = [0; MAX_SKILLS];
         w.own.iter().for_each(|&(s, l)| own[s as usize] += l);
-        // levels that can still count, and skills of which more is not always better
         let mut room = [0u8; MAX_SKILLS];
         let mut mixed = 0u128;
         for s in 0..n {
@@ -125,8 +99,8 @@ struct Search<'a> {
     c: &'a Ctx,
     w: &'a Weapon,
     stances: Vec<usize>,
-    arenas: Vec<Arena>, // per stance
-    luck: [f64; 256],   // -ln of evenly spread numbers: how large a loss to accept, before heat
+    arenas: Vec<Arena>,
+    luck: [f64; 256],
 }
 
 impl<'a> Search<'a> {
@@ -172,7 +146,6 @@ impl<'a> Search<'a> {
         s
     }
 
-    /// Works everything out again from the levels, without the rounding left by many small changes.
     fn refresh(&self, s: &mut State) {
         s.sums = self.c.sums(s.stance, &s.levels);
         s.stale = true;
@@ -206,7 +179,6 @@ impl<'a> Search<'a> {
         }
     }
 
-    /// Takes back every change of the sums since `logged` was 0.
     #[inline]
     fn undo(&self, s: &mut State) {
         while s.logged > 0 {
@@ -215,7 +187,6 @@ impl<'a> Search<'a> {
         }
     }
 
-    /// Changes the level of a skill, and switches the skill that waits for its level 5.
     #[inline]
     fn add(&self, s: &mut State, skill: u8, by: i32) {
         let k = skill as usize;
@@ -253,7 +224,6 @@ impl<'a> Search<'a> {
         self.add(s, k, -1);
     }
 
-    /// Adds or takes out random stones until they fit the slots.
     #[inline]
     fn fit(&self, s: &mut State, slots: usize, r: &mut Random) {
         let stones = &self.arenas[s.stance].stones;
@@ -266,7 +236,6 @@ impl<'a> Search<'a> {
         }
     }
 
-    /// `armor`: whether the pieces may change, or only everything else.
     fn anneal(&self, start: State, r: &mut Random, steps: usize, armor: bool) -> State {
         let c = self.c;
         let mut a = &self.arenas[start.stance];
@@ -284,7 +253,6 @@ impl<'a> Search<'a> {
                 s.lack = EASY + (STRICT - EASY) * step as f64 / steps as f64;
                 self.refresh(&mut s);
             }
-            // the change is made in place and taken back if the score falls below the floor
             let (score, fight, missing) = (s.score, s.fight, s.missing);
             let floor = score * (1.0 - heat * self.luck[r.below(256)]);
             match if armor { r.below(64) } else { [0, 1, 2, 36][r.below(16).min(3)] } {
@@ -350,8 +318,6 @@ impl<'a> Search<'a> {
                     if s.filled == 0 {
                         continue;
                     }
-                    // two stones at once half of the time, since many skills pay off late;
-                    // a skill the set does not have yet is tried less often than one it has
                     let new = a.stones[r.below(a.stones.len())];
                     let many = 1 + r.below(2);
                     if s.levels[new as usize] == 0 && r.below(2) == 0 {
@@ -395,7 +361,6 @@ impl<'a> Search<'a> {
         best
     }
 
-    /// The best rotation and bonuses, and the best of some stances, for the skills as they are.
     fn settle(&self, s: &mut State, stances: &[usize]) {
         let mut best = *s;
         for &stance in stances {
@@ -415,7 +380,6 @@ impl<'a> Search<'a> {
         *s = best;
     }
 
-    /// Every single swap, until none helps: the end of a run can leave a small one undone.
     fn polish(&self, s: &mut State) {
         loop {
             let before = s.score;
@@ -446,13 +410,11 @@ impl<'a> Search<'a> {
         }
     }
 
-    /// The same set with another piece, and the stones that suit it.
     fn swap(&self, s: &State, part: usize, new: u8) -> State {
         let mut t = *s;
         self.dress(&mut t, part, new as usize);
         let slots = self.slots(&t.piece);
         while t.filled > slots {
-            // the stone that is missed least
             let without = |at: usize| { let mut u = t; self.pull(&mut u, at); self.rescore(&mut u); u };
             t = (0..t.filled).map(without).reduce(|x, y| if y.score > x.score { y } else { x }).unwrap();
         }
@@ -460,7 +422,6 @@ impl<'a> Search<'a> {
         t
     }
 
-    /// Fills the free slots one at a time with the stone that helps most; leaves them empty if none does.
     fn fill(&self, s: &mut State, slots: usize) {
         self.rescore(s);
         while s.filled < slots {
@@ -480,8 +441,6 @@ impl<'a> Search<'a> {
         }
     }
 
-    /// Takes out stones that add nothing, and names the first stance that deals the same damage:
-    /// nobody has to fight at low health for a set without a skill that needs it.
     fn tidy(&self, s: &mut State) {
         for at in (0..s.filled).rev() {
             let mut t = *s;
@@ -502,7 +461,6 @@ impl<'a> Search<'a> {
     }
 }
 
-/// A set that a run ended with. Other weapons of the same context start from the good ones.
 #[derive(PartialEq)]
 pub struct Known {
     stance: usize,
@@ -511,18 +469,17 @@ pub struct Known {
 }
 const MOST_KNOWN: usize = 600;
 
-/// When to stop.
 pub struct Plan {
-    pub steps: usize, // per run
-    pub first: usize, // runs when nothing is known yet
-    pub least: usize, // runs otherwise
+    pub steps: usize,
+    pub first: usize,
+    pub least: usize,
     pub most: usize,
-    pub hits: usize, // runs from nothing that must agree on the best set
+    pub hits: usize,
 }
 
 pub struct Answer {
     pub set: State,
-    pub hits: usize, // of `fresh` runs from nothing, how many ended at this damage
+    pub hits: usize,
     pub fresh: usize,
 }
 
@@ -550,11 +507,9 @@ pub fn solve(c: &Ctx, w: &Weapon, plan: &Plan, known: &mut Vec<Known>) -> Option
     sort(&mut elite);
     elite.truncate(ELITE);
 
-    // a set taken over from other weapons counts as one hit; a surprise asks for one more
     let (mut runs, mut fresh, mut hits, mut wanted) = (0, 0, 0, plan.hits - elite.len().min(1));
     let least = if known.is_empty() { plan.first } else { plan.least };
     while runs < least || (runs < plan.most && hits < wanted) {
-        // two runs from nothing, then one from a good set
         let again = runs % 3 == 2;
         let x = if again {
             s.anneal(elite[runs / 3 % elite.len()], &mut r, plan.steps, true)
@@ -595,19 +550,11 @@ pub fn solve(c: &Ctx, w: &Weapon, plan: &Plan, known: &mut Vec<Known>) -> Option
     Some(Answer { set, hits, fresh })
 }
 
-/// Swaps that look worse than the last build of the list by more than this are not improved further.
 const NEAR: f64 = 0.93;
-/// More builds than asked for are kept while searching: two good ones can be connected by a weaker one.
 const MARGIN: usize = 40;
-/// Steps to find the stones, bonuses, rotation and stance for one choice of armor.
 const DETAILS: usize = 3_000;
-/// The same for a set that made the list: more runs, because its place depends on small differences.
 const CAREFUL: [usize; 4] = [3_000, 3_000, 10_000, 10_000];
 
-/// The best sets that differ in armor, best first. Starts from the sets that `solve` came across and
-/// tries every other piece in each set of the list, until no swap brings a new set into it.
-/// Like `solve`, this finds nearly always the best ones and proves nothing. Pieces that another
-/// piece replaces without loss are not used, or most of the list would be the same build.
 pub fn builds(c: &Ctx, w: &Weapon, plan: &Plan, count: usize) -> Vec<State> {
     let room = count + MARGIN;
     let mut known = Vec::new();
@@ -615,7 +562,7 @@ pub fn builds(c: &Ctx, w: &Weapon, plan: &Plan, count: usize) -> Vec<State> {
     let s = Search::new(c, w);
     let mut r = Random(0x2545_f491_4f6c_dd1d);
     let mut seen = std::collections::HashSet::from([answer.set.piece]);
-    let mut list = vec![(answer.set, false)]; // and whether its swaps were tried
+    let mut list = vec![(answer.set, false)];
     let sort = |l: &mut Vec<(State, bool)>| {
         l.sort_by(|a, b| b.0.score.total_cmp(&a.0.score));
         l.truncate(room);
@@ -653,7 +600,6 @@ pub fn builds(c: &Ctx, w: &Weapon, plan: &Plan, count: usize) -> Vec<State> {
                     continue;
                 }
                 let x = s.swap(&from, part, new);
-                // not marked as seen: from another set, with other stones, it may look better
                 if x.score < floor(&list) * NEAR {
                     continue;
                 }

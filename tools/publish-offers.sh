@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Commits the two offer files on top of main and pushes them. Used by .github/workflows/update-offers.yml.
-# Nothing else of the current branch reaches main.
 set -euo pipefail
 
 new=$(mktemp -d)

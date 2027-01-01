@@ -1,11 +1,9 @@
-/* The health timer: drag the level, tap plus and minus, or type the numbers. */
 import { settings } from './site.js';
 
 const READY_SHARE = 0.3;
 const MINUTES_TO_FULL = 60;
 const MAX_HP_KEY = 'mhn-helper:max-hp';
 
-/** Minutes until health reaches a share (0 to 1) of the maximum. */
 export function minutesTo(share, total, current) {
   return Math.max(0, MINUTES_TO_FULL * (share - current / total));
 }
@@ -50,11 +48,11 @@ function calculate() {
     return;
   }
 
-  const current = entered === 1 ? 0 : entered; // the lowest health the game shows is 1, but recovery starts from 0
+  const current = entered === 1 ? 0 : entered;
   const ready = current >= READY_SHARE * total;
   const hunt = formatMinutes(minutesTo(READY_SHARE, total, current));
   const full = current >= total ? say('Full', '満タン') : formatMinutes(minutesTo(1, total, current));
-  if (!ready) $('huntTime').textContent = hunt; // when ready it fades out with its last time
+  if (!ready) $('huntTime').textContent = hunt;
   $('huntMark').setAttribute('aria-hidden', String(ready));
   $('readyText').setAttribute('aria-hidden', String(!ready));
   $('fullTime').textContent = full;
@@ -69,20 +67,19 @@ function calculate() {
   place(entered / total);
 }
 
-/* The vessel's own units: the level runs from its bottom edge up to the full health line. */
 const range = () => $('level').offsetHeight;
 const HANDLE = 56;
 
 function place(share) {
   $('level').style.setProperty('--share', Math.max(share, 0.004));
   const top = share * range();
-  vessel.classList.toggle('roomy', top > HANDLE + 8 + 56);   // the words fit under the handle
+  vessel.classList.toggle('roomy', top > HANDLE + 8 + 56);
   $('readyText').style.setProperty('--rise', `${top}px`);
   $('handle').style.setProperty('--drop', `${Math.max(10, top - HANDLE - 8)}px`);
 }
 
 function used() {
-  window.countEventOnce?.('used-calculator', 'Used the calculator'); // missing if an ad blocker stopped visit-counter.js
+  window.countEventOnce?.('used-calculator', 'Used the calculator');
 }
 
 function setCurrent(value) {
@@ -92,9 +89,7 @@ function setCurrent(value) {
   calculate();
 }
 
-/* ----- dragging ----- */
-
-const SLOP = 5;   // a finger that moves less than this is a tap
+const SLOP = 5;
 let drag = null;
 
 vessel.addEventListener('pointerdown', (event) => {
@@ -120,7 +115,6 @@ function release(event) {
   drag = null;
   vessel.classList.remove('dragging');
   if (moved) {
-    // the click that follows a drag must not press the button under the finger
     const swallow = (click) => { click.stopPropagation(); click.preventDefault(); };
     vessel.addEventListener('click', swallow, { capture: true, once: true });
     setTimeout(() => vessel.removeEventListener('click', swallow, { capture: true }), 50);
@@ -131,14 +125,12 @@ function release(event) {
 vessel.addEventListener('pointerup', release);
 vessel.addEventListener('pointercancel', release);
 
-/* ----- buttons, keys and typing ----- */
-
 slider.addEventListener('input', () => setCurrent(slider.valueAsNumber));
 $('hpButton').addEventListener('click', () => $('hpSheet').showModal());
 
 function remember() {
   if (totalInput.valueAsNumber > 0) {
-    try { localStorage.setItem(MAX_HP_KEY, totalInput.value); } catch { /* only convenience is lost */ }
+    try { localStorage.setItem(MAX_HP_KEY, totalInput.value); } catch {}
   }
 }
 
@@ -146,7 +138,7 @@ currentInput.addEventListener('input', () => { used(); calculate(); });
 totalInput.addEventListener('input', () => { used(); remember(); calculate(); });
 [currentInput, totalInput].forEach((input) => {
   input.addEventListener('focus', () => input.select());
-  input.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); $('hpSheet').close(); } });   // or the same key presses the button that gets the focus back
+  input.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); $('hpSheet').close(); } });
 });
 
 document.querySelectorAll('.step').forEach((button) => button.addEventListener('click', () => {
@@ -159,7 +151,6 @@ document.querySelectorAll('.step').forEach((button) => button.addEventListener('
   calculate();
 }));
 
-/* A sheet closed on an impossible number goes back to one that works. */
 $('hpSheet').addEventListener('close', () => {
   if (!(totalInput.valueAsNumber > 0)) totalInput.value = $('hpMax').textContent;
   if (!(currentInput.valueAsNumber >= 0)) currentInput.value = $('hpNow').textContent;
@@ -170,25 +161,21 @@ $('hpSheet').addEventListener('close', () => {
 
 $('calculatorForm').addEventListener('submit', (event) => event.preventDefault());
 
-/* ----- codes ----- */
-
 document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
   const code = $(button.dataset.copy);
   try {
     await navigator.clipboard.writeText(code.textContent.replace(/\s/g, ''));
     button.classList.add('done');
     setTimeout(() => button.classList.remove('done'), 2000);
-  } catch { // copying is blocked: select the code, so that it can be copied by hand
+  } catch {
     getSelection().selectAllChildren(code);
   }
 }));
 
-/* ----- start ----- */
-
 try {
   const saved = Number(localStorage.getItem(MAX_HP_KEY));
   if (saved > 0) totalInput.value = saved;
-} catch { /* no storage: keep the default */ }
+} catch {}
 
 document.addEventListener('site-settings', calculate);
 addEventListener('resize', calculate);

@@ -1,7 +1,5 @@
-/* The health timer. The vessel is the health bar: its level is the current health, and the times sit on the lines they belong to. */
-
 .vessel {
-  --top: 76px;        /* the full health line, with its time above it */
+  --top: 76px;
   position: relative;
   height: clamp(330px, calc(100svh - 340px), 560px);
   border-radius: var(--radius-lg);
@@ -36,7 +34,7 @@
 .ready-text {
   position: absolute;
   right: 0;
-  bottom: calc(var(--rise, 0px) + 10px);   /* above the level while the handle fills it */
+  bottom: calc(var(--rise, 0px) + 10px);
   left: 0;
   color: var(--health);
   font-size: 30px;
@@ -51,7 +49,6 @@
 .vessel.roomy .ready-text { bottom: 14px; color: var(--ink); }
 .vessel.ready .ready-text { opacity: 1; transform: none; }
 
-/* The handle hangs below the level, so that it never covers a time. --drop is how far it is from the bottom. */
 .handle {
   position: absolute;
   bottom: 0;
@@ -79,16 +76,12 @@
 .vessel + .unseen { bottom: 0; }
 form + .row { margin-top: 10px; }
 
-/* Exact numbers */
-
 .stepper { display: flex; gap: 8px; }
 .stepper input { flex: 1; height: 56px; font-size: 24px; font-weight: 700; text-align: center; appearance: textfield; -moz-appearance: textfield; }
 .stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .stepper .step { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius); background: var(--raised-high); }
 .sheet .error:not(:empty) { margin-top: 6px; }
 #hpSheet details { margin-top: 24px; border: 0; }
-
-/* Codes: the whole row copies */
 
 .code b { display: block; font-size: 24px; font-weight: 700; line-height: 1.25; letter-spacing: 0.02em; white-space: nowrap; user-select: text; -webkit-user-select: text; }
 .code .quiet { font-size: 15px; }

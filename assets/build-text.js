@@ -1,4 +1,3 @@
-/* Everything build.js writes, in both languages. The Japanese has not been checked by a Japanese speaker. */
 export const TEXT = {
   en: {
     findMonster: 'Find a monster', monsters: 'Monsters', otherGear: 'Other gear', noMatch: 'No match', changeWeapon: 'Change', howMany: 'Builds to show', same: 'same',

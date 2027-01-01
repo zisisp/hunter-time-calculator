@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Πρότυπα Σχολεία - Βάσεις Εισαγωγής</title>
     <style>
-        /* CSS για τη μορφοποίηση */
         body {
             font-family: Arial, sans-serif;
             margin: 20px;
@@ -123,14 +122,12 @@
     </table>
 
     <script>
-        // JavaScript για τη λειτουργικότητα
 
         let threshold = 72;
         const thresholdElement = document.getElementById('threshold-value');
         const tableBody = document.querySelector('#data-table tbody');
         const headerInputs = document.querySelectorAll('th input[type="text"]');
 
-        // Τα δεδομένα σας (όπως στον αρχικό πίνακα)
         const allData = [
             { scholeia: "2ο Πρότυπο Γυμνάσιο Αθηνών", kodikos: "0501130", basi: 71, megisti: 92 },
             { scholeia: "Βαρβάκειο Πρότυπο Γυμνάσιο", kodikos: "0501002", basi: 77, megisti: 98 },
@@ -171,7 +168,6 @@
         let sortColumn = null;
         let sortDirection = 'asc';
 
-        // Συνάρτηση για τη χρωματική μορφοποίηση (Conditional Formatting)
         function applyConditionalFormatting() {
             const rows = tableBody.querySelectorAll('tr');
             rows.forEach(row => {
@@ -188,19 +184,16 @@
             });
         }
 
-        // Συνάρτηση για την αύξηση/μείωση του ορίου (λειτουργία +/-)
         function changeThreshold(amount) {
             threshold += amount;
             thresholdElement.textContent = threshold;
             applyConditionalFormatting();
         }
 
-        // Συνάρτηση για το φιλτράρισμα του πίνακα (Text Search Filter)
         function filterTable() {
             let filteredData = [...allData];
             const filters = {};
 
-            // Συλλογή των φίλτρων από τα πεδία εισαγωγής
             headerInputs.forEach(input => {
                 const column = input.getAttribute('data-filter-column');
                 const value = input.value.toLowerCase().trim();
@@ -209,7 +202,6 @@
                 }
             });
 
-            // Εφαρμογή των φίλτρων
             if (Object.keys(filters).length > 0) {
                 filteredData = filteredData.filter(item => {
                     let matches = true;
@@ -217,15 +209,12 @@
                         const filterValue = filters[column];
                         let itemValue = String(item[column]).toLowerCase();
 
-                        // Ειδικός χειρισμός για αριθμητικές στήλες (Βάση, Μέγιστη)
                         if (column === 'basi' || column === 'megisti') {
-                            // Για αριθμούς, ελέγχουμε αν το κείμενο αναζήτησης περιέχεται στον αριθμό
                             if (!itemValue.includes(filterValue)) {
                                 matches = false;
                                 break;
                             }
                         } else {
-                            // Για κείμενο, ελέγχουμε αν περιέχεται
                             if (!itemValue.includes(filterValue)) {
                                 matches = false;
                                 break;
@@ -237,16 +226,14 @@
             }
 
             currentData = filteredData;
-            sortTable(sortColumn, true); // Εφαρμογή ταξινόμησης στα φιλτραρισμένα δεδομένα
+            sortTable(sortColumn, true);
         }
 
-        // Συνάρτηση για την ταξινόμηση του πίνακα
         function sortTable(column, isFilterCall = false) {
-            // Εναλλαγή κατεύθυνσης μόνο αν είναι κλικ στην ίδια στήλη
             if (column === sortColumn && !isFilterCall) {
                 sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
             } else {
-                sortDirection = 'asc'; // Επαναφορά σε asc αν αλλάξει στήλη
+                sortDirection = 'asc';
                 }
             sortColumn = column;
 
@@ -255,11 +242,9 @@
                 const valB = String(b[column]).toLowerCase();
 
                 let comparison = 0;
-                // Αριθμητική σύγκριση για Βάση και Μέγιστη Βαθμολογία
                 if (column === 'basi' || column === 'megisti') {
                     comparison = parseFloat(a[column]) - parseFloat(b[column]);
                 } else {
-                    // Αλφαβητική σύγκριση για κείμενο/κωδικό
                 if (valA > valB) {
                     comparison = 1;
                 } else if (valA < valB) {
@@ -273,7 +258,6 @@
             renderTable(sortedData);
         }
 
-        // Συνάρτηση για τη δημιουργία των γραμμών του πίνακα
         function renderTable(dataToRender) {
             tableBody.innerHTML = '';
             
@@ -288,10 +272,8 @@
             applyConditionalFormatting();
         }
 
-        // Αρχική φόρτωση του πίνακα
         renderTable(allData);
         
-        // Εκθέτουμε τις συναρτήσεις στο window
         window.changeThreshold = changeThreshold;
         window.filterTable = filterTable;
         window.sortTable = sortTable;

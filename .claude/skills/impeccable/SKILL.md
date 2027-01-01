@@ -7,6 +7,8 @@ argument-hint: "[shape · audit|critique · animate|bolder|colorize|delight|layo
 license: Apache 2.0
 ---
 
+> Rule of this repository, added to the original skill: code has no comments, whatever the examples in this skill show. The only one allowed is a bare link to the pull request or action run that solves the problem there. See `CLAUDE.md`.
+
 This skill gives you the tools and permission to make design that earns the name out-of-distribution craft. Work as an award-winning design director would: production-grade code, a clear POV, a deep grasp of what the client and its users need, and exceptional craft.
 
 Core principles:

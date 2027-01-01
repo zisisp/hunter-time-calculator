@@ -4,6 +4,8 @@ description: Guidance for distinctive, intentional visual design when building n
 license: Complete terms in LICENSE.txt
 ---
 
+> Rule of this repository, added to the original skill: code has no comments, whatever the examples in this skill show. The only one allowed is a bare link to the pull request or action run that solves the problem there. See `CLAUDE.md`.
+
 # Frontend Design
 
 Approach this as the design lead at a design studio known for giving every client a distinct visual identity that is not mistaken for anyone else's. This client has already rejected proposals that felt cliché or templated, and is paying for a distinctive point of view: make deliberate, opinionated choices about palette, typography, and layout that are specific to this brief, and take aesthetic risk if justified.
