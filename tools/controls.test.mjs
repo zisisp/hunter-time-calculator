@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { buildCombos } from './combos.mjs';
 import { gapsOf } from './controls.mjs';
+import { weaponValues } from '../assets/build-model.js';
 
 const json = async (path) => JSON.parse(await readFile(new URL(`../${path}`, import.meta.url), 'utf8'));
 const book = await json('tools/controls.json'), styles = (await json('data/styles.json')).styles, effects = await json('data/effects.json');
@@ -45,4 +46,14 @@ test('a style uses its own version of a move', () => {
 
 test('every weapon type has the two styles of the official help pages', () => {
   for (const t of live.types) assert.deepEqual(t.styles, styles[t.key].names);
+});
+
+test('gunlance shells do the fixed damage that mhn.quest shows, for every shelling type and grade', () => {
+  const hits = { Explode: [100] }, w = live.weapons.find((x) => x.type === 'gunlance' && x.atk[0] > 0);
+  for (const m of live.combos.gunlance.moves) if (m.kind) hits[`${m.name} ${m.kind}`] ??= m.hits[0];
+  for (const [move, kinds] of Object.entries(book.shells)) for (const [kind, shown] of Object.entries(kinds)) for (let grade = 1; grade <= 10; grade++) {
+    const [mv, times = 1] = hits[kind === 'any' ? move : `${move} ${kind}`], values = weaponValues(live, w, grade, 1, 0)[0];
+    const ours = mv * times / 100 * (move.endsWith('(SP)') ? values.spShell : values.shell);
+    assert.ok(shown[grade - 1] >= ours - 1e-6 && shown[grade - 1] <= ours + times, `${move} ${kind} at grade ${grade}: ${ours} is not ${shown[grade - 1]}`);
+  }
 });

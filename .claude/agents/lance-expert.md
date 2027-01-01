@@ -13,8 +13,7 @@ Your weapon type key is `lance`. Run `node tools/weapon-facts.mjs lance` first. 
 
 These notes were written from the database of 2026-12-25 and `tools/combos.mjs`, except where they say general knowledge.
 
-- Shield Tackle shows several times the MV per beat of the basic thrusts. The handoff calls that gap not believable without a pace correction. Do not repeat it as a real damage gain.
-- The Shield Tackle chain is assembled in `tools/combos.mjs`; check that it can be repeated.
+- The speeds of the Shield Tackle combos are measured against each other (`LANCE_TIMED` in `tools/combos.mjs`, source in the handoff). Without Heavy Shield the best is Charged Wide Sweep and Shield Tackle in turn; with it, hits of the shield only.
 - Insta-Block has only a counter combo in the database. Between counters the hunter uses the normal thrusts, so its result depends on the number of blocks.
 - mhn.quest lists no style unlock for lance although it has the moves. Mention it whenever you recommend a style.
 - Guarding is the normal defence: Offensive Guard applies, and Headstrong fits because a guard is not an evade. Skills that need an evade work against that way of playing.

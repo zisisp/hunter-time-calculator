@@ -134,6 +134,7 @@ pub struct Rotation {
     sp_opener: [f64; 2],
     dodges: f64,
     parries: f64,
+    boost: f64,
     countered: bool,
     gun: [f64; 16],
 }
@@ -159,6 +160,7 @@ pub struct Fight {
     opener: [f64; 2],
     dodged: [f64; 2],
     parries: f64,
+    boost: f64,
 }
 
 pub const FIGHT_SUMS: u64 =
@@ -328,6 +330,7 @@ impl Weapon {
                 sp_opener: r.arr(),
                 dodges: r.f(),
                 parries: r.f(),
+                boost: r.f(),
                 countered: r.n() == 1,
                 gun: r.arr(),
             })
@@ -385,13 +388,14 @@ impl Weapon {
         let on_special = if r.sp_opener[0] + r.sp_opener[1] > opener[0] + opener[1] { specials.min(r.dodges) } else { 0.0 };
         let dodged = std::array::from_fn(|i| (r.dodges - on_special) * opener[i] + on_special * r.sp_opener[i]);
         let shells = std::array::from_fn(|i| r.count * r.count_shells[i] + time * r.shells[i]);
-        Fight { no_fill, after_special: (specials * c.after_special).min(1.0), late, sp_mv, mv, cat, charged, shield, shells, sp_shells: specials * r.sp_shells, opener: r.opener, dodged, parries: r.parries }
+        Fight { no_fill, after_special: (specials * c.after_special).min(1.0), late, sp_mv, mv, cat, charged, shield, shells, sp_shells: specials * r.sp_shells, opener: r.opener, dodged, parries: r.parries, boost: r.boost * (1.0 - shield) }
     }
 
     #[inline]
     pub fn damage(&self, c: &Ctx, value: usize, f: &Fight, s: &Sums) -> f64 {
         let [atk, ele, crit, shell, sp_shell] = self.values[value];
-        let attack = (atk * (1.0 + s[ATK_BASE] + s[ATK_SHIELD] * f.shield) + s[ATK] + s[ATK_PER_AFF] * crit.max(0.0)) * (1.0 + s[ATK_ALL]);
+        let attack_with = |more: f64| (atk * (1.0 + s[ATK_BASE] + more) + s[ATK] + s[ATK_PER_AFF] * crit.max(0.0)) * (1.0 + s[ATK_ALL]);
+        let attack = attack_with(s[ATK_SHIELD] * f.shield + f.boost);
         let (mut own, mut element) = (0.0, 0.0);
         if ele > 0.0 {
             let pct = 1.0 + s[ELE_PCT] + s[ELE_PCT_SP] * f.after_special + s[ELE_PCT_CHG] * f.charged;
@@ -446,7 +450,7 @@ impl Weapon {
         let stun = (attack + element) * s[STUN_MV] * (1.0 + s[STUN_UP]) * f.cat[9] * (1.0 + all) * BLAST;
         let burst = shell * (f.shells[0] * (1.0 + all + s[DMG_ART]) + s[DMG_AIR] * f.shells[1] + s[DMG_CHG] * f.shells[2] + s[DMG_LAST] * f.shells[3] + s[DMG_FIRST] * f.dodged[1] + s[WAKE_MV] * f.opener[1])
             + sp_shell * f.sp_shells * (1.0 + all + s[DMG_ART] + s[DMG_SP]);
-        (hit * landed + morph + stun + burst) * (1.0 + s[SPEED]) / 100.0 + attack * (s[GUARD_MV] + s[PARRY_MV] * f.parries) * BLAST / 100.0
+        (hit * landed + morph + stun + burst) * (1.0 + s[SPEED]) / 100.0 + attack_with(0.0) * (s[GUARD_MV] + s[PARRY_MV] * f.parries) * BLAST / 100.0
     }
 
     pub fn score(&self, c: &Ctx, stance: usize, value: usize, rotation: usize, levels: &Levels) -> f64 {

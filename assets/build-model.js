@@ -4,7 +4,8 @@ export const GAUGE = 230;
 const DAMAGE_ELEMENTS = ['fire', 'water', 'thunder', 'ice', 'dragon'];
 
 export const PACE = { mvPerSecond: 44.3, specialSeconds: 5, counters: 5, gunFiring: 0.85, redBladeSeconds: 9.5, redBladeRate: 36 };
-const ATTACKS = 10, POWER = 36, BLAST = 1.3;
+export const TYPE_PACE = { gunlance: 1.2 };
+const ATTACKS = 10, POWER = 36, BLAST = 1.3, BOOST_SECONDS = 15, TEAMMATE = 'shield-sword';
 const LASTS = 20;
 
 export const SUMS = ['atkBase', 'atk', 'atkAll', 'ele', 'elePct', 'dmg', 'dmgAir', 'dmgChg', 'dmgArt', 'dmgSp', 'elePctChg',
@@ -56,7 +57,7 @@ export const AILMENTS = ['poison', 'paralysis', 'sleep', 'blast'];
 
 export function ailmentTimes(db, effects, type, ailment, extraChance = 0) {
   const { chance, value, first, growth, weapon } = effects.ailments;
-  const basic = (db.combos[type]?.combos ?? []).filter((c) => !c.style && !c.counter && c.hits);
+  const basic = (db.combos[type]?.combos ?? []).filter((c) => !c.style && !c.counter && !c.pace && c.hits);
   if (!basic.length || !weapon[type]) return [];
   const best = basic.reduce((a, b) => (b.mv / beatsOf(b) > a.mv / beatsOf(a) ? b : a));
   const total = PACE.mvPerSecond * FIGHT_SECONDS * best.hits / best.mv * Math.min(1, chance + extraChance) * value * weapon[type];
@@ -84,15 +85,16 @@ function skillEntries(db, effects, key, ctx, stance) {
     if (e.perfectEvade && stance.play !== 'evade') continue;
     if (e.noPerfectEvade && stance.play === 'evade') continue;
     const up = uptimeOf(db, effects, key, ctx);
+    const source = ailment === ctx.ailment ? ctx.type : TEAMMATE;
     const elemental = DAMAGE_ELEMENTS.includes(ctx.ele);
     const add = (sum, f = 1) => rows.push([SUM[sum], e.v.map((v) => v * f)]);
     switch (e.k) {
       case 'atkPerAilment': {
-        const counted = e.v.map((v, i) => average(ailmentTimes(db, effects, ctx.type, ailment, e.chance?.[i]), e.most[i])), set = ctx.uptime?.[key];
+        const counted = e.v.map((v, i) => average(ailmentTimes(db, effects, source, ailment, e.chance?.[i]), e.most[i])), set = ctx.uptime?.[key];
         rows.push([SUM.atk, e.v.map((v, i) => v * (set === undefined ? counted[i] : set / 100 * e.most[i]))]);
         break;
       }
-      case 'gift': rows.push([SUM.gift, e.v.map((v, i) => v * GAUGE * Math.min(e.most[i], ailmentTimes(db, effects, ctx.type, ailment).length))]); break;
+      case 'gift': rows.push([SUM.gift, e.v.map((v, i) => v * GAUGE * Math.min(e.most[i], ailmentTimes(db, effects, source, ailment).length))]); break;
       case 'wakeMv': add(e.k, 2 * ailmentTimes(db, effects, ctx.type, ailment).length); break;
       case 'parryMv': rows.push([SUM.parryMv, e.v.map((v) => (ctx.monster?.power ?? POWER) + v)]); break;
       case 'stunMv': add(e.k, up); break;
@@ -199,9 +201,10 @@ const shares = (c, ammo) => [c.air, c.chg, c.art, ammo === 'normal' ? c.mv : 0, 
 const openerOf = (c, type) => { const [mv, art] = c.first ?? [0, 0]; return type === 'gunlance' && art ? [0, mv] : [mv, 0]; };
 
 export function comboSeconds(db, type, combo, style = combo.style, pace = PACE) {
-  const worth = (c) => (type === 'gunlance' ? c.mv - c.art * (1 - db.combos.gunlance.worth) : c.mv);
-  const best = Math.max(...db.combos[type].combos.filter((c) => !c.style && !c.counter).map((c) => worth(c) / beatsOf(c)));
-  let rate = pace.mvPerSecond * Math.sqrt(worth(combo) / beatsOf(combo) / best);
+  const worth = (c) => (type === 'gunlance' ? c.mv - c.art * (1 - (db.combos.gunlance.worth ?? 1)) : c.mv), perSecond = pace.mvPerSecond * (TYPE_PACE[type] ?? 1);
+  if (combo.pace) return combo.mv / (perSecond * combo.pace);
+  const best = Math.max(...db.combos[type].combos.filter((c) => !c.style && !c.counter && !c.pace).map((c) => worth(c) / beatsOf(c)));
+  let rate = perSecond * Math.sqrt(worth(combo) / beatsOf(combo) / best);
   if (type === 'long-sword' && style === 2 && !combo.counter) rate += (pace.redBladeRate - rate) * pace.redBladeSeconds / FIGHT_SECONDS;
   return worth(combo) / rate;
 }
@@ -224,7 +227,7 @@ export function rotations(db, weapon, style, options = {}) {
     const cycle = (rec, rel) => sum((x) => x.seconds(rec, rel)), t = cycle(0, 0), gun = [];
     for (let rec = 0; rec < 4; rec++) for (let rel = 0; rel < 4; rel++) gun.push(t / cycle(rec, rel));
     const main = { rate: sum((x) => x.mv) / t, gauge: sum((x) => x.sp) / t, cat: magazines[0].cat.map((_, i) => sum((x) => x.cat[i]) / t), shells: [0, 0, 0, 0], opener: [sum((x) => x.opener) / magazines.length, 0], name: [...new Set(weapon.ammo.map((a) => a.name))].join(' → ') };
-    return [{ main, counter: null, special: sp, gun, evades: false, perfect: false, dodges: pace.counters, parries: 0 }];
+    return [{ main, counter: null, special: sp, gun, evades: false, perfect: false, dodges: pace.counters, parries: 0, boost: 0 }];
   }
   const inStyle = (n) => m.combos.filter((c) => (weapon.arrow ? weapon.arrow.includes(c.v) : c.style === n && fits(c)));
   const list = inStyle(style);
@@ -237,6 +240,7 @@ export function rotations(db, weapon, style, options = {}) {
   const yields = (x) => [x.rate, x.gauge, ...x.cat, ...x.shells, ...x.opener, x.c.parry ? 1 : 0, x.c.counter && !x.c.dodge ? 0 : 1];
   const keep = (l) => l.filter((a, i) => !l.some((b, j) => i !== j && (!b.evades || a.evades) && (!b.perfect || a.perfect) && yields(b).every((x, k) => x >= yields(a)[k])
     && (yields(b).some((x, k) => x > yields(a)[k]) || j < i)));
+  const guarded = pace.counters * Math.min(BOOST_SECONDS, FIGHT_SECONDS / (pace.counters + 1)) / FIGHT_SECONDS;
   const mains = keep(timed.filter((x) => !x.c.counter));
   const counters = pace.counters > 0 ? keep(timed.filter((x) => x.c.counter)) : [];
   const out = [];
@@ -246,7 +250,7 @@ export function rotations(db, weapon, style, options = {}) {
     out.push({
       main: { rate: a.rate, gauge: a.gauge, cat: a.cat, shells: a.shells, opener: a.opener, name: a.name },
       counter: b && { limited: !!b.c.limited, count, seconds: b.t, mv: b.c.mv, sp: b.c.sp, cat: b.cat.map((x) => x * b.t), shells: b.shells.map((x) => x * b.t), opener: b.opener, name: b.name },
-      special: a.shellBoost > 1 ? { ...sp, shells: sp.shells * a.shellBoost } : sp, gun: Array(16).fill(1), evades: a.evades || !!b?.evades, perfect: a.perfect || !!b?.perfect, dodges: !b ? pace.counters : b.c.dodge ? count : 0, parries: b?.c.parry ? count : 0,
+      special: a.shellBoost > 1 ? { ...sp, shells: sp.shells * a.shellBoost } : sp, gun: Array(16).fill(1), evades: a.evades || !!b?.evades, perfect: a.perfect || !!b?.perfect, dodges: !b ? pace.counters : b.c.dodge ? count : 0, parries: b?.c.parry ? count : 0, boost: (a.c.boost ?? 0) * guarded,
     });
   }
   return out;
@@ -301,7 +305,8 @@ export function evaluate(db, context, values, rot, stance, levels) {
   const opener = rot.counter ? c.opener : rot.main.opener, total = ([a, b]) => a + b;
   const dodgedSpecials = total(rot.special.opener) > total(opener) ? Math.min(specials, rot.dodges) : 0, dodged = rot.dodges - dodgedSpecials;
 
-  const attack = (values.atk * (1 + S.atkBase + S.atkShield * shield) + S.atk + S.atkPerAff * Math.max(0, values.crit)) * (1 + S.atkAll);
+  const attackWith = (more) => (values.atk * (1 + S.atkBase + more) + S.atk + S.atkPerAff * Math.max(0, values.crit)) * (1 + S.atkAll);
+  const attack = attackWith(S.atkShield * shield + rot.boost * (1 - shield)), returned = attackWith(0) * BLAST / 100;
   const pct = 1 + S.elePct + S.elePctSp * Math.min(1, specials * context.shares.perSpecial) + S.elePctChg * (mv ? chg / mv : 0);
   const base = context.elemental ? values.ele : 0;
   const element = base ? (base * pct + S.ele + S.eleHp * (100 + S.hp) + S.eleAtk * values.atk) * weak : 0;
@@ -345,7 +350,7 @@ export function evaluate(db, context, values, rot, stance, levels) {
     negative: both * minus + (attack + element) * (morphed.minus - minus) * morph, ferocity: both * fierce + (attack + element) * (morphed.fierce - fierce) * morph,
     shells: shells.combo + shells.counter + shells.special,
     stunning: (attack + element) * S.stunMv * (1 + S.stunUp) * inHunt(9) * (1 + bonus) * (1 + S.speed) * BLAST / 100,
-    reflection: attack * S.guardMv * BLAST / 100, retaliation: attack * S.parryMv * rot.parries * BLAST / 100,
+    reflection: returned * S.guardMv, retaliation: returned * S.parryMv * rot.parries,
   };
   const apart = parts.shells + parts.stunning + parts.reflection + parts.retaliation;
   const damage = Object.values(parts).reduce((a, b) => a + b, 0);
@@ -382,7 +387,7 @@ export function packWeapon(context, levels, values, rots) {
   for (const r of rots) {
     const c = r.counter ?? NO_COUNTER;
     out.push(context.stances.reduce((m, s, i) => m | (playable(r, s) ? 1 << i : 0), 0), r.main.rate, r.main.gauge, ...r.main.cat, ...r.main.shells, ...r.main.opener,
-      c.count, c.seconds, c.mv, c.sp, ...c.cat, ...c.shells, ...c.opener, r.special.mv, ...r.special.cat, r.special.shells, ...r.special.opener, r.dodges, r.parries, r.counter ? 1 : 0, ...r.gun);
+      c.count, c.seconds, c.mv, c.sp, ...c.cat, ...c.shells, ...c.opener, r.special.mv, ...r.special.cat, r.special.shells, ...r.special.opener, r.dodges, r.parries, r.boost, r.counter ? 1 : 0, ...r.gun);
   }
   return Float64Array.from(out);
 }

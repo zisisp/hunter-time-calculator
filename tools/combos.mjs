@@ -29,7 +29,8 @@ export function listMoves(motions) {
         if (!name) continue;
         if (name !== last) before = last;
         last = name;
-        if (m.hits) put(name, m.hits, { ...(MODES.has(m.name) ? { kind: m.name } : mode ? { kind: mode } : {}), ...(before && !MODES.has(m.name) ? { after: before } : {}) });
+        if (m.hits && name === 'charged-wide-sweep') m.hits.forEach((hit, k) => put(name, [hit], { kind: `charge-${k + 1}` }));
+        else if (m.hits) put(name, m.hits, { ...(MODES.has(m.name) ? { kind: m.name } : mode ? { kind: mode } : {}), ...(before && !MODES.has(m.name) ? { after: before } : {}) });
       }
     });
     const names = new Map();
@@ -45,6 +46,15 @@ const SKIP = new Set(['etc', 'lance-boost', 'sword-boost', 'axe-boost', 'ready-s
 const isSp = m => String(m.name ?? '').startsWith('sp-') || m.name === 'dragon-piercer';
 const beats = (cmd, name) => (cmd && [].concat(cmd).includes('.') ? 2 : 1) + ({ 'charge-2': 1, 'charge-3': 2 }[name] ?? 0);
 
+const LANCE_BOOST = 0.3;
+const LANCE_TIMED = [
+  [0, ['leaping-thrust', 'high-thrust-2', 'high-thrust-3'], 24828],
+  [1, ['charged-wide-sweep', 'shield-tackle'], 24524],
+  [1, ['high-thrust-1', 'high-thrust-2', 'high-thrust-3', 'shield-tackle'], 23371],
+  [1, ['high-thrust-1', 'shield-tackle'], 21879],
+  [1, ['shield-tackle', 'shield-charge-4', 'shield-charge-attack'], 20526],
+  [1, ['shield-tackle', 'shield-charge-2', 'shield-charge-attack'], 19591],
+];
 const MORPHS = /^(axe-morph-sweep|axe-morph-slash|sword-morph-slash|elemental-roundslash|2nd-morph-slash-.*)$/;
 const SHIELD_TYPES = new Set(['shield-sword', 'lance', 'gunlance']);
 const BLUNT = 2, BLAST = 4;
@@ -168,8 +178,17 @@ export function buildCombos(motions) {
   chain('dual-blades', 1, null, ['demon-flurry-1', 'demon-flurry-2', 'demon-flurry-3'], 3);
   chain('dual-blades', 2, null, ['demon-flight', 'aerial-demon-flurry', 'spiral-slash'], 4);
   for (const [style, finish] of [[0, 'true-charged-slash-charge-3'], [2, 'rage-slash-3']]) chain('great-sword', style, null, ['perfect-evade', 'strong-charged-slash-charge-3', finish], 5, true);
-  chain('lance', 1, null, ['shield-tackle', 'shield-charge', 'shield-charge-attack', 'charged-wide-sweep'], 6);
-  for (const c of out.lance.combos) if (c.style === 1 && c.steps.length === 5) c.n = 7;
+  drop('lance', c => c.style === 1);
+  const sweep = M.lance?.['charged-wide-sweep'], charge = M.lance?.['shield-charge'];
+  const held = { 'charged-wide-sweep': sweep?.slice(-1), 'shield-charge-2': charge && [[...charge[0].slice(0, 4), 2]], 'shield-charge-4': charge && [[...charge[0].slice(0, 4), 4]] };
+  for (const h of [held['shield-charge-2'], held['shield-charge-4']]) if (h) traits.set(h[0], { shield: true });
+  for (const [style, steps, damage] of LANCE_TIMED) {
+    const hits = steps.map(s => held[s] ?? M.lance?.[s]);
+    if (!hits.every(Boolean)) continue;
+    const a = zero();
+    hits.forEach(h => sum(h, a));
+    out.lance.combos.push({ style, v: null, steps: steps.map(s => s.replace(/^(shield-charge)-\d$/, '$1')), n: steps.length, counter: false, pace: damage / LANCE_TIMED[0][2], ...(style ? { boost: LANCE_BOOST } : {}), ...a });
+  }
 
   { const c = out['charge-blade'].combos.at(-1), renew = ['sword-charged-double-slash', 'sword-charged-double-slash', 'sword-condensed-spinning-slash'];
     if (c.style === 2 && c.steps.at(-1) === 'axe-boost-additional-hit' && renew.every(s => M['charge-blade'][s])) { const a = zero(); renew.forEach(s => sum(M['charge-blade'][s], a)); merge(c, a, 1 / 3); c.n += 6 / 3; } }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  PACE, PARTS, SITUATIONAL, buildContext, comboSeconds, evaluate, gunStep, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, skillsLeftOut, stylesOf, unpack, weaponValues,
+  PACE, PARTS, TYPE_PACE, SITUATIONAL, buildContext, comboSeconds, evaluate, gunStep, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, skillsLeftOut, stylesOf, unpack, weaponValues,
 } from '../assets/build-model.js';
 import { TEXT } from '../assets/build-text.js';
 import { narrow } from '../assets/combobox.js';
@@ -206,7 +206,7 @@ test('gunlance shells do fixed damage by weapon grade, whatever the attack, elem
 test('gunlance loops: buffs raise damage and not time, one cannon per Erupting Cannon, and the best chain is as strong as that of other weapons', () => {
   const g = db.combos.gunlance, loops = g.combos.filter((c) => !c.counter), worth = (c) => c.mv - c.art * (1 - g.worth);
   const strongest = Math.max(...loops.filter((c) => !c.style).map((c) => worth(c) / comboSeconds(db, 'gunlance', c)));
-  near(strongest, PACE.mvPerSecond, 'pace');
+  near(strongest, PACE.mvPerSecond * TYPE_PACE.gunlance, 'pace');
   for (const c of g.combos) {
     const cannons = c.steps.filter((s) => s.startsWith('erupting-cannon'));
     assert.ok(cannons.length <= 1 && (!cannons.length || cannons[0].endsWith('enhanced') === c.counter), c.names.join());
@@ -398,4 +398,34 @@ test('the moves page has the moves and a time for every combo of every weapon ty
   }
   const named = new Set(db.combos['great-sword'].moves.map((m) => m.name));
   for (const c of db.combos['great-sword'].combos) for (const n of c.names) assert.ok(named.has(n) || /Evade|Attack|Guard/.test(n), n);
+});
+
+test('Heavy Shield changes how a Shield Tackle lance is played', () => {
+  const w = db.weapons.find((x) => x.type === 'lance' && !x.ele && x.sc && x.atk[49] > 0), context = contextOf(w, { hp: 'full' });
+  const values = { atk: 2500, ele: 0, crit: 0, shell: 0, spShell: 0 }, stance = context.stances.find((s) => s.play === 'reckless');
+  const best = (level) => rotations(db, w, 1).map((r) => ({ name: r.main.name, damage: evaluate(db, context, values, r, stance, new Map(level ? [[skill('Heavy Shield'), level]] : [])).damage })).reduce((a, b) => (b.damage > a.damage ? b : a));
+  assert.equal(best(0).name, 'Charged Wide Sweep → Shield Tackle');
+  assert.equal(best(5).name, 'Shield Tackle → Shield Charge → Shield Attack');
+});
+
+test('guarding strengthens the spear of a Shield Tackle lance, not its shield', () => {
+  const w = db.weapons.find((x) => x.type === 'lance' && !x.ele && x.sc && x.atk[49] > 0), boost = (counters) => rotations(db, w, 1, { counters })[0].boost;
+  assert.equal(boost(0), 0);
+  near(boost(5), 0.3 * 62.5 / 75, 'five guards, spread over the hunt');
+  assert.ok(boost(12) < 0.3 && boost(12) > boost(5));
+  assert.ok(rotations(db, w, 0).every((r) => !r.boost));
+});
+
+test('Heavy Shield does not strengthen Reflection, and a teammate can paralyse for a bowgun', () => {
+  const at = (type, more, name, level) => {
+    const w = db.weapons.find((x) => x.type === type && !x.ele && x.atk[49] > 0) ?? db.weapons.find((x) => x.type === type && x.atk[49] > 0);
+    const context = contextOf(w, { hp: 'full', ...more }), id = skill(name), other = skill('Reflection');
+    return evaluate(db, context, { atk: 1000, ele: 0, crit: 0, shell: 0, spShell: 0 }, rotations(db, w, 0)[0], context.stances.find((s) => s.play === 'reckless'), new Map([[other, 5], ...(level ? [[id, level]] : [])]));
+  };
+  const plain = at('shield-sword', {}, 'Heavy Shield', 0), shield = at('shield-sword', {}, 'Heavy Shield', 5);
+  near(shield.parts.reflection, plain.parts.reflection, 'Reflection');
+  for (const type of ['light-gun', 'heavy-gun']) {
+    assert.ok(at(type, { ailments: ['paralysis'] }, 'Paralytic Surge', 3).attack > at(type, { ailments: ['paralysis'] }, 'Paralytic Surge', 0).attack, type);
+    assert.equal(at(type, {}, 'Paralytic Surge', 3).attack, at(type, {}, 'Paralytic Surge', 0).attack);
+  }
 });
