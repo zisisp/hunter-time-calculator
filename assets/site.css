@@ -309,6 +309,15 @@ details[open]::details-content { height: auto; opacity: 1; }
 .segments input:checked + span { background: var(--accent); color: var(--ink); }
 .segments input:focus-visible + span { outline: 3px solid var(--paper); outline-offset: 2px; }
 
+.check { display: flex; align-items: center; gap: 12px; min-height: 44px; line-height: 1.2; cursor: pointer; }
+.check input { flex: none; width: 26px; height: 26px; border: 2px solid var(--text-quiet); border-radius: 8px; appearance: none; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+.check input::after { content: ''; display: block; width: 7px; height: 13px; margin: 2px auto 0; border: solid var(--ink); border-width: 0 3px 3px 0; opacity: 0; transform: rotate(45deg) scale(0.6); transition: opacity 160ms ease, transform 160ms var(--ease-out); }
+.check input:checked { border-color: var(--accent); background: var(--accent); }
+.check input:checked::after { opacity: 1; transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) {
+  .check input::after { transition: opacity 160ms ease; }
+}
+
 /* Fields */
 
 .field > label, .field > .label, .sheet legend { display: block; margin-bottom: 6px; font-weight: 600; }

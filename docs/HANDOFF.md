@@ -169,7 +169,9 @@ The larger gem amounts of the regular packs (2,470, 4,950, 8,250, 16,500) are fo
 - `appPacks` and `appPasses`: the gems sold in the app, and in `web` the id of the web store entry with the same price. An entry the store no longer has is skipped.
 - The app's own bundles are not published anywhere readable, so the "In the app" view lists only the passes and gem packs.
 
-**Values.** Each offer is valued at two prices per gem: low is the Prime Hunter Pass, high the regular 3,000 gem pack in the app. "Yes" beats the low one, "Depends" only the high one, "No" neither.
+**Values.** Each offer is valued at one price per gem, and the visitor chooses which with the tick "I have the Prime Hunter Pass": ticked is the price of a gem from the pass, unticked that of the regular 3,000 gem pack in the app. The browser remembers it. The quest prices in the app and the cost of one item use the same price.
+
+**Limited time.** `limitedOffers` in `assets/value.js`: everything with an end date (`to`, from `endTimeMs` in the store) or in the category `LIMITED_TIME`, gem packs too, but not the premium quests, which show their own date. The first to end is on top. The store gives the time in UTC and the page shows it in the visitor's time zone. The page looks every minute and takes out what has ended. An offer without an end date says so. The app's limited offers are not published, so the section is only in the Web Store view.
 
 ## C. Daily check
 
