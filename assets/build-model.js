@@ -42,7 +42,7 @@ export function partTimeSkills(db, effects, weapon, monster, health, ailments = 
   return out;
 }
 
-export const SITUATIONAL = ['火場怪力', '無傷', '怨恨', '死裡逃生', '轉禍為福', '奇襲', '勇猛', '屹立不倒'];
+export const SITUATIONAL = ['火場怪力', '無傷', '怨恨', '轉禍為福'];
 
 function skillEntries(db, effects, key, ctx, stance) {
   if (ctx.ignore?.has(key)) return null;

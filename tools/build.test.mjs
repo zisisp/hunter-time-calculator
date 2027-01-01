@@ -290,3 +290,11 @@ test('without driftstones no piece has one, and situational skills are not count
   for (const r of finder.find(index, { ...base, ignore: SITUATIONAL }, 1)) assert.ok(![...r.levels.keys()].some((s) => r.context.local.has(s) && ignored.has(db.skills[s].key)));
   assert.ok(best({ ignore: SITUATIONAL }) <= best({}));
 });
+
+test('against a monster weak to one element, only that element adds damage', () => {
+  const finder = createFinder(db, effects, engine), base = { ...OPTIONS, hp: 'full' };
+  const best = (ele, o) => Math.max(...finder.find(weapons.find((i) => db.weapons[i].ele === ele), { ...base, ...o }, 1).map((r) => r.damage));
+  assert.equal(best('fire', { weakTo: 'fire' }), best('fire', {}));
+  assert.ok(best('fire', { weakTo: 'ice' }) < best('fire', {}));
+  assert.equal(best(null, { weakTo: 'ice' }), best(null, {}));
+});

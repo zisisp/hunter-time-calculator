@@ -15,7 +15,9 @@ const choice = { ...DEFAULTS, ...read() };
 let db, effects, japanese = {};
 const COUNTS = [3, 5, 10, 20];
 let shown = null;
-let ranks = [], rankScope = 'type', rankAll = false;
+const DAMAGE_ELEMENTS = ['fire', 'water', 'thunder', 'ice', 'dragon'];
+let ranks = [], rankType = null, rankWeak = '', rankAll = false;
+const rankedType = () => rankType ?? (choice.weapon ? choice.type : '');
 let styleWish = null;
 let gearSet = '';
 
@@ -95,7 +97,7 @@ const weaponsOf = (type) => db.weapons.map((w, i) => i).filter((i) => {
 async function rank(list, current, progress) {
   const groups = new Map();
   for (const i of list) { const k = `${db.weapons[i].type}|${db.weapons[i].ele}`; groups.set(k, [...(groups.get(k) ?? []), i]); }
-  const queue = [...groups.values()].sort((a, b) => b.length - a.length), o = options(), out = [];
+  const queue = [...groups.values()].sort((a, b) => b.length - a.length), o = { ...options(), weakTo: rankWeak }, out = [];
   const run = async (n) => {
     for (let group = queue.shift(); group; group = queue.shift()) for (const index of group) {
       if (!current()) return;
@@ -117,7 +119,7 @@ async function find() {
   save();
   ranks = [];
   drawRanking();
-  if (index < 0) { if ($('rankBox').open) drawRankingFor(rankScope); return; }
+  if (index < 0) { if ($('rankBox').open) startRanking(); return; }
   $('result').setAttribute('aria-busy', 'true');
   $('sheetResult').textContent = '…';
   message(T().searching);
@@ -134,7 +136,7 @@ async function find() {
       message(T().updatedNow);
       setTimeout(() => { if (current() && $('status').textContent === T().updatedNow) message(''); }, 2000);
     }
-    if ($('rankBox').open && !ranks.length) drawRankingFor(rankScope);
+    if ($('rankBox').open && !ranks.length) startRanking();
     if (!healthMatters()) return;
     const other = hp === 'full' ? 'low' : 'full', results = await ask(0, index, options(other), 1);
     if (current() && results.length) { byHealth[other] = results; drawAnswer(); }
@@ -224,7 +226,7 @@ function drawAnswer() {
 
   if (results.length > 1) out.push(el('div', { className: 'switch', role: 'group' }, ...results.map((x) => pressed(styleName(w.type, x.style), number(x.damage), x.style === style, () => switchTo(() => { shown.style = styleWish = x.style; })))));
   const twin = at(choice.health === 'full' ? 'low' : 'full');
-  if (healthMatters() && (!twin || Math.abs(twin - at(choice.health)) > 1)) out.push(el('div', { className: 'switch', role: 'group' }, ...['full', 'low'].map((hp) => pressed(t.healthShort[hp], at(hp) ? number(at(hp)) : '…', hp === choice.health, () => { if (hp === choice.health) return; if (byHealth[hp]) switchTo(() => { choice.health = hp; fillUptimes(); ranks = []; if ($('rankBox').open) drawRankingFor(rankScope); else drawRanking(); }); else { choice.health = hp; again(); } }))));
+  if (healthMatters() && (!twin || Math.abs(twin - at(choice.health)) > 1)) out.push(el('div', { className: 'switch', role: 'group' }, ...['full', 'low'].map((hp) => pressed(t.healthShort[hp], at(hp) ? number(at(hp)) : '…', hp === choice.health, () => { if (hp === choice.health) return; if (byHealth[hp]) switchTo(() => { choice.health = hp; fillUptimes(); ranks = []; if ($('rankBox').open) startRanking(); else drawRanking(); }); else { choice.health = hp; again(); } }))));
 
   out.push(el('div', { className: 'count' }, el('p', { id: 'countName', textContent: t.howMany }),
     el('div', { className: 'switch', role: 'group', 'aria-labelledby': 'countName' }, ...COUNTS.map((n) => pressed(String(n), null, n === choice.count, () => { choice.count = n; save(); drawAnswer(); })))));
@@ -238,7 +240,7 @@ function drawAnswer() {
   if (w.sc === 'unknown' && choice.sc) notes.push(t.noBonus);
   if (w.suspect?.includes((choice.grade - 1) * 5 + choice.level - 1)) notes.push(t.suspect);
   const monster = db.monsters.find((m) => m.key === choice.monster);
-  if (monster && ['fire', 'water', 'thunder', 'ice', 'dragon'].includes(w.ele) && !monster.weak[w.ele]) notes.push(t.notWeak(say(monster.name), t.elements[w.ele]));
+  if (monster && DAMAGE_ELEMENTS.includes(w.ele) && !monster.weak[w.ele]) notes.push(t.notWeak(say(monster.name), t.elements[w.ele]));
   if (style && !db.types.find((x) => x.key === w.type).stylesListed) notes.push(t.styleUnsure);
   const list = builds.slice(0, choice.count);
   if (list.length < choice.count) notes.push(t.onlySome(list.length));
@@ -303,38 +305,49 @@ function breakdown(r, w) {
 }
 
 let rankTurn = 0;
-async function drawRankingFor(scope) {
-  const mine = ++rankTurn, search = turn, current = () => mine === rankTurn && search === turn;
-  rankScope = scope;
+async function startRanking() {
+  const mine = ++rankTurn, search = turn, current = () => mine === rankTurn && search === turn, type = rankedType();
+  $('ranking').style.minHeight = `${$('ranking').offsetHeight}px`;
   ranks = [];
   rankAll = false;
   drawRanking();
   $('rankStatus').hidden = false;
   try {
-    let list = await rank(weaponsOf(scope === 'type' ? choice.type : null), current, (a, b) => { $('rankStatus').textContent = T().ranking(a, b); });
+    let list = await rank(weaponsOf(type), current, (a, b) => { $('rankStatus').textContent = T().ranking(a, b); });
     if (!current()) return;
+    $('ranking').style.minHeight = '';
     if (!list.length) { $('rankStatus').textContent = T().nothing; return; }
-    if (scope === 'all') list = list.filter((x, i) => list.findIndex((y) => db.weapons[y.index].type === db.weapons[x.index].type) === i);
+    if (!type) list = list.filter((x, i) => list.findIndex((y) => db.weapons[y.index].type === db.weapons[x.index].type) === i);
     ranks = list;
     drawRanking();
   } catch (error) {
-    if (current()) { console.error(error); $('rankStatus').textContent = T().failed; }
+    if (current()) { console.error(error); $('ranking').style.minHeight = ''; $('rankStatus').textContent = T().failed; }
   }
 }
 
+function drawRankChoices() {
+  const t = T(), type = rankedType(), monster = db.monsters.find((m) => m.key === choice.monster), focus = document.activeElement?.dataset?.rank;
+  const button = (key, name, on, pick, ...inside) => el('button', { type: 'button', 'data-rank': key, title: name, 'aria-label': name, 'aria-pressed': String(on), onclick: () => { pick(); startRanking(); } }, ...inside);
+  $('rankTypes').replaceChildren(button('type:', t.everyType, !type, () => { rankType = ''; }, t.all),
+    ...db.types.map(({ key }) => button(`type:${key}`, typeName(key), type === key, () => { rankType = key; }, icon(`w-${key}`))));
+  $('rankWeak').replaceChildren(...['', ...DAMAGE_ELEMENTS].map((e) => button(`weak:${e}`, e ? t.elements[e] : t.anyWeakness, rankWeak === e, () => { rankWeak = e; }, e ? t.elements[e] : t.anyWeakness)));
+  const foe = rankWeak ? t.weakTo(t.elements[rankWeak]) : monster ? say(monster.name) : '';
+  $('rankTitle').textContent = t.rankTitle(type ? t.oneType(typeName(type)) : t.everyType, foe);
+  if (focus !== undefined) $('rankBox').querySelector(`[data-rank="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
+}
+
 function drawRanking() {
-  const t = T(), rows = rankAll || rankScope === 'all' ? ranks : ranks.slice(0, 10);
+  const t = T(), type = rankedType(), rows = rankAll || !type ? ranks : ranks.slice(0, 10);
+  const wasted = (w) => rankWeak && DAMAGE_ELEMENTS.includes(w.ele) && w.ele !== rankWeak;
   $('rankStatus').hidden = true;
-  $('rankScope').replaceChildren(
-    pressed(t.oneType(typeName(choice.type)), null, rankScope === 'type', () => drawRankingFor('type')),
-    pressed(t.everyType, null, rankScope === 'all', () => drawRankingFor('all')));
-  $('rankNote').hidden = rankScope !== 'all';
+  drawRankChoices();
+  $('rankNote').hidden = !!type;
   $('rankNote').textContent = t.bowguns;
   $('ranking').replaceChildren(...rows.map((x, i) => {
-    const w = db.weapons[x.index], style = db.combos[w.type].styles.length && x.style ? styleName(w.type, x.style) : '';
+    const w = db.weapons[x.index], style = db.combos[w.type].styles.length && x.style ? styleName(w.type, x.style) : '', element = w.ele && (t.elements[w.ele] ?? w.ele);
     return el('li', {}, el('button', { type: 'button', 'aria-current': String(x.index === picked()), onclick: () => { go(w); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } },
       el('span', { textContent: i + 1 }),
-      el('span', {}, rankScope === 'all' ? `${typeName(w.type)}: ${setName(w.set)}` : setName(w.set), el('small', { textContent: [w.ele && (t.elements[w.ele] ?? w.ele), style].filter(Boolean).join(', ') })),
+      el('span', {}, type ? setName(w.set) : `${typeName(w.type)}: ${setName(w.set)}`, el('small', { textContent: [wasted(w) ? t.wasted(element) : element, style].filter(Boolean).join(', ') })),
       el('span', { textContent: number(x.damage) })));
   }));
   $('rankMore').hidden = rows.length === ranks.length;
@@ -342,7 +355,7 @@ function drawRanking() {
 }
 
 const SELECTS = ['grade', 'level', 'sc', 'armorGrade', 'counters'];
-const CHECKS = ['eventGear', 'events', 'situational', 'group', 'poison', 'paralysis'];
+const CHECKS = ['eventGear', 'driftstones', 'events', 'situational', 'group', 'poison', 'paralysis'];
 const range = (from, to) => Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => from + (to > from ? i : -i));
 
 function weaponSets() {
@@ -388,7 +401,7 @@ function route() {
   if (picked() !== shown?.index) { turn++; shown = styleWish = null; $('answer').hidden = true; }
   $('pick').hidden = !!w;
   $('made').hidden = !w;
-  rankScope = choice.weapon ? 'type' : 'all';
+  if (w && rankType) rankType = w.type;
   again();
   if (!w) $('monsterList').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
   if (moved) scrollTo(0, 0);
@@ -403,10 +416,7 @@ function fillChoices() {
   fill('armorGrade', range(10, 1).map((g) => new Option(g, g)));
   fill('counters', Object.entries(t.counters).map(([n, often]) => new Option(`${n} · ${often}`, n)));
   CHECKS.forEach((id) => { $(id).checked = choice[id]; });
-  const at = [...$('driftstones').children].indexOf(document.activeElement);
-  $('driftstones').replaceChildren(...[true, false].map((on, i) => pressed(t.driftstones[i], null, choice.driftstones === on, () => { choice.driftstones = on; again(); })));
   $('eventsField').hidden = !choice.driftstones;
-  $('driftstones').children[at]?.focus({ preventScroll: true });
   const names = (list) => list.map(say).join(settings.lang === 'ja' ? '、' : ', ');
   $('situationalList').textContent = situationalNames();
   drawPicker();
@@ -564,7 +574,7 @@ const loadJapanese = async () => { if (settings.lang === 'ja' && !Object.keys(ja
   $('monsterFilter').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('weaponList').querySelector('button')?.focus(); });
   addEventListener('hashchange', route);
   $('choices').addEventListener('submit', (e) => e.preventDefault());
-  $('rankBox').addEventListener('toggle', () => { if ($('rankBox').open && !ranks.length) drawRankingFor(rankScope); });
+  $('rankBox').addEventListener('toggle', () => { if ($('rankBox').open && !ranks.length) startRanking(); });
   $('rankMore').addEventListener('click', () => { rankAll = true; drawRanking(); });
   document.addEventListener('site-settings', async () => { await loadJapanese(); fillChoices(); drawAnswer(); drawRanking(); });
 })();
