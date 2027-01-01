@@ -35,7 +35,7 @@ export function partTimeSkills(db, effects, weapon, monster, health, ailments = 
     if (!own.length || db.uptime[own[0].uptimeOf ?? key]?.fixed || !db.skills.some((s) => s.key === key)) continue;
     const blight = own[0].k === 'statusDmg', preset = blight ? null : presetUptime(db, effects, key, weapon.type, monster);
     if (!blight && preset === null) continue;
-    const never = own.some((e) => e.roar) && monster && !monster.roar ? 'roar' : own.map((e) => e.ailment).find((a) => a && monster?.immune?.includes(a))
+    const never = own.some((e) => e.roar) && monster?.roar === false ? 'roar' : own.map((e) => e.ailment).find((a) => a && monster?.immune?.includes(a))
       ?? (own.every((e) => (e.hp && !e.hp.includes(health)) || (e.k === 'eleHp' && health !== 'full')) ? 'health' : null);
     out.push({ key, preset, never });
   }
@@ -48,7 +48,7 @@ function skillEntries(db, effects, key, ctx, stance) {
     if (e.types && !e.types.includes(ctx.type)) continue;
     if (e.e && e.e !== ctx.ele) continue;
     if (e.group && !ctx.group) continue;
-    if (e.roar && ctx.monster && !ctx.monster.roar) continue;
+    if (e.roar && ctx.monster?.roar === false) continue;
     if (e.ailment && ctx.monster?.immune?.includes(e.ailment)) continue;
     if (e.ailment && e.ailment !== ctx.ailment && !ctx.ailments.includes(e.ailment)) continue;
     if (e.hp && !e.hp.includes(stance.hp)) continue;

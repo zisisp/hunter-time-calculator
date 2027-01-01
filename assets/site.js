@@ -164,6 +164,23 @@ function buildContact() {
       chip(links.forum, 'chat', 'Forum', 'フォーラム'))));
 }
 
+function buildToTop() {
+  const button = node('button', { type: 'button', className: 'round to-top' }, icon('down'));
+  button.setAttribute('aria-label', 'Back to top');
+  button.dataset.jaLabel = 'ページの先頭へ';
+  button.addEventListener('click', () => {
+    const title = document.querySelector('h1');
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  const update = () => button.classList.toggle('shown', scrollY > innerHeight / 2);
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
+  document.body.append(button);
+  update();
+}
+
 if (typeof document !== 'undefined') {
   Object.assign(settings, mergeSettings(
     guessSettings(navigator.language, Intl.DateTimeFormat().resolvedOptions().timeZone), readSaved()));
@@ -172,6 +189,7 @@ if (typeof document !== 'undefined') {
   colorBrowser();
   buildControls();
   buildContact();
+  buildToTop();
   wireSheets();
   apply();
 }
