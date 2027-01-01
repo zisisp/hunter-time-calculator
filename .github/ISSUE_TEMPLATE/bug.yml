@@ -1,0 +1,21 @@
+name: Report a bug / 不具合を報告
+description: Something on Monster Hunter Now Helper is wrong or does not work.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong? / 何が起きましたか？
+      description: What you did, what you saw, and what you expected. You can paste a screenshot here. This page is public. 何をしたか、何が表示されたか、本来どうなるはずかを書いてください。スクリーンショットも貼れます。この投稿は公開されます。
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page / ページ
+      placeholder: Timer, Best build or Offers
+  - type: input
+    id: device
+    attributes:
+      label: Phone or computer, and browser / 端末とブラウザ
+      placeholder: iPhone, Safari
