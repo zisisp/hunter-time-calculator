@@ -1,8 +1,3 @@
-// Rebuilds data/offers.json from the web store.
-// Usage: node update-offers.mjs [--from <saved store page.html>] [--from-ja <saved Japanese page.html>] [--as-of <YYYY-MM-DD>] 
-//                               [--accept-large-changes] [--dry-run]
-// Exit code: 0 all fine, 1 nothing written, 2 written but something in the "Check:" lines needs a look.
-// The day is today (UTC) unless --as-of says when a saved page was read.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +19,6 @@ async function fetchPage(url) {
   return response.text();
 }
 
-/** Names only. A problem here must not hold back the prices, so it only prints a note. */
 async function japaneseNames(args) {
   if (args.from && !args['from-ja']) return {};
   try {
@@ -36,13 +30,11 @@ async function japaneseNames(args) {
   }
 }
 
-/** Written beside the target and renamed, so a crash never leaves half a file. */
 function write(file, text) {
   fs.writeFileSync(`${file}.tmp`, text);
   fs.renameSync(`${file}.tmp`, file);
 }
 
-/** One record per line keeps the daily diff readable. */
 function serialise({ gemPacks, items, offers, ...head }) {
   const list = (records) => (records.length ? `[\n${records.map((r) => `  ${JSON.stringify(r)}`).join(',\n')}\n ]` : '[]');
   const lines = Object.entries(head).map(([key, value]) => ` ${JSON.stringify(key)}: ${JSON.stringify(value)}`);
@@ -80,7 +72,6 @@ async function main() {
   checkCurrency(old, data);
   if (warnings.length) process.exitCode = 2;
   if (sameOffers(old, data)) {
-    // Only the day of the check moves on; the previous version stays what it was.
     if (!args['dry-run'] && (newSince || old.checked !== asOf)) write(OUT, serialise({ ...old, checked: asOf }));
     return console.log('No changes.');
   }

@@ -13,4 +13,6 @@ The user's decision: code has no comments. This covers new code, updates, bug fi
 - Lines that a tool needs are not comments in this sense: `#!/usr/bin/env bash`, a directive that a compiler or linter reads, a licence notice that must stay.
 - Third-party code copied into the repository, such as `.claude/skills/impeccable/scripts`, stays as its authors wrote it.
 
+Every pull request runs `tools/comments/check.mjs` (`No comments in code`), and one that adds a comment must not be merged. Run it before you push, after committing: `npm ci --prefix tools`, then `node tools/comments/check.mjs`. Never weaken the check, or the list of what it allows, to get a change through.
+
 Markdown files are documentation, not code; write them as before.

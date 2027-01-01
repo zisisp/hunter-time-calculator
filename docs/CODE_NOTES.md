@@ -82,6 +82,44 @@ The code has no comments (see `CLAUDE.md`). This file holds what someone must kn
 - Hammer: the big bangs only follow an upswing. The Water Strike spin combos start from the third charge level.
 - Bow combos are kept per arrow, because the arrow at each charge level belongs to the weapon. Pierce and radial hits are listed as a falloff; the first line is used for pierce and wyvern ammo, as the site does for pierce.
 
+## Offers page (`assets/value.js`)
+
+- The first half is arithmetic without page access, tested by `tools/value.test.mjs`; the second half draws. Text from data files or typed by the visitor reaches the page only through `textContent`, input values or a checked http(s) link.
+- "1,250" is 1250 to some people and 1.25 to others, so `parseAmount` refuses to guess: `value` is null and `error` is a key of `TEXT`.
+- Shops use price tiers, not exchange rates, so a US price becomes the price of the same tier. Without one, the ratio of the nearest tier gives an estimate.
+- When an offer is added up, `gems` is null if nothing in it has a value, and a minimum if something has none. A price in gems is worth it when the contents are worth at least as many gems.
+- The bar of an offer ends at four times its price; the white line is the price.
+- A price typed by hand is cleared when the currency changes, because it was typed in the old one. Saved values of items that no longer exist are dropped.
+- In `value-text.js`, `{name}` is filled in by the page.
+
+## Shared parts (`assets/site.js`, `site.css`, `icons/icons.svg`)
+
+- The first guess of the currency uses the timezone, which says more about someone's money than the language. Saved choices win as long as the site still has them.
+- `settings.theme` is missing until the visitor has chosen one; until then it is Snow.
+- A button with `data-sheet="id"` opens that `<dialog>`. Icons are used as `<svg class="icon"><use href="assets/icons/icons.svg#timer"/></svg>` and are hidden from screen readers, because the text beside them says the same.
+- The colors of Snow are the game's own, and it is drawn like the game's equipment screens: `--rail` is the double line around the tabs and `--parchment` the top of the page.
+
+## Store script (`tools/store-offers.mjs`, `update-offers.mjs`)
+
+- `store-offers.mjs` has no network or disk access, so every step can be tested on saved text. Each function throws a `StoreError` rather than guess a price.
+- Text keys, and the keys above them, can contain dots, so the longest match is tried first. 0 and a missing time both mean "no date". `metadata` is an object or a list of `{key, value}`.
+- An id made up for a new item must never pick up the value of a hand-written one.
+- The order in the store and the day of reading do not count as a change. Another currency means that the store saw another country, which is never a price change.
+- A problem with the Japanese names must not hold back the prices, so it only prints a note.
+- Files are written beside the target and renamed, so a crash never leaves half a file. One record per line keeps the daily diff readable. When only the day of the check moves on, the previous version stays as it was.
+- Options: `--from`, `--from-ja`, `--as-of <YYYY-MM-DD>` for a saved page, `--accept-large-changes`, `--dry-run`, `--notice-only`. Exit code 0 is fine, 1 is nothing written, 2 is written but read the `Check:` lines.
+- Offers come and go every week, so no test may name a certain offer of the live files.
+
+## Workflows
+
+- `tools/read-literals.mjs` reads downloaded JavaScript as text and never runs it. With `all`, it returns every plain value at the top level, for tables that are not exported.
+- `shell: bash` in a workflow also turns on `pipefail`, so that `tee` does not hide a failure.
+- A push made with the workflow's own token does not start a GitHub Pages build, so the workflow asks for one.
+- The offers run at 02:17 UTC, because offers start and end at 00:00 UTC.
+- `No comments in code` (`.github/workflows/no-comments.yml`, `tools/comments/`) fails a pull request that adds a comment. It compares the changed files with the base, so an old comment does not stop an unrelated change. The job name is the name of the required check on `main`: change both together.
+- Its tests are in a folder of their own, because they need `acorn` and the nightly offer run tests `tools/*.test.mjs` without installing anything.
+- `main` accepts only commits that passed that check, also from the nightly workflows. `tools/push-to-main.sh` therefore refuses anything but JSON in `data/`, puts the commit on a temporary branch, marks it as passed and then pushes it to `main`. A workflow that uses it needs `contents: write`, `statuses: write` and `GH_TOKEN`.
+
 ## Other tools
 
 - `node tools/weapon-facts.mjs <type> [set name]` prints what the database knows; without a type it lists the types. The weapon experts read it instead of carrying numbers, so they stay right after an update. Effects that follow what the hunter does are weighed by the moves, not by the listed uptime.

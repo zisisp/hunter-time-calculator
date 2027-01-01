@@ -1,11 +1,7 @@
-/* The offer page: a list of offers, each with its price beside what it is really worth. */
-
 #loading, .legend { margin-top: 16px; }
 .legend { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; color: var(--text-quiet); font-size: 14px; }
 .legend i { position: relative; width: 36px; height: 10px; border-radius: 5px; background: var(--health); }
 .legend i::after { content: ''; position: absolute; inset: -3px auto -3px 12px; width: 3px; background: var(--paper); }
-
-/* One offer. The whole head opens its contents. */
 
 .offer + .offer { border-top: 1px solid var(--line); }
 .offer-head {
@@ -44,8 +40,6 @@
 .fold .block { margin-bottom: 14px; }
 .fold p { padding-top: 0; }
 
-/* The shape of the list while the prices load */
-
 .ghost { display: grid; gap: 12px; padding: 18px 0 18px 36px; }
 .ghost span { height: 14px; border-radius: 7px; background: var(--raised); }
 .ghost span:first-child { width: 55%; }
@@ -65,8 +59,6 @@
   .quests tbody td { padding-top: 2px; }
   .quests tbody .small { display: inline; margin-left: 8px; }
 }
-
-/* Folded parts */
 
 .offers + .quiet { margin: 8px 0 16px; font-size: 15px; }
 #tables > details:first-of-type { margin-top: 12px; }

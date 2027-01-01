@@ -1,10 +1,7 @@
-/* The shared look of every page. The design is described in DESIGN.md: change a token there too. */
-
 @font-face { font-family: 'Saira Semi Condensed'; font-weight: 400; font-display: swap; src: url('fonts/saira-semi-condensed-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Saira Semi Condensed'; font-weight: 600; font-display: swap; src: url('fonts/saira-semi-condensed-latin-600-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Saira Semi Condensed'; font-weight: 700; font-display: swap; src: url('fonts/saira-semi-condensed-latin-700-normal.woff2') format('woff2'); }
 
-/* Volcano, the dark colors. Snow, the light ones, follow: the game's own cream, brown, teal and brick. assets/theme.js sets data-theme. */
 :root {
   color-scheme: dark;
   --ground: #2c211e;
@@ -58,8 +55,8 @@
   --danger: #b03d28;
   --paper: #3b2f23;
   --ink: #ffffff;
-  --rail: #bcb196;       /* the double lines around the tabs of the game */
-  --parchment: #f3e8c6;  /* the top of the page */
+  --rail: #bcb196;
+  --parchment: #f3e8c6;
   --veil: rgb(58 45 37 / 0.5);
   --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%233b2f23'%3E%3Cpath d='M216.5 104.5l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.5-71.5a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");
 }
@@ -105,8 +102,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   white-space: nowrap;
 }
 
-/* Page frame */
-
 .page { max-width: 760px; margin: 0 auto; padding: 0 var(--side) 12px; }
 .page > h1 { display: flex; align-items: center; min-height: 72px; padding-right: 60px; }
 
@@ -150,8 +145,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tabs a:focus-visible { outline-offset: -4px; border-radius: var(--radius); }
 .tabs i { position: absolute; top: 0; width: 36px; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); view-transition-name: tab-mark; }
 
-/* Pressing answers at once, on everything that can be pressed */
-
 .round, .button, .row, .tabs .icon, .step, .chip { transition: transform 160ms var(--ease-out), background-color 160ms ease; }
 .round:active, .button:active, .step:active, .chip:active { transform: scale(0.95); }
 .row:active { transform: scale(0.985); }
@@ -176,8 +169,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   .row:hover { color: var(--paper); }
 }
 
-/* Rows */
-
 .rows { list-style: none; }
 .row {
   display: flex;
@@ -192,8 +183,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .row > .name { flex: 1; min-width: 0; }
 .row > .icon:last-child { width: 20px; height: 20px; color: var(--text-quiet); }
-
-/* The community line, at the end of every page */
 
 .community { margin-top: 4px; }
 .community + .community { margin-top: 18px; }
@@ -221,8 +210,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 @media (max-width: 349px) { .chip .icon { display: none; } }
 
 .page-foot { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 18px; color: var(--text-quiet); font-size: 14px; }
-
-/* Folded parts */
 
 details { border-top: 1px solid var(--line); }
 summary {
@@ -252,8 +239,6 @@ details::details-content {
 }
 details[open]::details-content { height: auto; opacity: 1; }
 
-/* Choices drawn as one bar. The mark slides under the chosen one. */
-
 .segments { display: flex; border: 0; border-radius: var(--radius); background: var(--ground-deep); padding: 4px; }
 .segments label { position: relative; flex: 1 1 0; min-width: 0; cursor: pointer; }
 .segments input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -273,8 +258,6 @@ details[open]::details-content { height: auto; opacity: 1; }
 .segments b { font-weight: 600; }
 .segments input:checked + span { background: var(--accent); color: var(--ink); }
 .segments input:focus-visible + span { outline: 3px solid var(--paper); outline-offset: 2px; }
-
-/* Fields */
 
 .field > label, .field > .label, .sheet legend { display: block; margin-bottom: 6px; font-weight: 600; }
 select, input[type='text'], input[type='number'] {
@@ -300,8 +283,6 @@ select {
 }
 [aria-invalid='true'] { border-color: var(--danger) !important; }
 .error { color: var(--danger); font-size: 15px; font-weight: 600; }
-
-/* Sheets: slide up on a phone, a centred window on a wide screen */
 
 .sheet {
   width: 100%;
@@ -329,8 +310,6 @@ html:has(.sheet[open]) { overflow: hidden; }
 .sheet fieldset { border: 0; }
 .sheet fieldset + fieldset, .sheet .field + .field { margin-top: 20px; }
 
-/* Tables, inside folded parts */
-
 table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
 th, td { padding: 9px 0 9px 10px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; }
 th:first-child, td:first-child { padding-left: 0; text-align: left; overflow-wrap: anywhere; }
@@ -338,14 +317,10 @@ thead th { color: var(--text-quiet); font-size: 14px; line-height: 1.3; vertical
 .total > * { border-bottom: 0; font-weight: 700; }
 .small { display: block; color: var(--text-quiet); font-size: 14px; }
 
-/* From one page to the next: the tabs stay, the mark slides, the rest fades */
-
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; animation-timing-function: ease; }
 html.recolor::view-transition-group(*) { animation: none; }
 ::view-transition-group(tab-mark) { animation-duration: 260ms; animation-timing-function: var(--ease-in-out); z-index: 6; }
-
-/* Wide screens */
 
 @media (min-width: 800px) {
   :root { --side: 32px; }
@@ -369,8 +344,6 @@ html.recolor::view-transition-group(*) { animation: none; }
   @starting-style { .sheet[open] { transform: scale(0.96); opacity: 0; } }
 }
 
-/* Less movement: the short fades stay */
-
 @media (prefers-reduced-motion: reduce) {
   .sheet, .sheet[open] { transform: none; opacity: 0; transition-duration: 160ms; }
   .sheet[open] { opacity: 1; }
@@ -379,8 +352,6 @@ html.recolor::view-transition-group(*) { animation: none; }
   .round, .button, .row, .tabs .icon, .step, .chip, .turn, summary > .icon:last-child { transition: none; }
   ::view-transition-group(*) { animation: none; }
 }
-
-/* Snow is drawn like the equipment screens of the game: parchment at the top, tabs between double lines with the chosen one white, and outlined buttons. */
 
 [data-theme='snow'] {
   body { background: none; }
