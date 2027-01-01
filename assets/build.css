@@ -8,6 +8,12 @@ h3 { margin: 18px 0 6px; font-size: 17px; font-weight: 600; }
 .pane ul { position: relative; flex: 1; min-height: 0; padding: 0 8px 8px; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
 .pane button { width: 100%; min-height: 46px; padding: 6px 10px; border-radius: var(--radius-sm); line-height: 1.2; text-align: left; transition: background-color 160ms ease, transform 160ms var(--ease-out); }
 .pane button:active { transform: scale(0.98); }
+#pickElement { gap: 2px; }
+#pickElement[hidden] { display: none; }
+#pickElement button { flex: 1 1 auto; min-width: 44px; min-height: 44px; padding-inline: 6px; }
+#pickElement:not([hidden]) + .panes { height: clamp(340px, calc(100svh - 460px), 620px); }
+#weaponList { transition: opacity 160ms ease; }
+#weaponList[aria-busy='true'] { opacity: 0.35; pointer-events: none; }
 #monsterList button[aria-pressed='true'] { background: var(--accent); color: var(--ink); font-weight: 600; }
 #weaponList button { display: flex; align-items: center; gap: 10px; min-height: 58px; margin-bottom: 6px; background: var(--raised); }
 #weaponList .icon { width: 36px; height: 36px; }

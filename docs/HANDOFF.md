@@ -149,7 +149,7 @@ Zed asked for these on 2027-01-01. mhn.quest counts none of them in its calculat
 
 ### Page
 
-Two steps on one page. First the picker: monsters (and other gear) on the left, the weapons made from the chosen one on the right. The chosen weapon goes in the address (`build.html#lance:a-glav`), so the back button, a reload and a shared link work. Then the builds of that weapon: the player shows 3, 5, 10 or 20. All twenty are searched at once, so changing the number is instant.
+Two steps on one page. First the picker: monsters (and other gear) on the left, the weapons made from the chosen one on the right, under a heading per element when they have more than one. Or, starting from a weapon: the weapon type and the element, then the monsters that make such a weapon, sorted by the damage of their best build under the current options (Zed asked for the element here on 2027-01-02). The chosen weapon goes in the address (`build.html#lance:a-glav`), so the back button, a reload and a shared link work. Then the builds of that weapon: the player shows 3, 5, 10 or 20. All twenty are searched at once, so changing the number is instant.
 
 The list holds different armor, each with its best driftstone skills, best first (`builds` in `assets/build-engine.js`, `list` in the engine). A piece that another one replaces without loss is not shown. Measured against longer searches, 9 of 380 places in the list were lower than the best known, by at most 0.25%.
 
