@@ -17,7 +17,7 @@ let db, effects, japanese = {};
 const COUNTS = [3, 5, 10, 20];
 let shown = null;
 const DAMAGE_ELEMENTS = ['fire', 'water', 'thunder', 'ice', 'dragon'];
-let ranks = [], rankType = null, rankWeak = '', rankAll = false;
+let ranks = [], rankType = null, rankElement = '', rankAll = false;
 const rankedType = () => rankType ?? (choice.weapon ? choice.type : '');
 let styleWish = null;
 let gearSet = '';
@@ -98,7 +98,7 @@ const weaponsOf = (type) => db.weapons.map((w, i) => i).filter((i) => {
 async function rank(list, current, progress) {
   const groups = new Map();
   for (const i of list) { const k = `${db.weapons[i].type}|${db.weapons[i].ele}`; groups.set(k, [...(groups.get(k) ?? []), i]); }
-  const queue = [...groups.values()].sort((a, b) => b.length - a.length), o = { ...options(), weakTo: rankWeak }, out = [];
+  const queue = [...groups.values()].sort((a, b) => b.length - a.length), o = options(), out = [];
   const run = async (n) => {
     for (let group = queue.shift(); group; group = queue.shift()) for (const index of group) {
       if (!current()) return;
@@ -314,7 +314,7 @@ async function startRanking() {
   drawRanking();
   $('rankStatus').hidden = false;
   try {
-    let list = await rank(weaponsOf(type), current, (a, b) => { $('rankStatus').textContent = T().ranking(a, b); });
+    let list = await rank(weaponsOf(type).filter((i) => !rankElement || db.weapons[i].ele === rankElement), current, (a, b) => { $('rankStatus').textContent = T().ranking(a, b); });
     if (!current()) return;
     $('ranking').style.minHeight = '';
     if (!list.length) { $('rankStatus').textContent = T().nothing; return; }
@@ -331,15 +331,13 @@ function drawRankChoices() {
   const button = (key, name, on, pick, ...inside) => el('button', { type: 'button', 'data-rank': key, title: name, 'aria-label': name, 'aria-pressed': String(on), onclick: () => { pick(); startRanking(); } }, ...inside);
   $('rankTypes').replaceChildren(button('type:', t.everyType, !type, () => { rankType = ''; }, t.all),
     ...db.types.map(({ key }) => button(`type:${key}`, typeName(key), type === key, () => { rankType = key; if (picked() < 0) { choice.type = key; save(); drawPicker(); } }, icon(`w-${key}`))));
-  $('rankWeak').replaceChildren(...['', ...DAMAGE_ELEMENTS].map((e) => button(`weak:${e}`, e ? t.elements[e] : t.anyWeakness, rankWeak === e, () => { rankWeak = e; }, e ? t.elements[e] : t.anyWeakness)));
-  const foe = rankWeak ? t.weakTo(t.elements[rankWeak]) : monster ? say(monster.name) : '';
-  $('rankTitle').textContent = t.rankTitle(type ? t.oneType(typeName(type)) : t.everyType, foe);
+  $('rankElement').replaceChildren(...['', ...DAMAGE_ELEMENTS].map((e) => button(`element:${e}`, e ? t.elements[e] : t.anyElement, rankElement === e, () => { rankElement = e; }, e ? t.elements[e] : t.anyElement)));
+  $('rankTitle').textContent = t.rankTitle(type && typeName(type), rankElement && t.elements[rankElement], monster && say(monster.name));
   if (focus !== undefined) $('rankBox').querySelector(`[data-rank="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 
 function drawRanking() {
   const t = T(), type = rankedType(), rows = rankAll || !type ? ranks : ranks.slice(0, 10);
-  const wasted = (w) => rankWeak && DAMAGE_ELEMENTS.includes(w.ele) && w.ele !== rankWeak;
   $('rankStatus').hidden = true;
   drawRankChoices();
   $('rankNote').hidden = !!type;
@@ -348,7 +346,7 @@ function drawRanking() {
     const w = db.weapons[x.index], style = db.combos[w.type].styles.length && x.style ? styleName(w.type, x.style) : '', element = w.ele && (t.elements[w.ele] ?? w.ele);
     return el('li', {}, el('button', { type: 'button', 'aria-current': String(x.index === picked()), onclick: () => { go(w); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } },
       el('span', { textContent: i + 1 }),
-      el('span', {}, type ? setName(w.set) : `${typeName(w.type)}: ${setName(w.set)}`, el('small', { textContent: [wasted(w) ? t.wasted(element) : element, style].filter(Boolean).join(', ') })),
+      el('span', {}, type ? setName(w.set) : `${typeName(w.type)}: ${setName(w.set)}`, el('small', { textContent: [element, style].filter(Boolean).join(', ') })),
       el('span', { textContent: number(x.damage) })));
   }));
   $('rankMore').hidden = rows.length === ranks.length;
