@@ -96,3 +96,4 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else if (name.length) console.log(weaponDetail(db, type, name.join(' ')) || `No ${type} matches "${name.join(' ')}".`);
   else console.log(facts(db, effects, type));
 }
+// temporary test
