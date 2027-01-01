@@ -176,6 +176,11 @@ export function questMaterials(quest) {
   return materials.map((r) => ({ ...r, share: 1 / materials.length / r.qty }));
 }
 
+export function questShares(rewards) {
+  const kinds = rewards.reduce((sum, r) => sum + (r.kinds ?? 1), 0);
+  return rewards.map((r) => ({ ...r, share: (r.kinds ?? 1) / kinds / r.qty }));
+}
+
 export function timesYourMoney(worth, price) {
   if (!isAmount(worth) || !(price > 0)) return null;
   const times = worth / price;
@@ -411,9 +416,14 @@ function initPage() {
 
   function appQuestsNow() {
     const now = (prices.appQuestsNow ?? []).filter((q) => !hasEnded(q));
-    return now.length ? el('section', { className: 'looks', 'aria-labelledby': 'questsNowTitle' }, el('h2', { id: 'questsNowTitle' }, t('questsNow')), table(null, [t('item'), t('price')], now.map((q) => row([
-      el('span', {}, settings.lang === 'ja' && q.namesJa ? q.namesJa.join('、') : q.names.join(', '), el('span', { className: 'small' }, endText(q))),
-      el('span', {}, el('b', {}, gemsInMoney(q.gems) + (q.names.length > 1 ? t('eachQuest') : '')), el('span', { className: 'small' }, t('gemsPrice', { gems: number(q.gems) })))])))) : null;
+    const costs = (q) => questShares(q.rewards).map(({ rarity, qty, share }) => el('li', { className: 'no-usual' },
+      el('span', { className: `rarity r${rarity}` }, el('b', {}, t('rarity', { rarity })), `\u00a0×\u00a0${number(qty)}`), el('b', { className: 'number' }, gemsInMoney(q.gems * share) + t('each'))));
+    return now.length ? el('section', { className: 'passes', 'aria-labelledby': 'questsNowTitle' }, el('h2', { id: 'questsNowTitle' }, t('questsNow')), el('p', { className: 'quiet' }, t('questsNowNote')),
+      el('ul', { className: 'rows' }, ...now.map((q) => el('li', { className: 'pass' },
+        el('span', { className: 'title' }, settings.lang === 'ja' && q.namesJa ? q.namesJa.join('、') : q.names.join(', ')),
+        el('b', { className: 'price number' }, gemsInMoney(q.gems) + (q.names.length > 1 ? t('eachQuest') : '')),
+        el('span', { className: 'quiet' }, `${t('gemsPrice', { gems: number(q.gems) })} · ${endText(q)}`),
+        q.rewards ? el('ul', { className: 'costs' }, ...costs(q)) : el('span', { className: 'quiet' }, t('questsBelow')))))) : null;
   }
 
   function offersTable(isStale) {
