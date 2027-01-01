@@ -6,7 +6,8 @@
   {"name":"App Store, Estonia (Extreme Hunter Pass)","nameJa":"App Store（エストニア、エクストリームハンターパス）","url":"https://apps.apple.com/ee/app/monster-hunter-now/id6445906110"},
   {"name":"App Store, Japan","nameJa":"App Store（日本）","url":"https://apps.apple.com/jp/app/monster-hunter-now/id6445906110"},
   {"name":"App Store, United States","nameJa":"App Store（アメリカ）","url":"https://apps.apple.com/us/app/monster-hunter-now/id6445906110"},
-  {"name":"How to get Gems, official help page","nameJa":"公式ヘルプ「ジェムの入手方法」","url":"https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2381-how-to-get-gems/"}
+  {"name":"How to get Gems, official help page","nameJa":"公式ヘルプ「ジェムの入手方法」","url":"https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2381-how-to-get-gems/"},
+  {"name":"Premium quest prices in the app, official news","nameJa":"公式ニュース「アプリ内プレミアムクエストの価格」","url":"https://monsterhunternow.com/en/news/2-and-a-half-anniversary"}
  ],
  "tiers": [
   {"USD":1.99,"EUR":2.49,"JPY":280},
@@ -35,5 +36,6 @@
  "appPasses": [
   {"web":"web.prime_hunter_pass","gems":2000},
   {"web":"web.extreme_hunter_pass","gems":3000}
- ]
+ ],
+ "appQuest": {"gems":2250,"saleGems":980,"asOf":"2026-03-09","source":"https://monsterhunternow.com/en/news/2-and-a-half-anniversary"}
 }

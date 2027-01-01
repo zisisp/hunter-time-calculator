@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { StoreError, buildOffers, checkCurrency, compareOffers, findSuspicious, keepJapaneseNames, lookUpText, readCatalog, readJapaneseNames, readNextData, sameOffers } from './store-offers.mjs';
+import { StoreError, buildOffers, checkCurrency, compareOffers, findSuspicious, keepJapaneseNames, lookUpText, newOffersSince, readCatalog, readJapaneseNames, readNextData, sameOffers } from './store-offers.mjs';
 
 const readJson = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
 const itemFile = await readJson('../data/item-values.json');
@@ -184,4 +184,42 @@ test('the first reading of the real store converts without surprises', async () 
   assert.equal(warnings.length, 4, 'the snapshot has no pass texts');
   assert.equal(data.offers.length, 42);
   assert.equal(data.gemPacks.length, 6);
+});
+
+test('a premium quest lists what it gives, and keeps its price when that cannot be read', () => {
+  const reward = (id, qty, rarity) => {
+    const body = [10, id.length, ...Buffer.from(id), 16, ...(qty < 128 ? [qty] : [(qty & 127) | 128, qty >> 7]), ...(rarity ? [24, rarity, 34, 1, 48] : [])];
+    return [10, body.length, ...body];
+  };
+  const read = (data) => {
+    const p = page();
+    const common = p.props.pageProps._nextI18Next.initialI18nStore.en.common;
+    common.item = { name: { X_PLATE: 'X Plate', ZENNY: 'Zenny' } };
+    common.sku['title.web.quest'] = 'X Premium Quest';
+    p.props.pageProps.catalog.webstoreCategories.push({ category: 'PREMIUM_QUESTS', items: [item('q', { skuId: 'web.quest', localizationNameKey: 'sku.title.web.quest', bundledItem: [{ itemId: 'SKU_NEW', quantity: 1 }], gameValues: { type: 'Buffer', data } })] });
+    const { data: file, warnings } = buildOffers(readCatalog(p), itemFile, DAY, { X_PLATE: 'X鱗' });
+    return { quest: file.offers.at(-1), warnings };
+  };
+  const good = read([...reward('X_PLATE', 5, 6), ...reward('ZENNY', 200), 16, 4]);
+  assert.deepEqual(good.warnings, []);
+  assert.deepEqual(good.quest.rewards, [{ id: 'X_PLATE', name: 'X Plate', nameJa: 'X鱗', qty: 5, rarity: 6 }, { id: 'ZENNY', name: 'Zenny', qty: 200 }]);
+  for (const data of [undefined, [], [10, 99, 1], reward('X_PLATE', 0, 6), reward('NO_NAME', 5, 6), reward('ZENNY', 5)]) {
+    const bad = read(data);
+    assert.equal(bad.quest.price.money, 14.99);
+    assert.equal('rewards' in bad.quest, false);
+    assert.equal(bad.warnings.length, 1);
+  }
+});
+
+test('after a failed update, the day since when the store has new offers is known', () => {
+  const { data: old } = build();
+  const now = new Date('2026-12-28T02:17Z');
+  const starting = (day) => item('new', { price: 'unreadable', webstoreLimitInfo: { startTimeMs: String(Date.parse(day)) } });
+  assert.equal(newOffersSince(page(), old, now), null, 'nothing new, and prize wheel rewards do not count');
+  assert.equal(newOffersSince(page([starting('2026-12-27')]), old, now), '2026-12-27');
+  assert.equal(newOffersSince(page([starting('2026-12-01')]), old, now), '2026-12-28', 'it appeared after the last check');
+  assert.equal(newOffersSince(page([item('new', { webstoreLimitInfo: undefined })]), old, now), '2026-12-28');
+  assert.equal(newOffersSince(page([starting('2026-12-29')]), old, now), null, 'not on sale yet');
+  assert.equal(newOffersSince(page([starting('2026-12-28')]), { ...old, newSince: '2026-12-26' }, now), '2026-12-26', 'the first day stays');
+  assert.equal(newOffersSince({}, old, now), null);
 });
