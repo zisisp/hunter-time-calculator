@@ -5,7 +5,7 @@ description: Checks the nightly Monster Hunter Now offer update, records a failu
 
 # Fix the offer update
 
-`.github/workflows/update-offers.yml` runs `tools/update-offers.mjs` every night without AI and publishes the offers. When it cannot, the run fails and its log names the problem. You look at the runs, repair the script, send a pull request, start the workflow again so that the page is up to date, and merge the pull request once all of that is confirmed. A wrong price is worse than an old one: when in doubt, leave the data alone and say so.
+`.github/workflows/update-offers.yml` runs `tools/update-offers.mjs` every two hours without AI and publishes the offers. When it cannot, the run fails and its log names the problem. You look at the runs, repair the script, send a pull request, start the workflow again so that the page is up to date, and merge the pull request once all of that is confirmed. A wrong price is worse than an old one: when in doubt, leave the data alone and say so.
 
 Background: `docs/HANDOFF.md`, sections B and C. If `.claude/agents/backend-architect.md` exists, follow its rules when you change a script. Below, `$R` is `repos/<owner>/<repo>`.
 
@@ -16,7 +16,7 @@ gh api "$R/actions/workflows/update-offers.yml/runs?branch=main&per_page=5" --jq
 git fetch origin main && git show origin/main:data/offers.json | grep -m1 '"checked"'
 ```
 
-GitHub often starts the nightly run hours late, after this check. So:
+GitHub often starts scheduled runs late or skips some. So:
 
 - No run on `main` today (UTC): start one (step 5, on `main`), wait for it, and judge that one.
 - The newest finished run succeeded and `checked` is today: stop. Read nothing else. This is the normal day and should cost almost nothing.
