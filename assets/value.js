@@ -151,6 +151,11 @@ export function groupOutfits(contents) {
   return [...grouped.values()];
 }
 
+export function outfitValue(parts, valueOf) {
+  const values = parts.map(valueOf);
+  return values.includes(null) ? null : values.reduce((sum, value) => sum + value, 0);
+}
+
 export function itemPrices(offers, priceOf, valueOf, gemPrice) {
   const places = new Map();
   for (const offer of offers.filter((o) => !['PASSES', 'PREMIUM_QUESTS'].includes(o.category))) {
@@ -313,10 +318,12 @@ function initPage() {
 
   function costList(offer, price) {
     const contents = groupOutfits(offer.contents);
-    const costs = new Map(splitPrice(contents, price?.amount, valueOf, rate.perGem).map((r) => [r.item, r.each]));
+    const outfits = new Map(contents.filter((c) => c.parts).map((c) => [c.item, outfitValue(c.parts, valueOf)]));
+    const worthOf = (item) => (outfits.has(item) ? outfits.get(item) : valueOf(item));
+    const costs = new Map(splitPrice(contents, price?.amount, worthOf, rate.perGem).map((r) => [r.item, r.each]));
     return el('ul', { className: 'costs' }, ...contents.map(({ item, qty, parts }) => {
       const label = parts ? t('outfit', { name: outfitName(parts), parts: parts.length }) : `${itemName(item)}${qty > 1 ? ` × ${number(qty)}` : ''}`;
-      const usual = valueOf(item);
+      const usual = worthOf(item);
       return costRow(label, costs.get(item) ?? null, usual === null ? null : usual * rate.perGem, item === 'gem' ? GEM_LOT : 1);
     }));
   }
