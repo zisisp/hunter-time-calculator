@@ -9,7 +9,7 @@ The page menu and community line are repeated in each page. `DESIGN.md` describe
 
 ## Bugs and ideas
 
-Every page ends with two links, built by `buildContact` in `assets/site.js`: **Report a bug** opens the form in `.github/ISSUE_TEMPLATE/bug.yml` with the page already filled in, and **Forum** opens the repository's Discussions. Anyone can read both; writing needs a GitHub account.
+Every page ends with two links, built by `buildContact` in `assets/site.js`: **Report a bug** opens the form in `.github/ISSUE_TEMPLATE/bug.yml` with the page already filled in, and **Forum** opens the repository's Discussions. Anyone can read both; writing needs a GitHub account. What agents find goes to a private board instead, and a daily refinement recommends what to do: `.claude/skills/refine-board/SKILL.md`.
 
 ## Health timer
 
