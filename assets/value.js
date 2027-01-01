@@ -325,10 +325,14 @@ function initPage() {
       usual === null ? null : el('span', { className: 'usual number' }, t('usually', { price: smallMoney(usual * lot) })));
   }
 
+  function worthIn(contents) {
+    const outfits = new Map(contents.filter((c) => c.parts).map((c) => [c.item, outfitValue(c.parts, valueOf)]));
+    return (item) => (outfits.has(item) ? outfits.get(item) : valueOf(item));
+  }
+
   function costList(offer, price) {
     const contents = groupOutfits(offer.contents);
-    const outfits = new Map(contents.filter((c) => c.parts).map((c) => [c.item, outfitValue(c.parts, valueOf)]));
-    const worthOf = (item) => (outfits.has(item) ? outfits.get(item) : valueOf(item));
+    const worthOf = worthIn(contents);
     const costs = new Map(splitPrice(contents, price?.amount, worthOf, rate.perGem).map((r) => [r.item, r.each]));
     const isNamedByItem = !offer.name && contents.length === 1;
     return el('ul', { className: 'costs' }, ...contents.map(({ item, qty, parts }) => {
@@ -396,7 +400,8 @@ function initPage() {
   }
 
   function outfitCost(offer, outfit) {
-    return splitPrice(groupOutfits(offer.contents), offerPrice(offer)?.amount, valueOf, rate.perGem).find((r) => r.item === outfit.item).each;
+    const contents = groupOutfits(offer.contents);
+    return splitPrice(contents, offerPrice(offer)?.amount, worthIn(contents), rate.perGem).find((r) => r.item === outfit.item).each;
   }
 
   function outfitText(offer, outfit) {
