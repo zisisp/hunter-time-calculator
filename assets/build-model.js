@@ -4,6 +4,7 @@ export const GAUGE = 230;
 const DAMAGE_ELEMENTS = ['fire', 'water', 'thunder', 'ice', 'dragon'];
 
 export const PACE = { mvPerSecond: 44.3, specialSeconds: 5, counters: 5, gunFiring: 0.85, redBladeSeconds: 9.5, redBladeRate: 36 };
+export const TYPE_PACE = { gunlance: 1.2 };
 const ATTACKS = 10, POWER = 36, BLAST = 1.3, BOOST_SECONDS = 15, TEAMMATE = 'shield-sword';
 const LASTS = 20;
 
@@ -193,16 +194,19 @@ export function gunStep(step, level, what, type, ammo) {
 const beatsOf = (c) => { const spins = Number(/^spin ×(\d+)$/.exec(c.steps.find((s) => /^spin ×/.test(s)) ?? '')?.[1] ?? 0); return c.n - spins + spins / 4; };
 const EVADES = /^(evade|back-?step|quickstep|perfect-evade)/;
 const shellsOf = (c, type) => (type === 'gunlance' ? [c.art, c.artAir ?? 0, c.artChg ?? 0, c.last ?? 0] : [0, 0, 0, 0]);
+const boostShells = (c, [all, ...rest]) => [(all + (c.extraShells ?? 0)) * (c.shellBoost ?? 1), ...rest.map((x) => x * (c.shellBoost ?? 1))];
+const boostThrusts = (c, rest) => (c.thrustBoost ? { ...rest, mv: rest.mv * c.thrustBoost, air: rest.air * c.thrustBoost, chg: rest.chg * c.thrustBoost } : rest);
 const thrustsOf = (c, [mv, air, chg]) => ({ ...c, mv: c.mv - mv, air: c.air - air, chg: c.chg - chg, art: c.art - mv, last: mv ? 0 : c.last });
 const shares = (c, ammo) => [c.air, c.chg, c.art, ammo === 'normal' ? c.mv : 0, ammo === 'slicing' ? c.mv : 0, ['normal', 'pierce', 'spread'].includes(ammo) ? c.mv : 0, c.shield ?? 0, c.morph ?? 0, c.last ?? 0, c.stun ?? 0];
 const openerOf = (c, type) => { const [mv, art] = c.first ?? [0, 0]; return type === 'gunlance' && art ? [0, mv] : [mv, 0]; };
 
 export function comboSeconds(db, type, combo, style = combo.style, pace = PACE) {
-  const best = Math.max(...db.combos[type].combos.filter((c) => !c.style && !c.counter && !c.pace).map((c) => c.mv / beatsOf(c)));
-  if (combo.pace) return combo.mv / (pace.mvPerSecond * combo.pace);
-  let rate = pace.mvPerSecond * Math.sqrt(combo.mv / beatsOf(combo) / best);
+  const worth = (c) => (type === 'gunlance' ? c.mv - c.art * (1 - (db.combos.gunlance.worth ?? 1)) : c.mv), perSecond = pace.mvPerSecond * (TYPE_PACE[type] ?? 1);
+  if (combo.pace) return combo.mv / (perSecond * combo.pace);
+  const best = Math.max(...db.combos[type].combos.filter((c) => !c.style && !c.counter && !c.pace).map((c) => worth(c) / beatsOf(c)));
+  let rate = perSecond * Math.sqrt(worth(combo) / beatsOf(combo) / best);
   if (type === 'long-sword' && style === 2 && !combo.counter) rate += (pace.redBladeRate - rate) * pace.redBladeSeconds / FIGHT_SECONDS;
-  return combo.mv / rate;
+  return worth(combo) / rate;
 }
 
 export function rotations(db, weapon, style, options = {}) {
@@ -230,8 +234,8 @@ export function rotations(db, weapon, style, options = {}) {
   if (!list.some((c) => !c.counter)) list.push(...inStyle(0).filter((c) => !c.counter));
   const timed = list.map((c) => {
     const t = comboSeconds(db, weapon.type, c, style, pace);
-    const shells = shellsOf(c, weapon.type), rest = thrustsOf(c, shells);
-    return { c: rest, rate: rest.mv / t, t, gauge: c.sp / t, cat: shares(rest, weapon.type === 'bow' ? 'bow' : null).map((x) => x / t), shells: shells.map((x) => x / t), opener: openerOf(c, weapon.type), name: c.names.join(' → '), evades: c.steps.some((s) => EVADES.test(s)), perfect: c.steps.some((s) => /^(perfect-evade|quickstep-evade)/.test(s)) };
+    const plain = shellsOf(c, weapon.type), rest = boostThrusts(c, thrustsOf(c, plain)), shells = boostShells(c, plain);
+    return { c: rest, rate: rest.mv / t, t, gauge: c.sp / t, cat: shares(rest, weapon.type === 'bow' ? 'bow' : null).map((x) => x / t), shells: shells.map((x) => x / t), opener: openerOf(c, weapon.type), name: c.names.join(' → '), shellBoost: c.shellBoost ?? 1, evades: c.steps.some((s) => EVADES.test(s)), perfect: c.steps.some((s) => /^(perfect-evade|quickstep-evade)/.test(s)) };
   });
   const yields = (x) => [x.rate, x.gauge, ...x.cat, ...x.shells, ...x.opener, x.c.parry ? 1 : 0, x.c.counter && !x.c.dodge ? 0 : 1];
   const keep = (l) => l.filter((a, i) => !l.some((b, j) => i !== j && (!b.evades || a.evades) && (!b.perfect || a.perfect) && yields(b).every((x, k) => x >= yields(a)[k])
@@ -246,7 +250,7 @@ export function rotations(db, weapon, style, options = {}) {
     out.push({
       main: { rate: a.rate, gauge: a.gauge, cat: a.cat, shells: a.shells, opener: a.opener, name: a.name },
       counter: b && { limited: !!b.c.limited, count, seconds: b.t, mv: b.c.mv, sp: b.c.sp, cat: b.cat.map((x) => x * b.t), shells: b.shells.map((x) => x * b.t), opener: b.opener, name: b.name },
-      special: sp, gun: Array(16).fill(1), evades: a.evades || !!b?.evades, perfect: a.perfect || !!b?.perfect, dodges: !b ? pace.counters : b.c.dodge ? count : 0, parries: b?.c.parry ? count : 0, boost: (a.c.boost ?? 0) * guarded,
+      special: a.shellBoost > 1 ? { ...sp, shells: sp.shells * a.shellBoost } : sp, gun: Array(16).fill(1), evades: a.evades || !!b?.evades, perfect: a.perfect || !!b?.perfect, dodges: !b ? pace.counters : b.c.dodge ? count : 0, parries: b?.c.parry ? count : 0, boost: (a.c.boost ?? 0) * guarded,
     });
   }
   return out;

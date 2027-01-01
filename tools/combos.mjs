@@ -112,11 +112,12 @@ export function buildCombos(motions) {
         return;
       }
       if (r.some(m => /^sp-/.test(m.name ?? ''))) r = r.filter(m => /^(sp|phial)-/.test(m.name ?? '') || m.type);
-      const variants = /shelling|burst-fire/.test(JSON.stringify(r)) ? ['normal', 'long', 'wide'] : [variant];
+      const variants = /shelling|burst-fire|erupting-cannon/.test(JSON.stringify(r)) ? ['normal', 'long', 'wide'] : [variant];
       for (const v of variants) {
         const a = zero(); let n = 0, counter = false, sp = false; const steps = [];
         const add = m => {
-          if (m.group) { (groups[m.group] ?? []).forEach(add); return; }
+          if (m.group || (type === 'gunlance' && groups[m.type])) { (groups[m.group ?? m.type] ?? []).forEach(add); return; }
+          if (m.name === 'erupting-cannon' && counter || m.name === 'erupting-cannon-enhanced' && !counter) return;
           if (m.type) {
             const opts = types[m.type]; if (!opts) return;
             const pick = opts.find(o => o.name === v) ?? opts.filter(o => o.hits || hits[o.name]).sort((x, y) => mvOf({ hits: y.hits ?? hits[y.name] }) - mvOf({ hits: x.hits ?? hits[x.name] }))[0];
@@ -129,7 +130,7 @@ export function buildCombos(motions) {
           if (isSp(m) || [].concat(m.cmd ?? []).includes('sp')) sp = true;
           const h = m.hits ?? (m.name === 'no-name' ? null : (m.style && styled[m.name]) || hits[m.name]);
           if (h) sum(h, a);
-          if (m.name !== 'monster-attack' && !/^(phial-|explosion|implant)/.test(m.name)) n += beats(m.cmd, m.name);
+          if (m.name !== 'monster-attack' && !/^(phial-|explosion|implant|erupting-cannon)/.test(m.name)) n += beats(m.cmd, m.name);
           if (m.name !== 'no-name') steps.push(m.name);
         };
         r.forEach(add);
@@ -226,6 +227,18 @@ export function buildCombos(motions) {
     return [type, i < 0 ? [] : motions.gunlance[i + 1]];
   }));
   const shell = (step, v) => shells[step]?.find(x => x.name === v)?.hits[0];
+  for (const v of ['normal', 'long', 'wide']) {
+    const burst = shell('burst-fire', v), steps = ['rising-slash', 'overhead-smash', 'wide-sweep', 'fire-thrust', 'erupting-cannon'];
+    if (!burst || !steps.every(s => M.gunlance[s])) continue;
+    const a = zero(); steps.forEach((s, i) => { sum(M.gunlance[s], a); if (i === 1) sum([burst], a); });
+    out.gunlance.combos.push({ style: 2, v, steps: [...steps.slice(0, 2), 'burst-fire', ...steps.slice(2), 'reload'], n: 7, counter: false, ...a });
+  }
+  const SLASHES = /^(lateral-thrust|rising-slash|overhead-smash|wide-sweep|fire-thrust|lunging-upthrust)$/;
+  for (const c of out.gunlance?.combos ?? []) {
+    if (c.style === 1 && c.steps.includes('ground-splitter')) c.shellBoost = 1.15;
+    const load = c.steps.some(s => s.startsWith('erupting-cannon')) && shell('shelling', c.v);
+    if (load) { c.thrustBoost = 1.2; c.extraShells = c.steps.filter(s => SLASHES.test(s)).length * load[0]; }
+  }
   for (const c of out.gunlance?.combos ?? []) {
     const burst = c.steps.find(s => /burst$|burst-fire$/.test(s)), fired = c.steps.filter(s => /shelling$/.test(s));
     const held = shell('burst-fire', c.v)?.[4];

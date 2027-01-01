@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  PACE, PARTS, SITUATIONAL, buildContext, comboSeconds, evaluate, gunStep, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, skillsLeftOut, stylesOf, unpack, weaponValues,
+  PACE, PARTS, TYPE_PACE, SITUATIONAL, buildContext, comboSeconds, evaluate, gunStep, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, skillsLeftOut, stylesOf, unpack, weaponValues,
 } from '../assets/build-model.js';
 import { TEXT } from '../assets/build-text.js';
 import { narrow } from '../assets/combobox.js';
@@ -201,6 +201,26 @@ test('gunlance shells do fixed damage by weapon grade, whatever the attack, elem
   assert.deepEqual([shot(66), shot(158), shot(155, values.spShell / values.shell)], [1739, 4161, 4490], 'numbers read from a video of this weapon');
   assert.ok(weaponValues(db, w, 5, 5, 0)[0].shell < values.shell / 3);
   assert.equal(weaponValues(db, db.weapons.find((x) => x.type === 'lance'), 10, 5, 0)[0].shell, 0);
+});
+
+test('gunlance loops: buffs raise damage and not time, one cannon per Erupting Cannon, and the best chain is as strong as that of other weapons', () => {
+  const g = db.combos.gunlance, loops = g.combos.filter((c) => !c.counter), worth = (c) => c.mv - c.art * (1 - g.worth);
+  const strongest = Math.max(...loops.filter((c) => !c.style).map((c) => worth(c) / comboSeconds(db, 'gunlance', c)));
+  near(strongest, PACE.mvPerSecond * TYPE_PACE.gunlance, 'pace');
+  for (const c of g.combos) {
+    const cannons = c.steps.filter((s) => s.startsWith('erupting-cannon'));
+    assert.ok(cannons.length <= 1 && (!cannons.length || cannons[0].endsWith('enhanced') === c.counter), c.names.join());
+    assert.equal(!!c.shellBoost, c.style === 1 && c.steps.includes('ground-splitter'));
+    assert.equal(!!c.thrustBoost, cannons.length === 1);
+    assert.ok(!c.extraShells || c.style === 2 && comboSeconds(db, 'gunlance', c) <= 15, 'the buff lasts the whole loop');
+    assert.ok(!c.shellBoost || comboSeconds(db, 'gunlance', c) <= 25, 'the buff lasts the whole loop');
+    const { shellBoost, thrustBoost, extraShells, ...plain } = c;
+    assert.equal(comboSeconds(db, 'gunlance', plain), comboSeconds(db, 'gunlance', c));
+  }
+  const w = db.weapons.find((x) => x.type === 'gunlance' && x.v === 'wide'), loop = rotations(db, w, 2, { counters: 0 }).find((r) => r.main.name.startsWith('Rising Slash → Fire Thrust')).main;
+  const c = loops.find((x) => x.style === 2 && x.v === 'wide' && x.steps.length === 4 && x.steps[0] === 'rising-slash'), t = comboSeconds(db, 'gunlance', c);
+  near(loop.rate, (37 + 32) * 1.2 / t, 'thrusts');
+  near(loop.shells[0], (160 + 2 * 82) / t, 'shells');
 });
 
 test('a skill counts for the share of the hunt it is active', () => {
