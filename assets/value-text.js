@@ -106,3 +106,8 @@ export const TEXT = {
     explain: '数字とアイコンの意味', sources: '出典', webStore: 'Monster Hunter Now Web Store', itemHelp: 'アイテムの価値（公式ヘルプ）', materialHelp: '素材の価値（公式ヘルプ）',
   },
 };
+
+export const MENU = {
+  en: { explain: 'What it means', rest: 'Value not known', items: 'Cheapest per item', extra: 'More gems', packs: 'Gem packs', own: 'Check an offer', values: 'Item values' },
+  ja: { explain: '見方', rest: '価値不明', items: '最安の商品', extra: 'ジェム増量', packs: 'ジェムパック', own: '商品を調べる', values: 'アイテムの価値' },
+};
