@@ -1,4 +1,5 @@
 import { CHOICES, remember } from './storage.js';
+import { buildSectionMenu } from './sections.js';
 
 export const LANGUAGES = { en: 'English', ja: '日本語' };
 export const THEMES = { snow: ['Snow', 'スノー', 'sun'], volcano: ['Volcano', 'ボルケーノ', 'moon'] };
@@ -194,11 +195,7 @@ function buildToTop() {
     title.focus({ preventScroll: true });
     scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
-  const update = () => button.classList.toggle('shown', scrollY > innerHeight / 2);
-  addEventListener('scroll', update, { passive: true });
-  addEventListener('resize', update);
   document.body.append(button);
-  update();
 }
 
 if (typeof document !== 'undefined') {
@@ -213,4 +210,5 @@ if (typeof document !== 'undefined') {
   showVersion();
   wireSheets();
   apply();
+  buildSectionMenu();
 }

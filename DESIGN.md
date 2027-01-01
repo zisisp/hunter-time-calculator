@@ -126,7 +126,7 @@ Two sets with the same roles. **Volcano** is the dark one: warm ash and lava ora
 - **Low**, orange in Volcano and brick in Snow, is only the health that is not enough to hunt.
 - **Health green** means ready, or worth it. **Amber** is for a warning.
 - **Paper** and **ink** are the strongest contrast pair: the handle and the price line. Ink is also the text on accent, low and health.
-- Colour never carries a meaning alone. A verdict has an icon and a text for screen readers too.
+- Colour never carries a meaning alone. The value of an offer is a number on its tile, green from 1× up.
 - **Rarity 1 to 6** are the game's own colours for its materials, and only for that: behind the icon of a material, and in the `-text` shade, which is readable on the page, on the words "Rarity 6" next to it. The words are always there. Rarity 7 and above would use the last colour.
 - No purple or berry: Zed does not like it. Rarity 4 is the one exception, because it is purple in the game.
 
@@ -149,8 +149,10 @@ One column, 20 px at the sides, at most 760 px wide. On a phone the three pages 
 
 - **Row**: icon, name, then the value or a caret. At least 48 px high.
 - **Sheet**: a `<dialog class="sheet">`, opened by a button with `data-sheet="id"`. For settings, codes and exact numbers.
-- **Segmented choice**: radio buttons drawn as one bar, for two to four choices. More choices use a select.
-- **Back to top**: a round button at the bottom right, above the tabs. `assets/site.js` adds it to every page, and it shows only after half a screen of scrolling.
+- **Segmented choice**: radio buttons drawn as one bar, for two to four choices. More choices use a dropdown.
+- **Dropdown**: always `combobox` from `assets/combobox.js`, never a `<select>`: a click shows the whole list with the current choice marked, and typing narrows it down. A list of numbers asks for the number keypad with `inputmode="numeric"`.
+- **Back to top**: a round button at the bottom right, above the tabs. `assets/site.js` adds it to every page, and it is always visible.
+- **Section menu**: a row of names under the title of a page with several sections, which stays at the top while the page scrolls. `assets/sections.js` fills `<nav id="sections">` from the headings and folded parts on the page, so a new section appears by itself; `data-menu` gives a long title a short name. A tap scrolls to the section and unfolds it.
 - **Icons**: `assets/icons/icons.svg`, one colour, 24 px. Never emoji or text characters.
 
 ## Do and don't

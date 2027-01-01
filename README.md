@@ -9,7 +9,7 @@ The page menu and community line are repeated in each page. `DESIGN.md` describe
 
 ## Accounts
 
-Signing in with Google is optional and makes a visitor's choices follow them to other devices. It runs on Firebase, straight from the browser, and stays hidden until `assets/account-config.js` has a project. Setup, stored data and tests: `docs/ACCOUNTS.md`.
+Signing in with Google is optional and makes a visitor's choices follow them to other devices. It runs on Firebase, straight from the browser, and the button hides if `assets/account-config.js` is set to `null`. Setup, stored data and tests: `docs/ACCOUNTS.md`.
 
 ## Bugs and ideas
 

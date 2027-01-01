@@ -14,9 +14,9 @@ service cloud.firestore {
         return data.keys().hasOnly(['values', 'updatedAt'])
           && data.updatedAt == request.time
           && data.values is map
-          && data.values.keys().hasOnly(['settings', 'maxHp', 'build', 'itemValues', 'quest', 'shop', 'primePass'])
+          && data.values.keys().hasOnly(['settings', 'maxHp', 'build', 'itemValues', 'quest', 'shop'])
           && isText('settings') && isText('maxHp') && isText('build')
-          && isText('itemValues') && isText('quest') && isText('shop') && isText('primePass');
+          && isText('itemValues') && isText('quest') && isText('shop');
       }
       allow read, delete: if isOwner();
       allow create, update: if isOwner() && isValid();

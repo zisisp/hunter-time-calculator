@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { STORE_URL, STORE_URL_JA, StoreError, buildOffers, checkCurrency, compareOffers, findSuspicious, keepJapaneseNames, newOffersSince, readCatalog, readJapaneseNames, readNextData, sameOffers } from './store-offers.mjs';
+import { STORE_URL, STORE_URL_JA, StoreError, buildOffers, checkCurrency, compareOffers, findSuspicious, keepJapaneseNames, newOffersSince, newestOffersDay, readCatalog, readJapaneseNames, readNextData, sameOffers } from './store-offers.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(root, 'data/offers.json');
@@ -92,7 +92,8 @@ async function main() {
   if (args['dry-run']) return console.log(`Dry run, nothing written: ${summary}`);
 
   if (old.offers.length || old.gemPacks.length) write(PREVIOUS, serialise(old));
-  write(OUT, serialise(data));
+  const { updated, checked, ...rest } = data;
+  write(OUT, serialise({ updated, checked, newestOffers: newestOffersDay(old, data), ...rest }));
   console.log(`Updated: ${summary}`);
 }
 

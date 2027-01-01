@@ -24,6 +24,8 @@ A future inventory goes in its own document, `users/{uid}/saved/inventory`, with
 
 ## Setting up the project
 
+Done on 2027-01-01: project `mhn-helper-23fef` in Zed's Google account, free Spark plan, database in `eur3` (Europe), rules published from this repository. The steps, for when it has to be repeated:
+
 1. Open https://console.firebase.google.com and create a project. Google Analytics is not needed.
 2. Authentication, Sign-in method: enable Google.
 3. Authentication, Settings, Authorized domains: add `hunter-time-calculator.vercel.app` and `zisisp.github.io`.

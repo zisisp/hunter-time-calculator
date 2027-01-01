@@ -42,7 +42,7 @@ export function partTimeSkills(db, effects, weapon, monster, health, ailments = 
   return out;
 }
 
-export const SITUATIONAL = ['火場怪力', '無傷', '怨恨', '死裡逃生', '轉禍為福', '奇襲', '勇猛', '屹立不倒'];
+export const SITUATIONAL = ['火場怪力', '無傷', '怨恨', '轉禍為福'];
 
 function skillEntries(db, effects, key, ctx, stance) {
   if (ctx.ignore?.has(key)) return null;
@@ -154,23 +154,29 @@ export function gunStep(step, level, what, type, ammo) {
 
 const beatsOf = (c) => { const spins = Number(/^spin ×(\d+)$/.exec(c.steps.find((s) => /^spin ×/.test(s)) ?? '')?.[1] ?? 0); return c.n - spins + spins / 4; };
 const EVADES = /^(evade|back-?step|quickstep|perfect-evade)/;
+const shellsOf = (c, type) => (type === 'gunlance' ? [c.art, c.artAir ?? 0, c.artChg ?? 0] : [0, 0, 0]);
+const thrustsOf = (c, [mv, air, chg]) => ({ ...c, mv: c.mv - mv, air: c.air - air, chg: c.chg - chg, art: c.art - mv });
 const shares = (c, ammo) => [c.air, c.chg, c.art, ammo === 'normal' ? c.mv : 0, ammo === 'slicing' ? c.mv : 0, ['normal', 'pierce', 'spread'].includes(ammo) ? c.mv : 0];
 
 export function rotations(db, weapon, style, options = {}) {
   const pace = { ...PACE, ...options }, m = db.combos[weapon.type];
   const fits = (c) => c.v == null || c.v === weapon.v;
   const own = m.sp.filter((c) => style && c.style === style), special = (own.length ? own : m.sp.filter((c) => !c.style && fits(c))).reduce((a, b) => (b.mv > a.mv ? b : a));
-  const sp = { mv: special.mv, cat: shares(special), name: special.names.join(', ') };
+  const spShells = shellsOf(special, weapon.type), spRest = thrustsOf(special, spShells);
+  const sp = { mv: spRest.mv, cat: shares(spRest), shells: spShells[0], name: special.names.join(', ') };
   if (weapon.ammo) {
-    return weapon.ammo.map((a) => {
+    const magazines = weapon.ammo.map((a) => {
       const shot = m.ammo[m.ammo[a.cat] ? a.cat : 'status'];
       const cat = ['sleep', 'poison', 'paralysis'].includes(a.cat) ? 'status' : a.cat;
       const mag = { mv: shot.mv * a.n, sp: shot.sp * a.n, air: 0, chg: 0, art: shot.art * a.n };
       const seconds = (rec, rel) => (db.frames.reload[gunStep(a.rel, rel, 'reload', weapon.type, a)] + a.n * db.frames.recoil[gunStep(a.rec, rec, 'recoil', weapon.type, a)]) / 60 / pace.gunFiring;
-      const t = seconds(0, 0), gun = [];
-      for (let rec = 0; rec < 4; rec++) for (let rel = 0; rel < 4; rel++) gun.push(t / seconds(rec, rel));
-      return { main: { rate: mag.mv / t, gauge: mag.sp / t, cat: shares(mag, cat).map((x) => x / t), name: a.name }, counter: null, special: sp, gun, evades: false, perfect: false };
+      return { mv: mag.mv, sp: mag.sp, cat: shares(mag, cat), seconds };
     });
+    const sum = (of) => magazines.reduce((total, x) => total + of(x), 0);
+    const cycle = (rec, rel) => sum((x) => x.seconds(rec, rel)), t = cycle(0, 0), gun = [];
+    for (let rec = 0; rec < 4; rec++) for (let rel = 0; rel < 4; rel++) gun.push(t / cycle(rec, rel));
+    const main = { rate: sum((x) => x.mv) / t, gauge: sum((x) => x.sp) / t, cat: magazines[0].cat.map((_, i) => sum((x) => x.cat[i]) / t), shells: [0, 0, 0], name: [...new Set(weapon.ammo.map((a) => a.name))].join(' → ') };
+    return [{ main, counter: null, special: sp, gun, evades: false, perfect: false }];
   }
   const best = Math.max(...m.combos.filter((c) => !c.style && !c.counter).map((c) => c.mv / beatsOf(c)));
   const inStyle = (n) => m.combos.filter((c) => (weapon.arrow ? weapon.arrow.includes(c.v) : c.style === n && fits(c)));
@@ -180,29 +186,34 @@ export function rotations(db, weapon, style, options = {}) {
     let rate = pace.mvPerSecond * Math.sqrt(c.mv / beatsOf(c) / best);
     if (weapon.type === 'long-sword' && style === 2 && !c.counter) rate += (pace.redBladeRate - rate) * pace.redBladeSeconds / FIGHT_SECONDS;
     const t = c.mv / rate;
-    return { c, rate, t, gauge: c.sp / t, cat: shares(c, weapon.type === 'bow' ? 'bow' : null).map((x) => x / t), name: c.names.join(' → '), evades: c.steps.some((s) => EVADES.test(s)), perfect: c.steps.some((s) => /^(perfect-evade|quickstep-evade)/.test(s)) };
+    const shells = shellsOf(c, weapon.type), rest = thrustsOf(c, shells);
+    return { c: rest, rate: rest.mv / t, t, gauge: c.sp / t, cat: shares(rest, weapon.type === 'bow' ? 'bow' : null).map((x) => x / t), shells: shells.map((x) => x / t), name: c.names.join(' → '), evades: c.steps.some((s) => EVADES.test(s)), perfect: c.steps.some((s) => /^(perfect-evade|quickstep-evade)/.test(s)) };
   });
-  const keep = (l) => l.filter((a, i) => !l.some((b, j) => i !== j && (!b.evades || a.evades) && (!b.perfect || a.perfect) && b.rate >= a.rate && b.gauge >= a.gauge && b.cat.every((x, k) => x >= a.cat[k])
-    && (b.rate > a.rate || b.gauge > a.gauge || b.cat.some((x, k) => x > a.cat[k]) || j < i)));
+  const yields = (x) => [x.rate, x.gauge, ...x.cat, ...x.shells];
+  const keep = (l) => l.filter((a, i) => !l.some((b, j) => i !== j && (!b.evades || a.evades) && (!b.perfect || a.perfect) && yields(b).every((x, k) => x >= yields(a)[k])
+    && (yields(b).some((x, k) => x > yields(a)[k]) || j < i)));
   const mains = keep(timed.filter((x) => !x.c.counter));
   const counters = pace.counters > 0 ? keep(timed.filter((x) => x.c.counter)) : [];
   const out = [];
   for (const a of mains) for (const b of [null, ...counters]) {
-    if (b && b.rate <= a.rate && b.cat.every((x, k) => x <= a.cat[k])) continue;
+    if (b && b.rate <= a.rate && [...b.cat, ...b.shells].every((x, k) => x <= [...a.cat, ...a.shells][k])) continue;
     out.push({
-      main: { rate: a.rate, gauge: a.gauge, cat: a.cat, name: a.name },
-      counter: b && { limited: !!b.c.limited, count: Math.min(pace.counters, Math.floor(FIGHT_SECONDS / 2 / b.t)), seconds: b.t, mv: b.c.mv, sp: b.c.sp, cat: b.cat.map((x) => x * b.t), name: b.name },
+      main: { rate: a.rate, gauge: a.gauge, cat: a.cat, shells: a.shells, name: a.name },
+      counter: b && { limited: !!b.c.limited, count: Math.min(pace.counters, Math.floor(FIGHT_SECONDS / 2 / b.t)), seconds: b.t, mv: b.c.mv, sp: b.c.sp, cat: b.cat.map((x) => x * b.t), shells: b.shells.map((x) => x * b.t), name: b.name },
       special: sp, gun: Array(16).fill(1), evades: a.evades || !!b?.evades, perfect: a.perfect || !!b?.perfect,
     });
   }
   return out;
 }
 
+const NO_COUNTER = { count: 0, seconds: 0, mv: 0, sp: 0, cat: Array(6).fill(0), shells: [0, 0, 0] };
+
 export const playable = (rot, stance) => !(stance.play === 'stand' && rot.evades) && !(stance.play !== 'evade' && rot.perfect);
 
 export function weaponValues(db, weapon, grade, level, sc, fixed = []) {
   const i = (grade - 1) * 5 + level - 1;
-  const base = { atk: weapon.atk[i], ele: weapon.eleVal?.[i] ?? 0, crit: weapon.aff?.[i] ?? 0, choices: [] };
+  const shell = db.combos[weapon.type].fixed?.[grade - 1] ?? 0;
+  const base = { atk: weapon.atk[i], ele: weapon.eleVal?.[i] ?? 0, crit: weapon.aff?.[i] ?? 0, shell, spShell: shell * (grade >= 8 ? 1.1 : grade >= 6 ? 1.05 : 1), choices: [] };
   let list = [base];
   const table = weapon.sc ? db.sc[weapon.sc] : {};
   for (let l = 1; l <= sc; l++) {
@@ -232,7 +243,7 @@ export function evaluate(db, context, values, rot, stance, levels) {
   const noFill = S.noSpFill > 0, late = Math.min(1, context.shares.late + S.lateUp);
 
   const gun = rot.gun[Math.min(3, S.recoil) * 4 + Math.min(3, S.reload)], fill = 1 + S.fill + S.fillLate * late;
-  const c = rot.counter ?? { count: 0, seconds: 0, mv: 0, sp: 0, cat: Array(6).fill(0) };
+  const c = rot.counter ?? NO_COUNTER;
   const free = FIGHT_SECONDS - c.count * c.seconds, spSeconds = context.ctx.specialSeconds ?? PACE.specialSeconds;
   const gauge = rot.main.gauge * gun;
   const specials = noFill ? 0 : (fill * (c.count * c.sp + gauge * free)) / (GAUGE + fill * gauge * spSeconds);
@@ -242,7 +253,7 @@ export function evaluate(db, context, values, rot, stance, levels) {
   const chg = c.count * c.cat[1] + seconds * rot.main.cat[1] + specials * rot.special.cat[1];
 
   const attack = (values.atk * (1 + S.atkBase) + S.atk + S.atkPerAff * Math.max(0, values.crit)) * (1 + S.atkAll);
-  const pct = 1 + S.elePct + S.elePctSp * Math.min(1, specials * context.shares.perSpecial) + S.elePctChg * chg / mv;
+  const pct = 1 + S.elePct + S.elePctSp * Math.min(1, specials * context.shares.perSpecial) + S.elePctChg * (mv ? chg / mv : 0);
   const base = context.elemental ? values.ele : 0;
   const element = base ? (base * pct + S.ele + S.eleHp * (100 + S.hp) + S.eleAtk * values.atk) * weak : 0;
 
@@ -266,10 +277,16 @@ export function evaluate(db, context, values, rot, stance, levels) {
     counter: land(c.count * c.mv, c.cat, c.count),
     special: land(spMv, rot.special.cat, specials) + S.dmgSp * spMv,
   };
+  const burst = ([all, air, chg], times) => times * (all * (1 + bonus + S.dmgArt) + S.dmgAir * air + S.dmgChg * chg) * values.shell * (1 + S.speed) / 100;
+  const shells = {
+    combo: burst(rot.main.shells, seconds),
+    counter: burst(c.shells, c.count),
+    special: specials * rot.special.shells * (1 + bonus + S.dmgArt + S.dmgSp) * values.spShell * (1 + S.speed) / 100,
+  };
   const landed = moves.combo + moves.counter + moves.special, scale = landed * (1 + S.speed) / 100, both = (attack + element) * scale;
-  const parts = { attack: attack * scale, element: element * scale, critical: both * plus + base * weak * pct * critEle * scale, negative: both * minus, ferocity: both * fierce, reflection: attack * S.guardMv / 100 };
+  const parts = { attack: attack * scale, element: element * scale, critical: both * plus + base * weak * pct * critEle * scale, negative: both * minus, ferocity: both * fierce, shells: shells.combo + shells.counter + shells.special, reflection: attack * S.guardMv / 100 };
   const damage = Object.values(parts).reduce((a, b) => a + b, 0);
-  for (const k of Object.keys(moves)) moves[k] *= (damage - parts.reflection) / landed;
+  for (const k of Object.keys(moves)) moves[k] = (landed && moves[k] * (damage - parts.reflection - parts.shells) / landed) + shells[k];
   moves.reflection = parts.reflection;
   return { damage, parts, moves, attack, element, affinity, specials, mv, noFill };
 }
@@ -297,12 +314,12 @@ export function packWeapon(context, levels, values, rots) {
   const own = levels.filter(([s]) => context.local.has(s)), out = [own.length];
   for (const [s, lv] of own) out.push(context.local.get(s), lv);
   out.push(values.length);
-  for (const v of values) out.push(v.atk, context.elemental ? v.ele : 0, v.crit);
+  for (const v of values) out.push(v.atk, context.elemental ? v.ele : 0, v.crit, v.shell, v.spShell);
   out.push(rots.length);
   for (const r of rots) {
-    const c = r.counter ?? { count: 0, seconds: 0, mv: 0, sp: 0, cat: Array(6).fill(0) };
-    out.push(context.stances.reduce((m, s, i) => m | (playable(r, s) ? 1 << i : 0), 0), r.main.rate, r.main.gauge, ...r.main.cat,
-      c.count, c.seconds, c.mv, c.sp, ...c.cat, r.special.mv, ...r.special.cat, ...r.gun);
+    const c = r.counter ?? NO_COUNTER;
+    out.push(context.stances.reduce((m, s, i) => m | (playable(r, s) ? 1 << i : 0), 0), r.main.rate, r.main.gauge, ...r.main.cat, ...r.main.shells,
+      c.count, c.seconds, c.mv, c.sp, ...c.cat, ...c.shells, r.special.mv, ...r.special.cat, r.special.shells, ...r.gun);
   }
   return Float64Array.from(out);
 }

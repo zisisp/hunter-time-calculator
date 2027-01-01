@@ -283,7 +283,17 @@ export function newOffersSince(nextData, old, now = new Date()) {
   return found ? days.sort()[0] : null;
 }
 
-const DATES = new Set(['asOf', 'updated', 'checked']);
+const DAILY_NAME = /\b\d\d\/\d\d\/\d{4}\b/;
+
+export function newestOffersDay(old, data) {
+  const known = new Set([...old.gemPacks, ...old.offers].map((o) => o.id));
+  const starts = [...data.gemPacks, ...data.offers]
+    .filter((o) => !known.has(o.id) && !DAILY_NAME.test(o.name))
+    .map((o) => (o.from && o.from.slice(0, 10) < data.checked ? o.from.slice(0, 10) : data.checked));
+  return [old.newestOffers, ...starts].filter(Boolean).sort().at(-1);
+}
+
+const DATES = new Set(['asOf', 'updated', 'checked', 'newestOffers']);
 const undated = (key, value) => (DATES.has(key) ? undefined : value);
 const byId = (list) => [...list].sort((a, b) => (a.id < b.id ? -1 : 1));
 const comparable = (data) => JSON.parse(JSON.stringify({ ...data, gemPacks: byId(data.gemPacks), items: byId(data.items), offers: byId(data.offers) }, undated));

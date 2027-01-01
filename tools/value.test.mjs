@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  addUp, daysSince, gemPacksIn, gemRates, hasEnded, hasStarted, itemPrices, judge, limitedOffers, offersIn, parseAmount, priceIn, questMaterials, restoreValues, splitPrice, timeLeft, toInputText, webExtras,
+  addUp, daysSince, gemPacksIn, gemRate, groupOutfits, outfitValue, hasEnded, hasStarted, itemPrices, limitedOffers, offersIn, parseAmount, priceIn, questMaterials, questShares, restoreValues, splitPrice, timeLeft, timesYourMoney, toInputText, webExtras,
 } from '../assets/value.js';
 import { guessSettings, mergeSettings } from '../assets/site.js';
 import { TEXT } from '../assets/value-text.js';
@@ -54,12 +54,8 @@ test('the web store extra is the difference for the same money', () => {
     [['web.prime_hunter_pass', 2000, 2500, 500], ['web.pack', 100, 110, 10]]);
 });
 
-test('low and high rates come from the pass and the regular pack, in the chosen currency', () => {
-  const eur = gemRates('web', data, prices, 'EUR');
-  near(eur.low.perGem, 12 / 2500);
-  near(eur.high.perGem, 36 / 3000);
-  near(gemRates('app', data, prices, 'USD').low.perGem, 10 / 2000);
-  near(gemRates('web', { ...data, offers: [] }, prices, 'USD').low.perGem, 10 / 2000 * (9.99 / 10));
+test('gems are counted at the regular pack of the app, in the chosen currency', () => {
+  near(gemRate(prices, 'EUR').perGem, 36 / 3000);
 });
 
 test('contents add up, and a missing value makes the total a minimum', () => {
@@ -70,15 +66,12 @@ test('contents add up, and a missing value makes the total a minimum', () => {
   assert.equal(addUp([], valueOf).gems, null);
 });
 
-test('the verdict compares the price with the rate the visitor pays for gems', () => {
-  const rates = { low: { perGem: 0.004 }, high: { perGem: 0.01 } };
-  const worth = (gems, isMinimum = false) => judge({ gems, isMinimum }, 10, rates.low);
-  assert.equal(worth(2500), 'yes');
-  assert.equal(worth(1000), 'no');
-  assert.equal(judge({ gems: 1000, isMinimum: false }, 10, rates.high), 'yes');
-  assert.equal(worth(999), 'no');
-  assert.equal(worth(999, true), 'unknown', 'the missing part could still make it worth it');
-  assert.equal(worth(null), 'unknown');
+test('times your money: below 1 is never rounded up to 1, and an unknown worth gives nothing', () => {
+  assert.equal(timesYourMoney(21, 10), 2.1);
+  assert.equal(timesYourMoney(9.9, 10), 0.9);
+  assert.equal(timesYourMoney(10, 10), 1);
+  assert.equal(timesYourMoney(null, 10), null);
+  assert.equal(timesYourMoney(5, 0), null);
 });
 
 test('dates', () => {
@@ -132,8 +125,7 @@ test('data/shop-prices.json: tiers rise in every currency and the page can use t
   for (const currency of ['USD', 'EUR', 'JPY']) {
     const known = pricesFile.tiers.map((t) => t[currency]).filter((n) => n !== undefined);
     assert.ok(known.length > 3 && known.every((n, i) => n > 0 && (i === 0 || n > known[i - 1])), currency);
-    const { low, high } = gemRates('web', offersFile, pricesFile, currency);
-    assert.ok(low.perGem > 0 && low.perGem < high.perGem);
+    assert.ok(gemRate(pricesFile, currency).perGem > 0);
   }
   assert.ok(pricesFile.asOf && pricesFile.sources.every((s) => s.url.startsWith('https://')));
 });
@@ -196,4 +188,34 @@ test('time left is given in the largest whole unit', () => {
   assert.equal(left('2027-01-07T23:59Z'), 'day 2');
   assert.equal(left('2027-01-05T23:59Z'), 'hour 23');
   assert.equal(left('2027-01-05T00:30Z'), 'minute 30');
+});
+
+test('the parts of an outfit count as one thing, so its price can be worked out', () => {
+  const contents = [{ item: 'gem', qty: 100 }, { item: 'layered-armor-x-b-layered-chest', qty: 1 }, { item: 'layered-armor-x-b-layered-legs', qty: 1 }];
+  const grouped = groupOutfits(contents);
+  assert.deepEqual(grouped.map((c) => [c.item, c.qty, c.parts?.length]), [['gem', 100, undefined], ['outfit-x-b', 1, 2]]);
+  assert.deepEqual(splitPrice(grouped, 10, (id) => (id === 'gem' ? 1 : null), 0.04).map((r) => r.each), [0.04, 6]);
+});
+
+test('an outfit is worth what the visitor says its parts are worth, and unknown while one is', () => {
+  const values = { chest: 1000, legs: 500, arms: null };
+  const valueOf = (id) => values[id];
+  assert.equal(outfitValue(['chest', 'legs'], valueOf), 1500);
+  assert.equal(outfitValue(['chest', 'arms'], valueOf), null);
+});
+
+test('the offers of the app name known items, have one price and an end, and disappear after it', () => {
+  const ids = new Set(offersFile.items.map((i) => i.id));
+  for (const offer of pricesFile.appOffers) {
+    assert.ok(offer.contents.every((c) => ids.has(c.item) && c.qty > 0), offer.id);
+    assert.ok(Object.keys(offer.price).length === 1 && Object.values(offer.price)[0] > 0 && Date.parse(offer.to), offer.id);
+  }
+  const shown = (now) => offersIn('app', offersFile, pricesFile, new Date(now)).filter((o) => o.id.startsWith('app.')).length;
+  assert.equal(shown('2027-01-01T12:00Z'), pricesFile.appOffers.length);
+  assert.equal(shown('2027-03-01T00:00Z'), 0);
+  const worthOf = (id) => pricesFile.appOffers.find((o) => o.id === id).contents.reduce((sum, c) => sum + c.qty * offersFile.items.find((i) => i.id === c.item).gemsPerUnit, 0);
+  assert.equal(worthOf('app.hunt-support-jan'), 4800);
+  assert.equal(worthOf('app.winter-2026'), 5550);
+  for (const quest of pricesFile.appQuestsNow.filter((q) => q.rewards)) near(questShares(quest.rewards).reduce((sum, r) => sum + r.share * r.qty, 0), 1);
+  assert.ok(pricesFile.looks.every((look) => look.gems > 0 && (look.to || (look.sold && look.source))));
 });

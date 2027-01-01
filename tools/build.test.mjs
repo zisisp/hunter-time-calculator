@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  PARTS, SITUATIONAL, buildContext, evaluate, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, stylesOf, unpack, weaponValues,
+  PACE, PARTS, SITUATIONAL, buildContext, evaluate, gunStep, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, stylesOf, unpack, weaponValues,
 } from '../assets/build-model.js';
 import { narrow } from '../assets/combobox.js';
 import { loadEngine, createFinder } from '../assets/build-engine.js';
@@ -131,7 +131,7 @@ test('every weapon has a way to fight in every style it can use', () => {
     const list = rotations(db, w, style);
     assert.ok(list.length, `${w.set} ${w.type} ${style}`);
     for (const r of list) {
-      assert.ok(r.main.rate > 0 && r.main.rate < 150 && r.special.mv > 0, `${w.set} ${w.type}: ${r.main.name}`);
+      assert.ok(r.main.rate + r.main.shells[0] > 0 && r.main.rate + r.main.shells[0] < 150 && r.special.mv + (r.special.shells ?? 0) > 0, `${w.set} ${w.type}: ${r.main.name}`);
       if (/^(Backstep|Evade)/.test(r.main.name)) assert.ok(!playable(r, { play: 'stand' }), `${r.main.name} dodges`);
     }
   }
@@ -188,6 +188,20 @@ test('the breakdown adds up to the damage', () => {
   }
 });
 
+test('gunlance shells do fixed damage by weapon grade, whatever the attack, element and affinity', () => {
+  const w = db.weapons.find((x) => x.type === 'gunlance' && x.set === 'devi'), context = contextOf(w, { hp: 'full' }), stance = context.stances.find((s) => s.play === 'reckless');
+  const rot = rotations(db, w, 0).find((r) => r.main.name.startsWith('Charged Shelling') && !r.counter), values = weaponValues(db, w, 10, 5, 0)[0];
+  const run = (v, skills = {}) => evaluate(db, context, { ...values, ...v }, rot, stance, new Map(Object.entries(skills).map(([name, l]) => [skill(name), l])));
+  const plain = run({});
+  near(plain.parts.shells, plain.damage, 'nothing but shells');
+  near(run({ atk: 5000, ele: 0, crit: 90 }, { 'Attack Boost': 5, 'Dragon Attack': 5 }).damage, plain.damage, 'attack, element and affinity');
+  near(run({}, { Artillery: 5 }).damage, plain.damage * 1.4, 'Artillery');
+  const shot = (mv, more = 1) => Math.ceil(mv / 100 * values.shell * 1.65 * more);
+  assert.deepEqual([shot(66), shot(158), shot(155, values.spShell / values.shell)], [1739, 4161, 4490], 'numbers read from a video of this weapon');
+  assert.ok(weaponValues(db, w, 5, 5, 0)[0].shell < values.shell / 3);
+  assert.equal(weaponValues(db, db.weapons.find((x) => x.type === 'lance'), 10, 5, 0)[0].shell, 0);
+});
+
 test('a skill counts for the share of the hunt it is active', () => {
   const w = db.weapons.find((x) => x.type === 'lance' && !x.ele && x.atk[49] > 0), monster = (key) => db.monsters.find((m) => m.key === key);
   const rot = rotations(db, w, 0)[0], values = weaponValues(db, w, 10, 5, 20)[0];
@@ -215,7 +229,7 @@ test('a skill counts for the share of the hunt it is active', () => {
     for (const { key, never } of partTimeSkills(db, effects, x, null, 'full')) {
       if (never) continue;
       const id = db.skills.findIndex((s) => s.key === key), levels = new Map([[id, 5], [skill('Hellfire Cloak'), 3]]);
-      const best = (n) => { const c = contextOf(x, { hp: 'full', uptime: { [key]: n } }); return Math.max(...r.flatMap((q) => c.stances.map((s) => evaluate(db, c, { atk: 1000, ele: x.ele ? 500 : 0, crit: 10 }, q, s, levels).damage))); };
+      const best = (n) => { const c = contextOf(x, { hp: 'full', uptime: { [key]: n } }); return Math.max(...r.flatMap((q) => c.stances.map((s) => evaluate(db, c, { atk: 1000, ele: x.ele ? 500 : 0, crit: 10, shell: x.type === 'gunlance' ? 500 : 0, spShell: x.type === 'gunlance' ? 550 : 0 }, q, s, levels).damage))); };
       assert.ok(best(100) > best(0), `${db.skills[id].name} on ${x.type} ${x.ele}`);
     }
   }
@@ -261,6 +275,16 @@ test('typing narrows down a list', () => {
   assert.deepEqual(found('zzz'), []);
 });
 
+test('a typed number finds that number before longer ones', () => {
+  const first = (texts, typed) => narrow(texts.map((text) => ({ value: text, text })), typed)[0]?.value;
+  assert.equal(first(['10', '9', '1'], '1'), '1');
+  assert.equal(first(['95%', '50%', '5%'], '5'), '5%');
+  assert.equal(first(['Level 15', 'Level 5', 'None'], '5'), 'Level 5');
+  assert.equal(first(['レベル15', 'レベル5'], '5'), 'レベル5');
+  assert.equal(narrow([{ value: 100, text: '100%', also: '100' }, { value: 0, text: 'Off', also: '0' }], '0')[0].value, 0);
+  assert.equal(first(['Azure Rathalos', 'Rathalos'], 'rathalos'), 'Rathalos');
+});
+
 test('results fit the contract, whatever is excluded', () => {
   const finder = createFinder(db, effects, engine);
   for (const index of sample(weapons, 6)) {
@@ -289,4 +313,15 @@ test('without driftstones no piece has one, and situational skills are not count
   for (const key of SITUATIONAL) assert.ok(db.skills.some((s) => s.key === key) && effects.skills[key], key);
   for (const r of finder.find(index, { ...base, ignore: SITUATIONAL }, 1)) assert.ok(![...r.levels.keys()].some((s) => r.context.local.has(s) && ignored.has(db.skills[s].key)));
   assert.ok(best({ ignore: SITUATIONAL }) <= best({}));
+});
+
+test('a bowgun fires every ammo type in turn, because a reload loads the next one', () => {
+  const gun = db.weapons.find((w) => w.type === 'light-gun' && w.set === 'baze'), all = rotations(db, gun, 0);
+  assert.equal(all.length, 1);
+  const shots = db.combos['light-gun'].ammo, { recoil, reload } = db.frames;
+  const mv = gun.ammo.reduce((sum, a) => sum + a.n * shots[a.cat].mv, 0);
+  const at = (rec, rel) => gun.ammo.reduce((sum, a) => sum + reload[gunStep(a.rel, rel, 'reload', gun.type, a)] + a.n * recoil[gunStep(a.rec, rec, 'recoil', gun.type, a)], 0) / 60 / PACE.gunFiring;
+  near(all[0].main.rate, mv / at(0, 0), 'motion values per second');
+  near(all[0].gun[3 * 4 + 3], at(0, 0) / at(3, 3), 'speed with both skills at level 3');
+  assert.equal(all[0].main.name, gun.ammo.map((a) => a.name).join(' → '));
 });
