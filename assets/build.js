@@ -95,10 +95,10 @@ const weaponsOf = (type) => db.weapons.map((w, i) => i).filter((i) => {
     && !choice.exclude.includes(weaponKey(w)) && !unwanted(w).length;
 });
 
-let scores = new Map(), scoresFor = '';
+let scores = new Map(), scoresFor = '', sorted = '';
 function scoresUnder(o) {
   const key = JSON.stringify(o);
-  if (key !== scoresFor) { scoresFor = key; scores = new Map(); }
+  if (key !== scoresFor) { scoresFor = key; scores = new Map(); sorted = ''; }
   return scores;
 }
 
@@ -406,10 +406,11 @@ function rankWhatIsPicked(element) {
   if ($('rankBox').open) startRanking(); else { ranks = []; drawRanking(); }
 }
 
-let sorting = '', sorted = '';
+let sorting = '';
 async function sortByDamage(key, list) {
   if (sorting === key) return;
   sorting = key;
+  const filled = scores;
   try {
     await rank(list, () => sorting === key && picked() < 0, () => {});
   } catch (error) {
@@ -418,7 +419,7 @@ async function sortByDamage(key, list) {
   if (sorting !== key) return;
   sorting = '';
   if (picked() >= 0) return;
-  sorted = key;
+  sorted = scores === filled ? key : '';
   drawPicker();
 }
 
