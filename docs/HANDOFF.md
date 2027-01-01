@@ -190,20 +190,22 @@ Suggested shape:
 - The official pages `/en/weapons`, `/en/armor`, `/en/skills` and `/en/monsters` hold their data as JSON in the `props` of the largest `<root-island>`. Attack, element and affinity are listed per grade and level, skills with the game's own numbers (`effectAmount`). There is no `robots.txt`.
 - On that day 714 of its 775 weapons were the same on mhn.quest, and every damage skill in `data/effects.json` had the game's numbers.
 - Only mhn.quest has event gear, motion values, hit zones, the strength of monster attacks, uptimes and Style Customization bonuses. If it cannot be read, those stay as they were, the official numbers still arrive, and the run fails after publishing.
-- A skill that needs Style Customization level 10 is in the official list without that condition. The condition comes from mhn.quest.
-- A monster only the official site has gets no hit zones and counts as one that does not roar, until mhn.quest lists it.
+- A skill that needs Style Customization level 10 is in the official list without that condition. The condition comes from mhn.quest. Where mhn.quest lacks it, an advanced skill (`_SECRET`) on a weapon that can be customized gets level 10, as the official news say.
+- A monster only the official site has gets no hit zones, and `roar: null` counts as one that may roar, until mhn.quest lists it.
+- Skills are matched by the official `kind`, kept in `mhn.json`, and by English name only the first time. Ammo names are learned from the guns both sites have, by majority; the official recoil and reload win.
 - The store's items are part of the offers update (B). Materials and accessories are not on any page of ours, so they are not collected, although the official monster pages list the materials.
 
 **What needs a look** (`tools/check-game-data.mjs`):
 
-- Damage skills that are new, or whose numbers in the game changed since they were last compared with `data/effects.json`. `tools/skills-reviewed.json` holds a fingerprint of each compared skill.
+- Skills that are new, or whose numbers in the game changed since they were last compared with `data/effects.json`, and entries there that match no skill. `tools/skills-reviewed.json` holds a fingerprint of each compared skill.
+- Values no source has yet: bonuses, element values, hit zones. Gaps somebody already looked into are in `tools/known-gaps.json`.
 - Monsters and skills on the cards of the newest `seasonNNannounce` news page that the database still lacks three days after the season starts. What arrives in the middle of a season has no such cards.
 
-More than 30% of the weapons changing at once stops the update, unless it is started with `accept_large_changes`.
+More than 30% of the weapons or armor changing at once, or a weapon losing half of its attack or element, stops the update, unless it is started with `accept_large_changes`. So does a part that goes missing, such as hit zones or skills (`COUNTS` in `tools/official-data.mjs`), and that cannot be overridden.
 
 **Running it by hand.**
 
 - `node tools/update-db.mjs [--from <folder>] [--accept-large-changes]`. Exit code 0: all fine. 1: nothing written. 2: written, but without mhn.quest. The folder holds saved pages: mhn.quest's `index.html` and assets, and `official-<page>.html` (and `official-<page>-ja.html`) for weapons, armor, skills and monsters.
-- `node tools/check-game-data.mjs [--no-news] [--reviewed "<skill name>"]`. Exit code 2: a `Check:` line needs a look. `--reviewed` records that a skill was compared with `data/effects.json`; nothing else is ever written.
+- `node tools/check-game-data.mjs [--no-news] [--reviewed "<skill name>"] [--known "<gap>"]`. Exit code 2: a `Check:` line needs a look. `--reviewed` records that a skill was compared with `data/effects.json`, `--known` that nobody can fill a gap yet; nothing else is ever written.
 - `bash tools/publish-data.sh "<commit subject>" <file in data/> ...` puts only those files on top of `main`. It tries three times, because another workflow may push at the same moment.
 - The workflow, started by hand on another branch, runs that branch's script and publishes only the two data files to `main`. GitHub often starts the nightly run hours late, so the morning agent starts it when there is none yet.

@@ -10,7 +10,7 @@ on:
         type: boolean
         default: false
   pull_request:
-    paths: ['.github/workflows/update-game-data.yml', 'tools/update-db.mjs', 'tools/official-data.mjs', 'tools/read-literals.mjs', 'tools/combos.mjs', 'tools/*game*', 'tools/publish-data.sh', 'tools/skills-reviewed.json', 'data/effects.json']
+    paths: ['.github/workflows/update-game-data.yml', 'tools/update-db.mjs', 'tools/official-data.mjs', 'tools/read-literals.mjs', 'tools/combos.mjs', 'tools/*game*', 'tools/publish-data.sh', 'tools/skills-reviewed.json', 'tools/known-gaps.json', 'data/effects.json']
 
 permissions:
   contents: read
@@ -70,8 +70,8 @@ jobs:
         id: publish
         run: bash tools/publish-data.sh 'Update game data' mhn.json names-ja.json 2>&1 | tee -a "$LOG"
       - name: Rebuild GitHub Pages
-        if: steps.publish.outputs.pushed == 'true'
-        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        if: steps.publish.outputs.pushed == 'true' || github.event_name == 'workflow_dispatch'
+        run: for wait in 5 20 60; do gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" && exit 0; sleep "$wait"; done; exit 1
       - name: Fail if something needs a look
         if: steps.look.outcome == 'failure' || steps.read.outputs.incomplete == 'true'
         run: |

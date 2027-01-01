@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { overlay, readPage, japaneseNames } from './official-data.mjs';
+import { overlay, readPage, japaneseNames, lost, massChanges } from './official-data.mjs';
 import { announcements, missingFrom, readAnnouncement } from './game-news.mjs';
-import { fingerprint, skillsToReview } from './check-game-data.mjs';
+import { fingerprint, gaps, skillsToReview } from './check-game-data.mjs';
 
 const ALL = ['RED', 'BLUE', 'YELLOW', 'SKY', 'BLACK', 'WHITE'], KEYS = ['fire', 'water', 'thunder', 'ice', 'black', 'white'];
 const levels = (a, e, c = 0) => [1, 2, 3, 4, 5].map((level) => ({ level, attack: a + level, elementAttack: e && e + level, critical: c }));
@@ -50,7 +50,7 @@ test('the official numbers replace missing and old ones, and what only mhn.quest
 
 test('a new monster and its gun can be added without mhn.quest', () => {
   const db = makeDb(); overlay(db, makePages());
-  assert.deepEqual(db.monsters[1], { key: 'newmonster', name: 'New Monster', weak: { fire: 100 }, roar: false, parts: [] });
+  assert.deepEqual(db.monsters[1], { key: 'newmonster', name: 'New Monster', weak: { fire: 100 }, roar: null, parts: [] });
   const gun = db.weapons.at(-1);
   assert.deepEqual([gun.set, gun.sc, gun.ammo], ['newmonster', 'unknown', [{ name: 'Water Ammo', cat: 'normal', n: 6, rec: 0, rel: 1 }]]);
 });
@@ -104,5 +104,57 @@ test('a skill is looked at again when its numbers change, not when its words do'
   assert.deepEqual(skillsToReview({ skills: [{ ...skill, game: [[10], [25]] }] }, effects, reviewed), ['Focus (its numbers changed)']);
   assert.equal(skillsToReview({ skills: [{ ...skill, max: 3, game: [[10], [20], [30]] }] }, effects, reviewed).length, 2);
   assert.deepEqual(skillsToReview(db, effects, {}), ['Focus (new)']);
-  assert.deepEqual(skillsToReview({ skills: [{ key: 'z', name: 'Gatherer', max: 1, desc: ['More herbs'] }] }, effects, {}), []);
+  assert.deepEqual(skillsToReview({ skills: [{ key: 'z', name: 'Gatherer', max: 1, desc: ['More herbs'] }] }, { skills: {} }, {}), ['Gatherer (new)']);
+  assert.match(skillsToReview({ skills: [] }, effects, {}).join(), /no skill has this key/);
+});
+
+test('a skill keeps its key when the official site renames it', () => {
+  const db = makeDb(), pages = makePages();
+  pages.skills.guideTranslations.N_ATTACK = 'Attack Up';
+  overlay(db, pages, new Set(), { ATTACK: '攻擊' });
+  assert.deepEqual(db.skills.map((s) => s.key), ['攻擊', '集中', 'NEW']);
+});
+
+test('ammo is named by the majority of known guns, and a new kind of special stops the update', () => {
+  const db = makeDb(), pages = makePages();
+  db.weapons[1].ammo = [{ name: 'Slicing Ammo 1', cat: 'slicing', n: 6, rec: 3, rel: 1 }];
+  db.sets.push({ key: 'x', name: 'X' });
+  db.weapons.push({ set: 'x', type: 'light-gun', ele: 'water', atk: Array(50).fill(1), eleVal: Array(50).fill(1), skills: [], ammo: [{ name: 'Water Ammo', cat: 'normal', n: 6, rec: 0, rel: 1 }] });
+  pages.weapons.weapons.x = { ...pages.weapons.weapons.b, id: 'X_GUN', series: 'SERIES_X' };
+  overlay(db, pages);
+  assert.deepEqual(db.weapons[1].ammo, [{ name: 'Water Ammo', cat: 'normal', n: 6, rec: 0, rel: 1 }]);
+  db.types.push({ key: 'heavy-gun' });
+  pages.weapons.weapons.y = { ...pages.weapons.weapons.b, id: 'Y_GUN', category: 'HEAVY_BOWGUN' };
+  assert.throws(() => overlay(db, pages), /special this script does not know/);
+});
+
+test('element values that are not out yet stay marked as missing', () => {
+  const db = makeDb(), pages = makePages();
+  for (const g of pages.weapons.weapons.a.grades) for (const l of g.levels) l.elementAttack = 0;
+  overlay(db, pages);
+  assert.equal(db.weapons[0].partial, true);
+  assert.ok(gaps(db).includes('Daimyo Hermitaur: element values'));
+  assert.ok(gaps(db).includes('New Monster: Style Customization bonuses'));
+  assert.ok(gaps(db).includes('New Monster: hit zones'));
+});
+
+test('an advanced skill on a weapon that can be customized needs level 10', () => {
+  const db = makeDb(), pages = makePages(), skill = { kind: 'FOCUS_SECRET', level: 1 };
+  pages.skills.guideTranslations.N_FOCUS_SECRET = 'Advanced Focus';
+  pages.skills.skills.d = { kind: 'FOCUS_SECRET', name: 'N_FOCUS_SECRET', maxLevel: 1, levels: [{ description: '', effectAmount: [1] }] };
+  pages.weapons.weapons.c.grades.forEach((g) => g.skills.push(skill));
+  overlay(db, pages);
+  assert.equal(db.weapons.at(-1).skills.find((k) => db.skills[k.s].kind === 'FOCUS_SECRET').sc, 10);
+});
+
+test('a part that goes missing or a mass change is noticed', () => {
+  const db = { ...makeDb(), uptime: { a: 1 }, combos: { lance: { combos: [1], sp: [1] } } }, change = (f) => { const next = structuredClone(db); f(next); return next; };
+  assert.deepEqual(lost(db, db), []);
+  assert.deepEqual(massChanges(db, db), []);
+  assert.match(lost(db, change((d) => { d.monsters[0].parts = []; })).join(), /hit zones fell from 1 to 0/);
+  assert.match(lost(db, change((d) => { d.weapons[0].skills = []; })).join(), /weapons with skills/);
+  assert.match(massChanges(db, change((d) => { d.weapons.forEach((w) => { w.atk[49] += 1; }); })).join(), /3 of 3 weapons changed their values/);
+  assert.match(massChanges(db, change((d) => { d.armor.helm[0].slots = [9]; })).join(), /armor pieces/);
+  assert.match(massChanges(db, change((d) => { d.weapons[2].atk[49] = 0; })).join(), /lost more than half/);
+  assert.deepEqual(massChanges(db, change((d) => { d.skills.reverse(); d.weapons[0].skills.forEach((k) => { k.s = 1 - k.s; }); })), []);
 });

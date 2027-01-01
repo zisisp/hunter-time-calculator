@@ -3,14 +3,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readLiterals } from './read-literals.mjs';
 import { buildCombos } from './combos.mjs';
-import { PAGES, japaneseNames, overlay, pageUrl, readPage } from './official-data.mjs';
+import { PAGES, japaneseNames, lost as lostParts, massChanges, overlay, pageUrl, readPage } from './official-data.mjs';
 
 const SITE = 'https://mhn.quest';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(root, 'data/mhn.json');
 const from = process.argv.includes('--from') ? process.argv[process.argv.indexOf('--from') + 1] : null;
 const fail = m => { console.error(`Database NOT updated: ${m}`); process.exit(1); };
-const ALL_AT_ONCE = 0.3;
+
 process.on('uncaughtException', e => fail(`${e.message} (${e.stack?.split('\n')[1]?.trim() ?? 'no position'})`));
 
 async function download(url, what) {
@@ -119,7 +119,7 @@ try { quest = await readMhnQuest(); } catch (e) { if (!old) throw e; lost = e.me
 const db = quest?.db ?? structuredClone(old), namesJa = quest?.namesJa ?? JSON.parse(fs.readFileSync(JA, 'utf8'));
 for (const w of db.weapons) delete w.suspect;
 const official = Object.fromEntries(await Promise.all(PAGES.map(async p => [p, await officialPage(p, 'en')])));
-const { corrected, notes } = overlay(db, official, new Set(Object.keys(effects)));
+const { corrected, notes } = overlay(db, official, new Set(Object.keys(effects)), Object.fromEntries((old?.skills ?? []).filter(s => s.kind).map(s => [s.kind, s.key])));
 db.source = { ...db.source, official: pageUrl('weapons') };
 if ([...db.skills, ...db.monsters].some(x => !namesJa[x.name])) {
   const ja = Object.fromEntries(await Promise.all(['skills', 'monsters'].map(async p => [p, await officialPage(p, 'ja').catch(e => { notes.push(`Japanese names: ${e.message}`); })])));
@@ -145,11 +145,8 @@ if (odd.length > weapons.length * 0.05) problems.push(`${odd.length} weapons los
 for (const { key: t } of db.types) if (!combos[t] || !combos[t].sp.length || (!combos[t].combos.length && !combos[t].ammo)) problems.push(`no moves for ${t}`);
 if (JSON.stringify([weapons, armor, drift]).includes('null,null')) problems.push('missing references');
 if (old) for (const k of ['weapons', 'skills', 'sets', 'monsters']) if (db[k].length < old[k].length * 0.95) problems.push(`${k} shrank from ${old[k].length} to ${db[k].length}`);
-if (old && !process.argv.includes('--accept-large-changes')) {
-  const before = new Map(old.weapons.map(w => [`${w.set} ${w.type}`, w])), both = weapons.filter(w => before.has(`${w.set} ${w.type}`));
-  const moved = both.filter(w => ['atk', 'eleVal', 'aff'].some(k => JSON.stringify(w[k]) !== JSON.stringify(before.get(`${w.set} ${w.type}`)[k])));
-  if (moved.length > both.length * ALL_AT_ONCE) problems.push(`${moved.length} of ${both.length} weapons changed their values at once, such as ${moved.slice(0, 5).map(w => `${title(w.set)} ${w.type}`).join(', ')}`);
-}
+if (old) problems.push(...lostParts(old, db));
+if (old && !process.argv.includes('--accept-large-changes')) problems.push(...massChanges(old, db));
 if (problems.length) fail([...new Set(problems)].slice(0, 12).join('; '));
 
 const jaText = JSON.stringify(namesJa, null, 0).replaceAll('","', '",\n"') + '\n';

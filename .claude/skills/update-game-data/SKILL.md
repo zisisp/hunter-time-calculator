@@ -42,10 +42,12 @@ On `origin/main`, run `npm ci --prefix tools`, `NODE_USE_ENV_PROXY=1 node tools/
 |---|---|
 | Nothing is wrong, both exit 0 | A passing fault. Start the workflow on `main` (step 5). |
 | A network error, 403 or 5xx | Start the workflow on `main` once. If it fails again, report. Never work around a block. |
-| `compare with data/effects.json` | A damage skill is new or was rebalanced. Step 3. |
+| `compare with data/effects.json` | A skill is new, was rebalanced or got another key. Step 3.
+| `no source has these yet` | The site already shows that the value is missing or leaves it out. Look once whether the official news or a page of either site gives it. If not, record the gap with `--known "<gap>"`, which needs a pull request like step 3, and tell the user once. |
 | `announced in ... but not in the database` | Look whether the official site lists it under another name. If it is there, repair the matching (step 4). If neither source has it yet, leave the private issue open and tell the user once. |
-| Weapons changed their values at once | Compare at least five of the named weapons with their pages on the official site and look for a rebalance in the news. Only if all match, start the workflow with `accept_large_changes`. |
+| Many weapons or armor pieces changed at once, or lost half of a value | Compare at least five of the named weapons with their pages on the official site and look for a rebalance in the news. Only if all match, start the workflow with `accept_large_changes`. |
 | `mhn.quest could not be read` | The official numbers still arrive. If its layout changed, repair it (step 4). If the site is gone or has closed, tell the user once and ask whether to go on without it. |
+| Something `fell from` one number to another | Part of a page is no longer read. Step 4. `accept_large_changes` does not override this.
 | A changed layout, an unknown kind of ammo, weapon type or set | Step 4. |
 
 ## 3. A new or changed skill
@@ -54,7 +56,7 @@ On `origin/main`, run `npm ci --prefix tools`, `NODE_USE_ENV_PROXY=1 node tools/
 
 1. Branch `claude/fix-game-data-<date, as 2027-01-31>` from `origin/main`.
 2. Correct or add the entry in `data/effects.json`, using only the kinds it already describes. The numbers must be the ones in `game`. Ask the expert agents of the weapons it suits, and `algorithm-engineer`, when it is not plain what the skill does.
-3. A skill that needs a new kind of effect, or whose strength no source gives, is not added: the page then lists it as not counted. Say so in the report.
+3. A skill that needs a new kind of effect, or whose strength no source gives, is not added: the page then lists it as not counted. Say so in the report. A skill that does nothing for damage needs no entry, only step 4. If a skill got another key, move its entry to the new key.
 4. Record that it was done: `node tools/check-game-data.mjs --no-news --reviewed "<skill name>"`. Never record a skill you did not compare.
 
 ## 4. Repairing a script
@@ -68,13 +70,13 @@ Never type a number into `data/mhn.json`, guess one, or commit that file or `dat
 1. `node tools/update-db.mjs` and `node tools/check-game-data.mjs`, live, must both end with exit code 0, and `node --test tools/*.test.mjs` must pass.
 2. Compare five weapons, armor pieces or skills in the new `data/mhn.json` with the official pages, the new and changed ones first. One mismatch means: stop and report.
 3. Put the data back with `git checkout data/mhn.json data/names-ja.json`. Commit, push the branch and open a pull request to `main`: what was new, what you changed, what you compared. Never push to `main` directly.
-4. Start the update: `gh api -X POST $R/actions/workflows/update-game-data.yml/dispatches -f ref=<main or the branch> [-F 'inputs[accept_large_changes]=true']`. From a branch it runs the repaired script and publishes only the data files to `main`. Wait for the run. From a branch that changes only `data/effects.json` and `tools/skills-reviewed.json` this step can wait until after the merge.
+4. Start the update: `gh api -X POST $R/actions/workflows/update-game-data.yml/dispatches -f ref=<main or the branch> [-F 'inputs[accept_large_changes]=true']`. From a branch it runs the repaired script and publishes only the data files to `main`. Wait for the run. From a branch that changes only `data/effects.json`, `tools/skills-reviewed.json` and `tools/known-gaps.json` this step can wait until after the merge.
 
 ## 6. Merge
 
 You merge these pull requests yourself, without waiting for the user. This covers only your own pull request from such a branch, and only when all of this holds:
 
-- The files changed are among the scripts named in step 4, `tools/game-data.test.mjs`, `tools/skills-reviewed.json` and `data/effects.json`. Check with `gh api $R/pulls/<n>/files --jq '.[].filename'`.
+- The files changed are among the scripts named in step 4, `tools/game-data.test.mjs`, `tools/skills-reviewed.json`, `tools/known-gaps.json` and `data/effects.json`. Check with `gh api $R/pulls/<n>/files --jq '.[].filename'`.
 - Its checks are green on its last commit, and it has no conflict.
 - The run in step 5, if one was needed, succeeded from that same commit.
 - No review comment points out a real error that is still there.
