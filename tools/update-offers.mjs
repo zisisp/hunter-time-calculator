@@ -1,7 +1,6 @@
 // Rebuilds data/offers.json from the web store.
 // Usage: node update-offers.mjs [--from <saved store page.html>] [--from-ja <saved Japanese page.html>] [--as-of <YYYY-MM-DD>] 
-//                               [--accept-large-changes] [--dry-run] [--notice-only]
-// --notice-only is for after a failed update: it keeps the old offers and only notes since when the store has new ones.
+//                               [--accept-large-changes] [--dry-run]
 // Exit code: 0 all fine, 1 nothing written, 2 written but something in the "Check:" lines needs a look.
 // The day is today (UTC) unless --as-of says when a saved page was read.
 import fs from 'node:fs';
@@ -65,7 +64,7 @@ async function main() {
   if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== asOf) throw new StoreError('--as-of needs a date like 2026-12-25');
 
   const nextData = readNextData(args.from ? fs.readFileSync(args.from, 'utf8') : await fetchPage(STORE_URL));
-  const { newSince, ...old } = readJson(OUT);   // newSince goes away with every successful update
+  const { newSince, ...old } = readJson(OUT);
   if (args['notice-only']) {
     const since = newOffersSince(nextData, { ...old, newSince }, args['as-of'] ? day : new Date());
     if (since && since !== newSince && !args['dry-run']) write(OUT, serialise({ newSince: since, ...old }));

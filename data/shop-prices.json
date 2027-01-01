@@ -37,5 +37,5 @@
   {"web":"web.prime_hunter_pass","gems":2000},
   {"web":"web.extreme_hunter_pass","gems":3000}
  ],
- "appQuest": {"gems":2250,"saleGems":980,"asOf":"2026-03-09","source":"https://monsterhunternow.com/en/news/2-and-a-half-anniversary","about":"What the app asks for a premium quest of monster materials: the normal price and the sale price, both for Mizutsune and Deviljho. The app gives the same materials as the web store: compared for Gold Rathian, Deviljho, Stygian Zinogre and Rajang. Riftborne quests give other materials and cost 2,500, so they do not belong here."}
+ "appQuest": {"gems":2250,"saleGems":980,"asOf":"2026-03-09","source":"https://monsterhunternow.com/en/news/2-and-a-half-anniversary"}
 }

@@ -50,8 +50,6 @@
 .ghost span { height: 14px; border-radius: 7px; background: var(--raised); }
 .ghost span:first-child { width: 55%; }
 
-/* Premium quests: one monster at a time */
-
 .quests { margin: 20px 0 24px; }
 .quests select { max-width: 360px; margin: 12px 0; }
 .quests .answer { margin-bottom: 8px; }
@@ -60,7 +58,6 @@
 .range { white-space: nowrap; }
 
 @media (max-width: 479px) {
-  /* The name gets a line of its own, above its three prices. */
   .quests thead tr, .quests tbody tr { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; align-items: end; border-bottom: 1px solid var(--line); }
   .quests th, .quests td { border: 0; }
   .quests tr > :first-child { grid-column: 1 / -1; padding-bottom: 0; }

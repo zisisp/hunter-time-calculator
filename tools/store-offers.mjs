@@ -85,7 +85,6 @@ function readPassText(item, texts) {
   return found ?? null;
 }
 
-/** The fields of a protobuf message as [number, value]: numbers, or bytes for text and nested messages. */
 function readFields(bytes) {
   const fields = [];
   let at = 0;
@@ -110,11 +109,6 @@ function readFields(bytes) {
   return fields;
 }
 
-/**
- * What a premium quest gives in total, as [{id, qty, rarity}]. The store keeps it as protobuf bytes in gameValues:
- * field 1 is one reward, with its id in 1, the quantity in 2 and, for a material, the rarity in 3.
- * Null when it cannot be read: a quest without its rewards is still an offer with a price.
- */
 export function readRewards(item) {
   try {
     const rewards = readFields(Uint8Array.from(item.gameValues.data)).filter(([field]) => field === 1).map(([, bytes]) => {
@@ -300,10 +294,6 @@ export function checkOffers({ gemPacks, offers }) {
   if (currencies.size > 1) stop(`prices came in more than one currency: ${[...currencies].join(', ')}`);
 }
 
-/**
- * For a day on which the offers could not be updated: the day since when the store sells something the old file does
- * not have, or null. Needs only the ids, so it still works when something else on the page cannot be read.
- */
 export function newOffersSince(nextData, old, now = new Date()) {
   const categories = nextData?.props?.pageProps?.catalog?.webstoreCategories;
   if (!Array.isArray(categories)) return null;
@@ -316,7 +306,7 @@ export function newOffersSince(nextData, old, now = new Date()) {
     if (!item?.skuId || known.has(item.skuId) || Number.isNaN(start.getTime()) || start > now) continue;
     found = true;
     const day = start.toISOString().slice(0, 10);
-    days.push(day >= old.checked ? day : today);   // an older start date says nothing about when it appeared
+    days.push(day >= old.checked ? day : today);
   }
   return found ? days.sort()[0] : null;
 }

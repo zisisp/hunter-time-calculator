@@ -68,7 +68,7 @@ jobs:
       - name: Publish
         id: publish
         run: bash tools/publish-offers.sh 2>&1 | tee -a "$LOG"
-      - name: Tell visitors about new offers # Only the day since when there are any. The next good update removes it.
+      - name: Tell visitors about new offers
         if: failure()
         continue-on-error: true
         run: |

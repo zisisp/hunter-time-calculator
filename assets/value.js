@@ -157,15 +157,8 @@ export function addUp(contents, valueOf) {
   };
 }
 
-/* ----- the price of one item ----- */
-
-/**
- * Splits a price over what it buys: [{item, qty, each}], each in the unit of the price.
- * With a value for everything, each item pays its share of the value. One kind of item without a value
- * gets what is left after the rest at gemPrice; with two or more such kinds nobody can tell, and each is null.
- */
 export function splitPrice(contents, price, valueOf, gemPrice) {
-  const total = new Map();   // the same item may be listed twice, and one unreadable quantity makes its total unreadable
+  const total = new Map();
   for (const { item, qty } of contents) total.set(item, isAmount(qty) && total.get(item) !== null ? (total.get(item) ?? 0) + qty : null);
   const { rows, gems } = addUp([...total].map(([item, qty]) => ({ item, qty })), valueOf);
   const unknown = rows.filter((r) => r.gems === null);
@@ -175,7 +168,6 @@ export function splitPrice(contents, price, valueOf, gemPrice) {
   return rows.map(({ item, qty, gems: value }) => ({ item, qty, each: value === null ? left / qty : ((price - left) * value) / (gems || 1) / qty }));
 }
 
-/** Where each item is sold, cheapest first: [{item, places: [{offer, each}]}]. Gems and passes have their own table, and so do quests. */
 export function itemPrices(offers, priceOf, valueOf, gemPrice) {
   const places = new Map();
   for (const offer of offers.filter((o) => !['PASSES', 'PREMIUM_QUESTS'].includes(o.category))) {
@@ -187,10 +179,6 @@ export function itemPrices(offers, priceOf, valueOf, gemPrice) {
   return [...places].map(([item, list]) => ({ item, places: list.sort((a, b) => a.each - b.each) }));
 }
 
-/**
- * The materials of a premium quest, rarest first, with the part of the price that one of each costs. Every kind of
- * material pays the same part, so what comes in small numbers costs more. Zenny and points are extras that cost nothing.
- */
 export function questMaterials(quest) {
   const materials = quest.rewards.filter((r) => r.rarity).sort((a, b) => b.rarity - a.rarity);
   return materials.map((r) => ({ ...r, share: 1 / materials.length / r.qty }));
@@ -225,7 +213,6 @@ export function restoreValues(saved, items) {
 /* ------------------------------------------------------------------ */
 
 const VALUES_KEY = 'mhn-offer-value:item-values';
-/** Items without a value that can still be split out of an offer's price. */
 const COUNTED = new Set(['driftstone', 'driftgem', 'material-weapon-refining-parts', 'material-armor-refining-parts']);
 const QUEST_KEY = 'mhn-offer-value:quest';
 const SHOP_KEY = 'mhn-offer-value:shop';
@@ -239,7 +226,7 @@ function initPage() {
   let values;                      // item id -> gems, only what the person changed
   let shop = load(SHOP_KEY) === 'app' ? 'app' : 'web';
   let rates;
-  let quest = load(QUEST_KEY);     // id of the premium quest that is shown
+  let quest = load(QUEST_KEY);
   const open = new Set();          // ids of the offers whose contents are shown
   const own = { rows: [{ item: '', qty: '1' }], price: '', unit: 'money' };
 
@@ -391,21 +378,17 @@ function initPage() {
     return nodes;
   }
 
-  /** Money for a small thing: a cent or a yen is too coarse to compare. */
   const smallMoney = (amount, style = 'currency') => {
     const digits = settings.currency === 'JPY' ? (amount < 100 ? 1 : 0) : 2;
     return new Intl.NumberFormat('en', { ...(style === 'currency' ? { style, currency: settings.currency } : {}), minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount);
   };
-  /** A number of gems in money, from the cheapest gems to the regular pack. */
   const gemsInMoney = (gems) => el('span', { className: 'range' }, `${smallMoney(gems * rates.low.perGem)}–${smallMoney(gems * rates.high.perGem, 'decimal')}`);
 
-  /* A premium quest: what one of each material costs in the web store and in the app. */
   function questTable() {
     const quests = offersIn('web', data, prices).filter((o) => o.rewards);
     if (!quests.length) return '';
     const section = el('section', { className: 'quests', 'aria-labelledby': 'questTitle' });
     const monster = (o) => nameOf(o).replace(/\s*(Premium Quest|プレミアムクエスト)\s*/, '').replace(/^【(.+?)(素材)?】.*$/, '$1');
-    /** "Glavenus Plate" is just "Plate" below the name of the monster. */
     const materialName = (r, o) => (nameOf(r).startsWith(`${monster(o)} `) ? nameOf(r).slice(monster(o).length + 1) : nameOf(r));
     const select = el('select', { id: 'quest', 'aria-labelledby': 'questTitle' }, ...quests.map((o) => new Option(monster(o), o.id)));
     const body = el('div', { 'aria-live': 'polite' });
@@ -432,7 +415,6 @@ function initPage() {
     return section;
   }
 
-  /* Where each item is cheapest, next to its price in gems. */
   function itemsTable() {
     const list = itemPrices(offersIn('web', data, prices), (o) => localPrice(o.price?.money)?.amount, valueOf, rates.low.perGem);
     if (!list.length) return '';
@@ -548,7 +530,6 @@ function initPage() {
       add, el('div', { id: 'ownResult', 'aria-live': 'polite' }));
   }
 
-  /** What each item costs in the typed offer, next to the cheapest offer of the web store. */
   function ownPrices(contents, price) {
     const inMoney = own.unit === 'money';
     const elsewhere = new Map(itemPrices(offersIn('web', data, prices), (o) => localPrice(o.price?.money)?.amount, valueOf, rates.low.perGem).map((i) => [i.item, i.places[0]]));
