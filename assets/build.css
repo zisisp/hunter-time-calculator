@@ -80,7 +80,6 @@ h3 { margin: 18px 0 6px; font-size: 17px; font-weight: 600; }
 .key .icon { width: 16px; height: 16px; }
 .wanted { justify-content: flex-start; }
 .left-out { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
-.note { margin-top: 10px; color: var(--text-quiet); font-size: 14px; }
 #answer > .note { padding: 10px 14px; border-radius: var(--radius); background: var(--ground-deep); }
 .about > details { margin-top: 14px; }
 .about > details + details { margin-top: 0; }
@@ -100,19 +99,15 @@ h3 { margin: 18px 0 6px; font-size: 17px; font-weight: 600; }
 .shares .bar.negative { background: var(--danger); }
 .exploit, .build-up { margin-top: 10px; }
 
-.play { list-style: none; }
-.play li { padding: 5px 0; }
-.play b { display: block; color: var(--text-quiet); font-size: 14px; font-weight: 400; }
+.play, .reasons { list-style: none; }
+.play li, .reasons li { padding: 5px 0; }
+.play b, .reasons b { display: block; color: var(--text-quiet); font-size: 14px; font-weight: 400; }
 .skills, .chosen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; list-style: none; }
 .skills li, .chosen li { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: var(--radius); background: var(--raised); font-size: 15px; }
 .skills li:has(.drop), .chosen li { padding-right: 0; }
 .drop, .chosen button { display: grid; place-items: center; width: 40px; height: 44px; color: var(--text-quiet); }
 .drop .icon, .chosen button .icon { width: 16px; height: 16px; }
 
-#rankTypes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-#rankTypes button { display: grid; place-items: center; min-height: 52px; border-radius: var(--radius-sm); background: var(--raised); font-weight: 600; transition: background-color 160ms ease; }
-#rankTypes .icon { width: 34px; height: 34px; }
-#rankTypes [aria-pressed='true'] { background: var(--accent); color: var(--ink); }
 .rank-label { margin-top: 16px; font-weight: 600; }
 #rankElement { margin-top: 6px; gap: 2px; }
 #rankElement button { flex-basis: auto; padding-inline: 2px; }
@@ -152,7 +147,6 @@ h3 { margin: 18px 0 6px; font-size: 17px; font-weight: 600; }
 @media (min-width: 800px) {
   #result:has(#answer:not([hidden])) .status { bottom: 24px; }
   .panes { gap: 16px; }
-  #rankTypes { grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px; }
   #weaponList { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 6px; }
   #weaponList button { margin: 0; height: 100%; }
   #weaponList .combo-group { grid-column: 1 / -1; }

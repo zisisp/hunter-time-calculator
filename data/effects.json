@@ -6,7 +6,26 @@
     "dmg": "damage bonus", "dmgAir": "damage bonus on aerial moves", "dmgChg": "damage bonus on charged moves", "elePctChg": "element bonus on charged moves", "dmgArt": "damage bonus on shells, impact phials, sticky and wyvern ammo", "dmgSp": "damage bonus on the special", "dmgAmmo": "damage bonus on one ammo type",
     "speed": "faster attacks", "aff": "affinity", "affWeak": "affinity on weak spots", "affLate": "affinity once the skill has activated", "critDmg": "critical damage", "critEle": "extra element on critical hits", "ferocity": "chance of a strong negative critical", "spFill": "special gauge fill", "noSpFill": "attacks stop filling the special gauge",
     "status": "the hunter keeps inflicting this blight on themselves", "statusDmg": "damage while under, or after, a blight", "recoil": "recoil steps", "reload": "reload steps", "spMv": "extra motion values each time the special is used",
-    "guardMv": "motion values dealt back at each guarded attack, on top of the power of that attack"
+    "guardMv": "motion values dealt back at each guarded attack, on top of the power of that attack",
+    "atkShield": "share of the weapon's own attack, on blunt hits with the shield", "dmgMorph": "damage bonus on morph attacks", "affMorph": "affinity on morph attacks", "dmgLast": "damage bonus on the last loaded shot, shell or phial", "dmgFirst": "damage bonus on the first hit after a perfect evade",
+    "stunMv": "extra hit on the head, motion values per point of stun", "stunUp": "stronger stun", "parryMv": "motion values dealt back at each parry, on top of the power of that attack", "wakeMv": "bonus on the first hit on a sleeping monster", "atkPerAilment": "flat attack for every time the monster has suffered the ailment, up to most", "gift": "full special gauges each time the monster suffers the ailment"
+  },
+  "ailments": {
+    "about": "How often a weapon triggers its ailment. chance: a hit builds up (mhn.quest). value: build-up of a grade 10 weapon. weapon: factor of each type since 2026-01-13 (mhnowcalc.com and lescarnetsdelawycademie.fr agree). growth: each time needs that much more. first: measured for poison on a 10-star Great Jagras (lescarnetsdelawycademie.fr); used for every ailment and monster, which is an assumption.",
+    "chance": 0.33, "value": 520, "first": 4680,
+    "growth": { "poison": 2, "paralysis": 2, "sleep": 3, "blast": 1.3 },
+    "weapon": { "shield-sword": 1.4, "dual-blades": 0.8, "great-sword": 3.5, "long-sword": 1.8, "hammer": 2, "hunting-horn": 1.1, "lance": 1.5, "gunlance": 1.5, "charge-blade": 1.6, "switch-axe": 1.2, "insect-glaive": 1, "bow": 1.1 }
+  },
+  "notCounted": {
+    "parts": ["破壞王", "破壞王．境地", "破壞王【SP技能】", "破壞王【尾巴】", "破壞王【萬聖節】"],
+    "air": ["跳躍鐵人"],
+    "team": ["獵人集結"],
+    "faint": ["不屈"],
+    "gauge": ["SP計量表加速【完美迴避】", "SP計量表加速【防禦】", "SP計量表加速【借力使力】", "SP計量表保險"],
+    "buildUp": ["毒屬性強化", "麻痺屬性強化", "睡眠攻擊強化", "爆破屬性強化", "奇襲【狀態異常】", "完美巧擊【狀態異常】", "炎王龍的爆塵", "霞龍的毒霧"],
+    "ammo": ["裝填防禦", "迴避裝填", "彈藥節約", "急速勁泳【2025】", "彈道強化", "彩蛋爆發", "強化持續"],
+    "zone": ["穿眼"],
+    "defence": ["毒耐性", "冰耐性", "火耐性", "雷耐性", "水耐性", "龍耐性", "麻痺耐性", "睡眠耐性", "裂傷耐性", "爆破異常耐性", "軀幹強化", "毅力", "防禦性能", "精靈加護", "防禦準備", "剛甲身", "矢面的覺悟", "迴避距離UP", "行雲流水", "絕對迴避【SP】"]
   },
   "skills": {
     "攻擊": [{ "k": "atk", "v": [50, 100, 150, 200, 300] }],
@@ -90,6 +109,20 @@
     "反彈": [{ "k": "guardMv", "v": [20, 35, 55, 70, 90], "preset": 50, "types": ["shield-sword", "lance", "charge-blade", "heavy-gun", "gunlance"], "noPerfectEvade": true }],
     "堅守攻勢": [{ "k": "dmg", "v": [0.05, 0.1, 0.15, 0.2, 0.3], "uptimeOf": "攻擊守勢", "types": ["shield-sword", "lance", "charge-blade", "heavy-gun", "gunlance"], "noPerfectEvade": true }],
     "團體狩獵強化【攻擊】": [{ "k": "atk", "v": [80, 160, 240, 320, 400], "group": true }],
-    "嵐龍的嵐渦刃": [{ "k": "spMv", "v": [200] }]
+    "嵐龍的嵐渦刃": [{ "k": "spMv", "v": [200] }],
+    "重盾擊": [{ "k": "atkShield", "v": [0.2, 0.35, 0.5, 0.7, 0.9], "types": ["shield-sword", "lance", "gunlance"] }],
+    "最後一擊": [{ "k": "dmgLast", "v": [0.1, 0.2, 0.35, 0.45, 0.6], "types": ["gunlance", "charge-blade", "light-gun", "heavy-gun"] }],
+    "完美巧擊": [{ "k": "dmgFirst", "v": [0.2, 0.3, 0.4, 0.5, 0.6], "play": "evade", "perfectEvade": true }],
+    "變形攻擊強化": [{ "k": "dmgMorph", "v": [0.3, 0.5, 0.8], "types": ["switch-axe", "charge-blade"] }, { "k": "affMorph", "v": [0.6, 0.7, 0.8], "types": ["switch-axe", "charge-blade"] }],
+    "追擊【爆破】": [{ "k": "atkPerAilment", "v": [30, 60, 90, 120, 150], "most": [10, 10, 10, 10, 10], "chance": [0.06, 0.13, 0.19, 0.26, 0.33], "ailment": "blast", "ownAilment": true }],
+    "蓄力【麻痺】": [{ "k": "atkPerAilment", "v": [100, 200, 300], "most": [1, 2, 3], "ailment": "paralysis" }, { "k": "gift", "v": [1, 1, 1], "most": [1, 2, 3], "ailment": "paralysis" }],
+    "累積狀態異常時威力UP": [{ "k": "dmg", "v": [0.1, 0.2, 0.3, 0.4, 0.5], "ailment": "any", "ownAilment": true, "preset": 33 }],
+    "覺醒一擊": [{ "k": "wakeMv", "v": [0.3, 0.6, 1], "ailment": "sleep", "ownAilment": true }],
+    "雙重打擊": [{ "k": "stunMv", "v": [0.3, 0.6, 1, 1.4, 2], "preset": 50 }],
+    "KO術": [{ "k": "stunUp", "v": [0.1, 0.2, 0.3, 0.4, 0.5] }],
+    "以牙還牙": [{ "k": "parryMv", "v": [30, 60, 100, 150, 200] }],
+    "氣球衝撞": [{ "k": "dmgChg", "v": [0.15] }, { "k": "dmgSp", "v": [0.15] }],
+    "團結力【歲末狩獵年冬日祭】": [{ "k": "atkBase", "v": [0.01] }],
+    "熱情盛夏【2025】": [{ "k": "ele", "e": "fire", "v": [10, 20, 50] }]
   }
 }

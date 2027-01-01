@@ -74,6 +74,9 @@ mhn.quest has **no animation times for melee weapons**, only recoil and reload f
 
 - Reference: 3600 motion values (MV) in 75 s including two specials of about 360. The site's own uptimes fit this (Fighting Spirit 53% = two 20 s windows; Special Boost 20%). With 5 s per special (assumption; try 3 and 7) that leaves about 44.3 MV/s for combos.
 - The best sustained no-style combo of each type is set to 44.3 MV/s, which fixes the length of a beat (`n`) for that type. Raw MV per beat makes some styles look 2–2.5 times stronger (lance, long sword), which is not believable. Suggested: `rate = 44.3 * sqrt((mv/n) / (best no-style mv/n))`. This is a judgement call; label it as an estimate.
+- Lance: the speed of six combos is measured. The player tsukka hit the training target for one Hellfire Cloak with each combo (note.com/tsukka_mh_lance/n/n377190a31b16). Each damage divided by our motion values gives the same number (37.4), so both the combos and the motion values fit. `LANCE_TIMED` in `tools/combos.mjs` holds the damage; `pace` is the combo's share of the best one without a style. Only the ratios are measured, not seconds.
+- The two values of Charged Wide Sweep, 90 and 129, are two charge levels, not two hits. Shield Attack and Shield Thrust are two ways to end a charge, never both. Counting both made the style 15 to 20% too strong before PR 43.
+- Lance Boost: each attack guarded with Shield Tackle or Shield Charge gives 30% attack for 15 s, on the spear only (same article; the official help page gives no number). Guards are the counters per hunt, spread evenly, so five give it 83% of the hunt.
 - Hammer Water Strike counts each spin as a beat, which is far too slow. About four spins per beat is closer.
 - Counter combos (`counter: true`) are used a limited number of times, 5 by default, editable. The Special Gauge holds 230.
 - Specials per fight: `(1+f)*(Nc*sp_c + g*(75 - Nc*t_c)) / (230 + (1+f)*g*t_sp)`, where `f` is the gauge bonus and `g` the gauge per second of the sustained combo. Nergigante Avidity stops attacks from filling the gauge.
@@ -87,7 +90,7 @@ mhn.quest has **no animation times for melee weapons**, only recoil and reload f
 - The search is simulated annealing with many independent runs, not a proof: branch and bound was judged too loose for the time allowed. Single weapon: about 0.3 s. All 828 weapons: about 10 s on the page. When it was measured, ranking results were 0.013% below the best known on average and 2% at worst. A ranking must keep one type and element on one worker, because each search starts from the ones before it.
 - Numbers are not rounded inside the formula, unlike the site, so they can differ by a few points.
 - Stances: full health, after a hit, or low health; dodging with perfect evades, dodging without, or standing. The page offers full and low health.
-- Not counted, and listed on the page: the skills in `skillsLeftOut`. Hit zones are not applied.
+- Not counted, and listed on the page with the reason: `notCounted` in `effects.json`, through `skillsLeftOut`. Skills under `defence` are not listed. A new skill that is in neither list and speaks of damage shows as new. Hit zones are not applied.
 
 What the hunter can ask for, all remembered in the browser and passed to `createFinder().find` as options:
 
@@ -109,10 +112,28 @@ Judgement calls, all worth checking against real hunts. The weapon experts asked
 - Feral Demon Mode takes the place of the dual blades special, because the source starts it with the special button. The Awakened Kinsect attack is limited to the number of counters.
 - Axe Boost is renewed once every three axe loops. Hammer charge levels take one more beat each. Hunting horn melodies are not modelled.
 - Poison and Paralysis Exploit count only on a weapon with that status, or when the option for a teammate is on.
-- Gunlance: not counted are the +15% on shells after Ground Splitter, the +20% and the extra shells after Erupting Cannon, the extra shell of Artillery 3 and Final Shot. Focus speeds up every shell, although the game only promises faster charging. The pace was set with motion values, and half of the gunlance's are fixed damage that is worth less than a normal hit, so next to other weapon types it may be rated too low. Only timing its combos in the game can settle that.
-- Reflection: ten attacks a hunt that could be guarded, each worth the monster's average attack strength (`power` in `mhn.json`, 36 where the site lists none) plus the skill's own value, and half of them guarded. It counts attack only, without critical hits. All of this is an estimate.
+- Gunlance: not counted are the +15% on shells after Ground Splitter, the +20% and the extra shells after Erupting Cannon, and the extra shell of Artillery 3. Focus speeds up every shell, although the game only promises faster charging. The pace was set with motion values, and half of the gunlance's are fixed damage that is worth less than a normal hit, so next to other weapon types it may be rated too low. Only timing its combos in the game can settle that.
+- Reflection: ten attacks a hunt that could be guarded, each worth the monster's average attack strength (`power` in `mhn.json`, 36 where the site lists none) plus the skill's own value, and half of them guarded. It counts attack only, without critical hits, times 1.3, because such a blast ignores the hit zone and counts as 130. All of this is an estimate.
 - Valor's Special Gauge fill is not counted, only its attack.
 - Known and left: Offensive Guard counts on the charge blade's axe-only combo, and Timed Charger on rotations without charged moves (under 0.5%).
+
+### Skills that work on certain moves
+
+Zed asked for these on 2027-01-01. mhn.quest counts none of them in its calculator, so there is nothing to check them against. What each hit does comes from `tools/combos.mjs`, which marks shield, morph, stun, last-shell and first hits.
+
+- Heavy Shield: weapon attack on the blunt hits of sword & shield, lance (Shield Tackle) and gunlance (Blast Dash), as the official forum lists them (community.monsterhunternow.com/t/85971).
+- Final Shot: one shell, one phial or one shot for each load. No source says how a burst fire or a discharge with many phials counts, so this is the careful reading.
+- Aggressive Dodger: only the first hit after a perfect evade (forum threads 11037, 39327 and 45851). Evades are never missed: as many as the evading counters in the rotation, or `counters` when the combo has no counter of its own. If the special opens with a bigger hit than the combo, evades go to the special first. None when the counter is a block or a parry, or when the hunter stands still.
+- Morph Attack Boost: morph attacks only, affinity and damage. Not the discharges that follow.
+- Retaliation: parries of long sword, hammer and switch axe (`PARRIES`). The parry of the insect glaive is missing from the moves. Worth weapon attack times (the monster's attack strength plus the skill's value), times 1.3, no critical hits.
+- Stunning Impact: (attack + element) times the stun of the hit times the level value, times 1.3, on half of the hits that stun (preset: they must land on the head). Slugger raises it and does nothing else for damage.
+- Status skills: how often a weapon triggers its status comes from `ailments` in `effects.json`. A hit builds up in 33% of cases, by the status value times a factor per weapon type; each time needs more. The first threshold, 4680, was measured once, for poison on a 10-star Great Jagras, and is used for every status and monster: the weakest number here. Blast Exploit adds attack after each blast, up to ten, and raises the chance. Paralytic Surge adds attack and a full gauge for each paralysis; when a teammate causes it, they are assumed to do so as often as with a sword & shield. Rude Awakener makes the first hit on a sleeping monster stronger. Buildup Boost counts on the 33% of hits that build up. Blast damage itself is still not counted.
+- Sources: lescarnetsdelawycademie.fr (skills-now, status-now), mhnowcalc.com and the official forum and help pages.
+- Searched on 2027-01-01 for players' spreadsheets with attack speeds: none found outside Reddit, which cloud sessions cannot open. Google Sheets can be opened.
+
+### Moves page
+
+`moves.html` and `assets/moves.js`, not in the menu, linked from "How this is worked out". It shows `combos[type].moves` and the combos of `mhn.json`, which the nightly update writes from the same source in the same run, so it cannot differ from the calculator. Seconds are `comboSeconds` of the model and are marked as our estimate. Zed wants mhn.quest named only there, small, at the end.
 
 ### Checked against mhn.quest
 
@@ -120,7 +141,7 @@ Judgement calls, all worth checking against real hunts. The weapon experts asked
 
 - mhn.quest gives the damage of a hit of 100 MV. We give a whole hunt, so the test takes our best hunt and divides its damage, without shells and Reflection, by its motion values. It does not know styles: on its side a style changes only the weapon's customization bonuses. Style moves were compared once with its Motions page, apart from the gunlance.
 - On 2027-01-01 all 42 controls agreed to within 0.2% on all eight targets, except one sword & shield build with Offensive Guard (4.4% at most). The seven skills that differ are in `differences` with the reason and the range. Our search found armor as good as theirs in 40; the other two are sword & shield, again because of Offensive Guard.
-- Not compared: how long a hunt and its moves take, the skills that mhn.quest leaves out (Advanced Artillery, Advanced Special Boost, Concentration, Slicing Ammo Boost, Reflection, Steadfast Offense, Shared Sword, Amatsu Stormblade), which armor levels give a skill, and its Bowgun Fix, which is switched off for the recording.
+- Not compared: how long a hunt and its moves take, the skills that mhn.quest leaves out (Advanced Artillery, Advanced Special Boost, Concentration, Slicing Ammo Boost, Reflection, Steadfast Offense, Shared Sword, Amatsu Stormblade, and all of "Skills that work on certain moves"), which armor levels give a skill, and its Bowgun Fix, which is switched off for the recording.
 - Shares of the hunt, moves, weapon values and weaknesses are stored with the recording, so a nightly data update cannot break the test. Record again after a change to `data/effects.json` or the formula that is meant to change the numbers. Playwright must be installed.
 
 ### Page

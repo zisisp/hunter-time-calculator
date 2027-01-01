@@ -1,22 +1,92 @@
+const MODES = new Set(['normal', 'long', 'wide', 'element', 'impact', 'lv-0', 'lv-1', 'lv-2', 'lv-3']);
+const STYLE_OF = { 'tetraseal-slash': 1, 'awakened-kinsect-attack-approach': 2, 'enhanced-insect-spiker': 2 };
+const MOST_SPINS = 16;
+
+const GUN_AMMO = { '001': 'normal', '002': 'pierce', '003': 'spread', '004': 'sticky', '005': 'slicing', '006': 'cluster', '007': 'wyvern', '001-06': 'status' };
+
+export function listMoves(motions) {
+  const out = {};
+  for (const [type, rows] of Object.entries(motions)) {
+    const list = [], seen = new Set();
+    let style = 0, styles = 0, mode = null;
+    const put = (name, hits, more = {}) => {
+      const shown = hits.map(([mv, , , , n]) => [mv, n || 1]), key = JSON.stringify([name, style, more.kind, shown]);
+      if (seen.has(key) || !shown.some(([mv]) => mv)) return;
+      seen.add(key);
+      list.push({ name, style: STYLE_OF[name] ?? style, ...more, hits: shown });
+    };
+    rows.forEach((row, i) => {
+      if (!Array.isArray(row)) {
+        if (typeof row.style === 'string' || /-style$/.test(row.section ?? '')) { style = ++styles; mode = null; } else if (row.section) mode = /-(element|impact)$/.exec(row.section)?.[1] ?? null;
+        if (row.table) for (const n of [1, 3, MOST_SPINS]) { put('spinning-bludgeon', row.data.slice(0, n).map((x) => x[0]), { times: n }); put('spinning-finisher', [row.data[n - 1][1]], { times: n }); }
+        return;
+      }
+      if (rows[i - 1]?.section === 'mr-beast-weapon-only') return;
+      const option = rows[i - 1]?.type;
+      let before = null, last = null;
+      for (const m of row) {
+        const name = MODES.has(m.name) && option ? option : m.name === 'no-name' ? last : m.name ?? option;
+        if (!name) continue;
+        if (name !== last) before = last;
+        last = name;
+        if (m.hits && name === 'charged-wide-sweep') m.hits.forEach((hit, k) => put(name, [hit], { kind: `charge-${k + 1}` }));
+        else if (m.hits) put(name, m.hits, { ...(MODES.has(m.name) ? { kind: m.name } : mode ? { kind: mode } : {}), ...(before && !MODES.has(m.name) ? { after: before } : {}) });
+      }
+    });
+    const names = new Map();
+    for (const m of list) names.set(`${m.name}|${m.style}|${m.kind}`, (names.get(`${m.name}|${m.style}|${m.kind}`) ?? 0) + 1);
+    for (const m of list) if (names.get(`${m.name}|${m.style}|${m.kind}`) < 2) delete m.after;
+    out[type] = list;
+  }
+  return out;
+}
+
 const COUNTER = /^(perfect-evade.*|monster-attack|guard|insta-block|elemental-burst-counter|quickstep-evade)$/;
 const SKIP = new Set(['etc', 'lance-boost', 'sword-boost', 'axe-boost', 'ready-stance', 'wyvern-blade-mode', 'spiral-power']);
 const isSp = m => String(m.name ?? '').startsWith('sp-') || m.name === 'dragon-piercer';
 const beats = (cmd, name) => (cmd && [].concat(cmd).includes('.') ? 2 : 1) + ({ 'charge-2': 1, 'charge-3': 2 }[name] ?? 0);
 
+const LANCE_BOOST = 0.3;
+const LANCE_TIMED = [
+  [0, ['leaping-thrust', 'high-thrust-2', 'high-thrust-3'], 24828],
+  [1, ['charged-wide-sweep', 'shield-tackle'], 24524],
+  [1, ['high-thrust-1', 'high-thrust-2', 'high-thrust-3', 'shield-tackle'], 23371],
+  [1, ['high-thrust-1', 'shield-tackle'], 21879],
+  [1, ['shield-tackle', 'shield-charge-4', 'shield-charge-attack'], 20526],
+  [1, ['shield-tackle', 'shield-charge-2', 'shield-charge-attack'], 19591],
+];
+const MORPHS = /^(axe-morph-sweep|axe-morph-slash|sword-morph-slash|elemental-roundslash|2nd-morph-slash-.*)$/;
+const SHIELD_TYPES = new Set(['shield-sword', 'lance', 'gunlance']);
+const BLUNT = 2, BLAST = 4;
+const PARRIES = new Set(['spirit-iai-slash', 'iai-slash', 'sacred-slash-counter', 'water-strike', 'elemental-burst-counter']);
+const DODGES = /^(perfect-evade.*|quickstep-evade)$/;
+const traits = new WeakMap();
+
+function markTraits(motions) {
+  for (const [type, rows] of Object.entries(motions)) for (const row of rows) if (Array.isArray(row)) for (const m of row) for (const h of m.hits ?? []) traits.set(h, { shield: SHIELD_TYPES.has(type) && h[1] === BLUNT, morph: MORPHS.test(m.name) && h[1] !== BLAST });
+}
+
 function sum(hits, acc) {
-  for (const [mv, , sp = 0, , n, air, , , art, chg] of hits) {
+  for (const hit of hits) {
+    const [mv, kind, sp = 0, stun = 0, n, air, , , art, chg] = hit, { shield, morph } = traits.get(hit) ?? {};
     const k = n || 1, v = mv * k;
-    acc.mv += v; acc.sp += sp * k;
+    if (mv) acc.first ??= [mv, art ? 1 : 0];
+    acc.mv += v; acc.sp += sp * k; acc.stun += stun * k;
+    if (kind !== BLAST) acc.hits += k;
+    if (shield) acc.shield += v;
+    if (morph) acc.morph += v;
     if (air) acc.air += v;
     if (art) { acc.art += v; if (air) acc.artAir += v; if (chg) acc.artChg += v; }
     if (chg) acc.chg += v;
   }
 }
-const zero = () => ({ mv: 0, sp: 0, air: 0, art: 0, chg: 0, artAir: 0, artChg: 0 });
+const zero = () => ({ mv: 0, sp: 0, air: 0, art: 0, chg: 0, artAir: 0, artChg: 0, shield: 0, morph: 0, stun: 0, hits: 0 });
+const merge = (c, a, share = 1) => { for (const k of Object.keys(zero())) c[k] += a[k] * share; };
 const mvOf = m => { const a = zero(); if (m.hits) sum(m.hits, a); return a.mv; };
 
 export function buildCombos(motions) {
   const out = {};
+  markTraits(motions);
   for (const [type, rows] of Object.entries(motions)) {
     if (type === 'bowgun' || type === 'bow') continue;
     const hits = {}, styled = {}, groups = {}, types = {}, styles = [];
@@ -78,7 +148,7 @@ export function buildCombos(motions) {
 
   const M = {}; for (const [t, rows] of Object.entries(motions)) { M[t] = {}; for (const r of rows) if (Array.isArray(r)) for (const m of r) if (m.hits && m.name) M[t][m.name] ??= m.hits; }
   const chain = (type, style, v, steps, n, counter = false) => {
-    if (!steps.every(s => M[type]?.[s] || s === 'reload')) return;
+    if (!steps.every(s => M[type]?.[s] || s === 'reload' || s === 'perfect-evade')) return;
     const a = zero(); steps.forEach(s => M[type][s] && sum(M[type][s], a));
     out[type].combos.push({ style, v, steps, n, counter, ...a });
   };
@@ -92,12 +162,12 @@ export function buildCombos(motions) {
     if (disc < 0) continue;
     for (const [row, n] of [[aed, 3], [saed, 2]]) {
       const a = zero(); load.forEach(s => M['charge-blade'][s] && sum(M['charge-blade'][s], a)); row.forEach(m => m.hits && sum(m.hits, a));
-      out['charge-blade'].combos.push({ style: 0, v, steps: [...load, ...row.map(m => m.name).filter(s => s !== ph)], n: 6 + n, counter: false, ...a });
+      out['charge-blade'].combos.push({ style: 0, v, steps: [...load, ...row.map(m => m.name).filter(s => s !== ph)], n: 6 + n, counter: false, last: row.find(m => m.name === ph)?.hits[0][0] ?? 0, ...a });
     }
   }
   for (const c of out['charge-blade'].combos) if (c.style === 1 && c.steps.some(x => /discharge/.test(x))) {
     const a = zero(); load.slice(0, 3).forEach(x => M['charge-blade'][x] && sum(M['charge-blade'][x], a));
-    for (const k in a) c[k] += a[k]; c.n += 5; c.steps = [...load.slice(0, 3), ...c.steps];
+    merge(c, a); c.first = a.first; c.n += 5; c.steps = [...load.slice(0, 3), ...c.steps];
   }
   { const extra = M['charge-blade']['axe-boost-additional-hit']?.[0], sw = ['axe-dash-slam', 'axe-rising-slash', 'axe-savage-axe-slash'];
     if (extra && sw.every(s => M['charge-blade'][s])) { const a = zero(); sw.forEach(s => { sum(M['charge-blade'][s], a); sum([extra], a); }); out['charge-blade'].combos.push({ style: 2, v: null, steps: [...sw, 'axe-boost-additional-hit'], n: 3, counter: false, ...a }); } }
@@ -106,11 +176,21 @@ export function buildCombos(motions) {
   chain('switch-axe', 1, null, ['axe-heavy-slam', 'soaring-wyvern-blade'], 3);
   chain('dual-blades', 1, null, ['demon-flurry-1', 'demon-flurry-2', 'demon-flurry-3'], 3);
   chain('dual-blades', 2, null, ['demon-flight', 'aerial-demon-flurry', 'spiral-slash'], 4);
-  chain('lance', 1, null, ['shield-tackle', 'shield-charge', 'shield-charge-attack', 'charged-wide-sweep'], 6);
-  for (const c of out.lance.combos) if (c.style === 1 && c.steps.length === 5) c.n = 7;
+  for (const [style, finish] of [[0, 'true-charged-slash-charge-3'], [2, 'rage-slash-3']]) chain('great-sword', style, null, ['perfect-evade', 'strong-charged-slash-charge-3', finish], 5, true);
+  drop('lance', c => c.style === 1);
+  const sweep = M.lance?.['charged-wide-sweep'], charge = M.lance?.['shield-charge'];
+  const held = { 'charged-wide-sweep': sweep?.slice(-1), 'shield-charge-2': charge && [[...charge[0].slice(0, 4), 2]], 'shield-charge-4': charge && [[...charge[0].slice(0, 4), 4]] };
+  for (const h of [held['shield-charge-2'], held['shield-charge-4']]) if (h) traits.set(h[0], { shield: true });
+  for (const [style, steps, damage] of LANCE_TIMED) {
+    const hits = steps.map(s => held[s] ?? M.lance?.[s]);
+    if (!hits.every(Boolean)) continue;
+    const a = zero();
+    hits.forEach(h => sum(h, a));
+    out.lance.combos.push({ style, v: null, steps: steps.map(s => s.replace(/^(shield-charge)-\d$/, '$1')), n: steps.length, counter: false, pace: damage / LANCE_TIMED[0][2], ...(style ? { boost: LANCE_BOOST } : {}), ...a });
+  }
 
   { const c = out['charge-blade'].combos.at(-1), renew = ['sword-charged-double-slash', 'sword-charged-double-slash', 'sword-condensed-spinning-slash'];
-    if (c.style === 2 && c.steps.at(-1) === 'axe-boost-additional-hit' && renew.every(s => M['charge-blade'][s])) { const a = zero(); renew.forEach(s => sum(M['charge-blade'][s], a)); for (const k in a) c[k] += a[k] / 3; c.n += 6 / 3; } }
+    if (c.style === 2 && c.steps.at(-1) === 'axe-boost-additional-hit' && renew.every(s => M['charge-blade'][s])) { const a = zero(); renew.forEach(s => sum(M['charge-blade'][s], a)); merge(c, a, 1 / 3); c.n += 6 / 3; } }
   if (M['dual-blades']['feral-demon-mode-start']) { const a = zero(); sum(M['dual-blades']['feral-demon-mode-start'], a); out['dual-blades'].sp.push({ style: 1, v: null, steps: ['feral-demon-mode-start'], n: 1, counter: false, ...a, sp: 0 }); }
   { const i = motions['hunting-horn'].findIndex(r => r.type === 'echo-sp'), l = i < 0 ? [] : motions['hunting-horn'][i + 1];
     const mv = Math.min(...(Array.isArray(l) ? l : []).filter(m => m.hits).map(mvOf)); if (Number.isFinite(mv)) for (const c of out['hunting-horn'].sp) c.mv += 4 * mv; }
@@ -119,7 +199,7 @@ export function buildCombos(motions) {
   if (seal) {
     out['insect-glaive'].styles = ['kinsect-slash', 'awakened-kinsect-attack'];
     const a = zero(); sum(seal, a);
-    for (const c of out['insect-glaive'].combos) if (c.steps.includes('tetraseal-slash')) { for (const k in a) c[k] -= a[k]; c.n--; c.steps = c.steps.filter((s) => s !== 'tetraseal-slash'); }
+    for (const c of out['insect-glaive'].combos) if (c.steps.includes('tetraseal-slash')) { merge(c, a, -1); c.n--; c.steps = c.steps.filter((s) => s !== 'tetraseal-slash'); }
     out['insect-glaive'].combos.push(...out['insect-glaive'].combos.filter((c) => !c.style).map((c) => ({ ...c, style: 1 })));
     chain('insect-glaive', 1, null, ['strong-double-slash', 'strong-rising-slash-combo', 'strong-wide-sweep', 'strong-thrust', 'tetraseal-slash'], 5);
   }
@@ -141,7 +221,22 @@ export function buildCombos(motions) {
   }
   out.bow = bow;
 
-  const ammo = {}, sp = {}, CAT = { '001': 'normal', '002': 'pierce', '003': 'spread', '004': 'sticky', '005': 'slicing', '006': 'cluster', '007': 'wyvern', '001-06': 'status' };
+  const shells = Object.fromEntries(['shelling', 'charged-shelling', 'aerial-shelling', 'burst-fire', 'aerial-burst'].map(type => {
+    const i = (motions.gunlance ?? []).findIndex(r => r.type === type);
+    return [type, i < 0 ? [] : motions.gunlance[i + 1]];
+  }));
+  const shell = (step, v) => shells[step]?.find(x => x.name === v)?.hits[0];
+  for (const c of out.gunlance?.combos ?? []) {
+    const burst = c.steps.find(s => /burst$|burst-fire$/.test(s)), fired = c.steps.filter(s => /shelling$/.test(s));
+    const held = shell('burst-fire', c.v)?.[4];
+    c.last = (burst ? shell(burst, c.v) : held && fired.length >= held ? shell(fired.at(-1), c.v) : null)?.[0] ?? 0;
+  }
+  for (const c of Object.values(out).flatMap(t => t.combos)) {
+    c.parry = c.counter && c.steps.some(s => PARRIES.has(s));
+    c.dodge = c.counter && c.steps.some(s => DODGES.test(s) || s === 'sacred-sheathing-focus');
+  }
+
+  const ammo = {}, sp = {}, CAT = GUN_AMMO;
   for (const r of motions.bowgun) {
     const k = r[0].name.replace('ammo-', '').replace(/-(stick|hit)$/, ''), a = zero();
     r.forEach(m => sum(k === '002' || k === '007' ? m.hits.slice(0, 1) : m.hits, a));

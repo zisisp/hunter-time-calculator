@@ -10,8 +10,8 @@ export function uptimeOf(db, key, type) {
   return u ? u[type] ?? u.weight ?? null : null;
 }
 
-const SHARE = { dmgAir: 'air', dmgChg: 'chg', elePctChg: 'chg', dmgArt: 'art' };
-const BY_MOVES = new Set([...Object.keys(SHARE), 'dmgSp', 'dmgAmmo']);
+const SHARE = { dmgAir: 'air', dmgChg: 'chg', elePctChg: 'chg', dmgArt: 'art', atkShield: 'shield', dmgMorph: 'morph', affMorph: 'morph', dmgLast: 'last', stunMv: 'stun', stunUp: 'stun', parryMv: 'parry' };
+const BY_MOVES = new Set([...Object.keys(SHARE), 'dmgSp', 'dmgAmmo', 'dmgFirst']);
 
 export function skillsFor(db, effects, type) {
   const works = [], idle = [], c = db.combos[type];
@@ -23,7 +23,7 @@ export function skillsFor(db, effects, type) {
     const own = all.filter(e => !e.types || e.types.includes(type)), set = own.find(e => e.uptime?.[type] !== undefined)?.uptime[type];
     const up = set !== undefined ? set * 100 : uptimeOf(db, all.find(e => e.uptimeOf)?.uptimeOf ?? s.key, type) ?? own.find(e => e.preset !== undefined)?.preset ?? null;
     const fx = own.filter(e => {
-      if (SHARE[e.k]) return moves.some(m => m[SHARE[e.k]] > 0);
+      if (SHARE[e.k]) return moves.some(m => m[SHARE[e.k]]);
       if (e.k === 'dmgSp') return true;
       if (e.k === 'dmgAmmo') return e.ammo === 'ranged' ? carried.size > 0 : carried.has(e.ammo);
       return up !== 0 || e.k === 'statusDmg';
@@ -68,7 +68,7 @@ export function facts(db, effects, type) {
   say('', '## Specials', ...c.sp.map(move));
 
   const { works, idle } = skillsFor(db, effects, type);
-  const fx = e => `${effects.kinds[e.k] ?? e.k}${e.e ? ` (${e.e})` : ''}${e.ammo ? ` (${e.ammo})` : ''} ${e.v.join('/')}${e.need ? `, needs ${skillName(e.need)} 5` : ''}${e.hp ? `, health: ${e.hp.join(' or ')}` : ''}${e.play ? `, only when you ${e.play}` : ''}${e.roar ? ', needs a roar' : ''}${e.perfectEvade ? ', needs a perfect evade' : ''}${e.noPerfectEvade ? ', rules out perfect evades' : ''}${e.gaugeFull ? ', needs a full special gauge' : ''}${e.late ? ', once activated' : ''}${e.note ? `, ${e.note}` : ''}${e.group ? ', group hunts only' : ''}${e.ailment ? `, needs ${e.ailment}` : ''}`;
+  const fx = e => `${effects.kinds[e.k] ?? e.k}${e.e ? ` (${e.e})` : ''}${e.ammo ? ` (${e.ammo})` : ''} ${e.v.join('/')}${e.need ? `, needs ${skillName(e.need)} 5` : ''}${e.hp ? `, health: ${e.hp.join(' or ')}` : ''}${e.play ? `, only when you ${e.play}` : ''}${e.roar ? ', needs a roar' : ''}${e.perfectEvade ? ', needs a perfect evade' : ''}${e.noPerfectEvade ? ', rules out perfect evades' : ''}${e.gaugeFull ? ', needs a full special gauge' : ''}${e.late ? ', once activated' : ''}${e.note ? `, ${e.note}` : ''}${e.group ? ', group hunts only' : ''}${e.ailment ? `, needs ${e.ailment === 'any' ? 'a status weapon' : e.ailment}${e.ownAilment ? ' of the weapon itself' : ''}` : ''}${e.most ? `, at most ${e.most.join('/')} times` : ''}${e.chance ? `, build-up chance +${e.chance.map(pct).join('/')}` : ''}`;
   say('', '## Damage skills with an effect here: uptime, then value per level', ...works.map(s => `- ${s.name}: ${s.when}; ${s.fx.map(fx).join('; ')}`));
   say('', '## Damage skills with no effect here', ...['uptime 0', 'no matching moves or ammo', 'other weapon types only'].map(w => `- ${w}: ${idle.filter(s => s.why === w).map(s => s.name).join(', ') || 'none'}`));
   const about = db.skills.filter(s => s.unmodelled && s.desc.some(x => x.toLowerCase().includes(t.name.toLowerCase())));

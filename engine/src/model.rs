@@ -36,7 +36,19 @@ pub const DMG_NORMAL: usize = 37;
 pub const DMG_SLICING: usize = 38;
 pub const DMG_RANGED: usize = 39;
 pub const GUARD_MV: usize = 40;
-pub const SUMS: usize = 41;
+pub const ATK_SHIELD: usize = 41;
+pub const DMG_MORPH: usize = 42;
+pub const AFF_MORPH: usize = 43;
+pub const DMG_LAST: usize = 44;
+pub const DMG_FIRST: usize = 45;
+pub const STUN_MV: usize = 46;
+pub const STUN_UP: usize = 47;
+pub const PARRY_MV: usize = 48;
+pub const WAKE_MV: usize = 49;
+pub const GIFT: usize = 50;
+pub const SUMS: usize = 51;
+const BLAST: f64 = 1.3;
+const CATS: usize = 10;
 pub const ROOM: usize = 64;
 
 pub const MAX_SKILLS: usize = 128;
@@ -106,17 +118,24 @@ pub struct Rotation {
     pub stances: u32,
     rate: f64,
     fill: f64,
-    cat: [f64; 6],
-    shells: [f64; 3],
+    cat: [f64; CATS],
+    shells: [f64; 4],
+    opener: [f64; 2],
     count: f64,
     count_seconds: f64,
     count_mv: f64,
     count_fill: f64,
-    count_cat: [f64; 6],
-    count_shells: [f64; 3],
+    count_cat: [f64; CATS],
+    count_shells: [f64; 4],
+    count_opener: [f64; 2],
     sp_mv: f64,
-    sp_cat: [f64; 6],
+    sp_cat: [f64; CATS],
     sp_shells: f64,
+    sp_opener: [f64; 2],
+    dodges: f64,
+    parries: f64,
+    boost: f64,
+    countered: bool,
     gun: [f64; 16],
 }
 
@@ -133,14 +152,19 @@ pub struct Fight {
     late: f64,
     mv: f64,
     sp_mv: f64,
-    cat: [f64; 6],
+    cat: [f64; CATS],
     charged: f64,
-    shells: [f64; 3],
+    shield: f64,
+    shells: [f64; 4],
     sp_shells: f64,
+    opener: [f64; 2],
+    dodged: [f64; 2],
+    parries: f64,
+    boost: f64,
 }
 
 pub const FIGHT_SUMS: u64 =
-    1 << FILL | 1 << FILL_LATE | 1 << LATE_UP | 1 << RECOIL | 1 << RELOAD | 1 << NO_FILL | 1 << SP_MV;
+    1 << FILL | 1 << FILL_LATE | 1 << LATE_UP | 1 << RECOIL | 1 << RELOAD | 1 << NO_FILL | 1 << SP_MV | 1 << GIFT;
 
 impl Effect {
     #[inline]
@@ -155,7 +179,7 @@ impl Effect {
     }
 }
 
-pub const TWO_SIDED: u64 = 1 << AFF | 1 << AFF_WEAK | 1 << AFF_LATE | 1 << LATE_UP | 1 << FILL | 1 << FILL_LATE | 1 << NO_FILL;
+pub const TWO_SIDED: u64 = 1 << AFF | 1 << AFF_WEAK | 1 << AFF_LATE | 1 << LATE_UP | 1 << FILL | 1 << FILL_LATE | 1 << NO_FILL | 1 << AFF_MORPH | 1 << GIFT;
 
 impl Ctx {
     pub fn read(data: &[f64]) -> Ctx {
@@ -292,15 +316,22 @@ impl Weapon {
                 fill: r.f(),
                 cat: r.arr(),
                 shells: r.arr(),
+                opener: r.arr(),
                 count: r.f(),
                 count_seconds: r.f(),
                 count_mv: r.f(),
                 count_fill: r.f(),
                 count_cat: r.arr(),
                 count_shells: r.arr(),
+                count_opener: r.arr(),
                 sp_mv: r.f(),
                 sp_cat: r.arr(),
                 sp_shells: r.f(),
+                sp_opener: r.arr(),
+                dodges: r.f(),
+                parries: r.f(),
+                boost: r.f(),
+                countered: r.n() == 1,
                 gun: r.arr(),
             })
             .collect();
@@ -313,6 +344,14 @@ impl Weapon {
         let any = |f: &dyn Fn(&Rotation) -> bool| self.rotations.iter().any(|r| r.stances >> stance & 1 == 1 && f(r));
         for (i, sum) in [DMG_AIR, DMG_CHG, DMG_ART, DMG_NORMAL, DMG_SLICING, DMG_RANGED].into_iter().enumerate() {
             drop(sum, any(&|r| r.cat[i] > 0.0 || r.count_cat[i] > 0.0 || r.sp_cat[i] > 0.0));
+        }
+        for (i, sum) in [(6, ATK_SHIELD), (7, DMG_MORPH), (7, AFF_MORPH), (8, DMG_LAST), (9, STUN_MV), (9, STUN_UP)] {
+            drop(sum, any(&|r| r.cat[i] > 0.0 || r.count_cat[i] > 0.0 || r.sp_cat[i] > 0.0));
+        }
+        drop(DMG_FIRST, any(&|r| r.dodges > 0.0));
+        drop(PARRY_MV, any(&|r| r.parries > 0.0));
+        if any(&|r| r.shells[3] > 0.0 || r.count_shells[3] > 0.0) {
+            bits |= 1 << DMG_LAST;
         }
         for (i, sum) in [DMG_ART, DMG_AIR, DMG_CHG].into_iter().enumerate() {
             if any(&|r| r.shells[i] > 0.0 || r.count_shells[i] > 0.0 || i == 0 && r.sp_shells > 0.0) {
@@ -336,23 +375,27 @@ impl Weapon {
         let free = c.seconds - r.count * r.count_seconds;
         let gauge = r.fill * gun;
         let specials = if no_fill {
-            0.0
+            s[GIFT] / c.gauge
         } else {
-            fill * (r.count * r.count_fill + gauge * free) / (c.gauge + fill * gauge * c.sp_seconds)
+            (fill * (r.count * r.count_fill + gauge * free) + s[GIFT]) / (c.gauge + fill * gauge * c.sp_seconds)
         };
         let time = (free - specials * c.sp_seconds) * gun;
         let sp_mv = specials * (r.sp_mv + s[SP_MV]);
         let mv = r.count * r.count_mv + time * r.rate + sp_mv;
-        let cat: [f64; 6] = std::array::from_fn(|i| r.count * r.count_cat[i] + time * r.cat[i] + specials * r.sp_cat[i]);
-        let charged = if mv > 0.0 { cat[1] / mv } else { 0.0 };
+        let cat: [f64; CATS] = std::array::from_fn(|i| r.count * r.count_cat[i] + time * r.cat[i] + specials * r.sp_cat[i]);
+        let (charged, shield) = if mv > 0.0 { (cat[1] / mv, cat[6] / mv) } else { (0.0, 0.0) };
+        let opener = if r.countered { r.count_opener } else { r.opener };
+        let on_special = if r.sp_opener[0] + r.sp_opener[1] > opener[0] + opener[1] { specials.min(r.dodges) } else { 0.0 };
+        let dodged = std::array::from_fn(|i| (r.dodges - on_special) * opener[i] + on_special * r.sp_opener[i]);
         let shells = std::array::from_fn(|i| r.count * r.count_shells[i] + time * r.shells[i]);
-        Fight { no_fill, after_special: (specials * c.after_special).min(1.0), late, sp_mv, mv, cat, charged, shells, sp_shells: specials * r.sp_shells }
+        Fight { no_fill, after_special: (specials * c.after_special).min(1.0), late, sp_mv, mv, cat, charged, shield, shells, sp_shells: specials * r.sp_shells, opener: r.opener, dodged, parries: r.parries, boost: r.boost * (1.0 - shield) }
     }
 
     #[inline]
     pub fn damage(&self, c: &Ctx, value: usize, f: &Fight, s: &Sums) -> f64 {
         let [atk, ele, crit, shell, sp_shell] = self.values[value];
-        let attack = (atk * (1.0 + s[ATK_BASE]) + s[ATK] + s[ATK_PER_AFF] * crit.max(0.0)) * (1.0 + s[ATK_ALL]);
+        let attack_with = |more: f64| (atk * (1.0 + s[ATK_BASE] + more) + s[ATK] + s[ATK_PER_AFF] * crit.max(0.0)) * (1.0 + s[ATK_ALL]);
+        let attack = attack_with(s[ATK_SHIELD] * f.shield + f.boost);
         let (mut own, mut element) = (0.0, 0.0);
         if ele > 0.0 {
             let pct = 1.0 + s[ELE_PCT] + s[ELE_PCT_SP] * f.after_special + s[ELE_PCT_CHG] * f.charged;
@@ -360,24 +403,27 @@ impl Weapon {
             element = own + (s[ELE] + s[ELE_HP] * (100.0 + s[HP]) + s[ELE_ATK] * atk) * c.weakness;
         }
 
-        let base = crit / 100.0 + s[AFF];
         let bonus = 0.25 + s[CRIT_DMG];
         let (weak, late) = (s[AFF_WEAK], s[AFF_LATE]);
         let (pw, pl) = (c.weak_spot, f.late);
-        let state = [
-            ((1.0 - pw) * (1.0 - pl), base),
-            (pw * (1.0 - pl), base + weak),
-            ((1.0 - pw) * pl, base + late),
-            (pw * pl, base + weak + late),
-        ];
-        let (mut plus, mut minus) = (0.0, 0.0);
-        for (p, a) in state {
-            let a = if a < 1.0 { a } else { 1.0 };
-            plus += p * if a > 0.0 { a } else { 0.0 };
-            minus += p * if a > 0.0 { 0.0 } else { a };
-        }
         let fierce = if s[FEROCITY] > 0.0 { 0.25 * 0.7 - s[FEROCITY] * 0.3 } else { 0.25 };
-        let hits = 1.0 + plus * bonus + minus * fierce;
+        let strength = |base: f64| {
+            let state = [
+                ((1.0 - pw) * (1.0 - pl), base),
+                (pw * (1.0 - pl), base + weak),
+                ((1.0 - pw) * pl, base + late),
+                (pw * pl, base + weak + late),
+            ];
+            let (mut plus, mut minus) = (0.0, 0.0);
+            for (p, a) in state {
+                let a = if a < 1.0 { a } else { 1.0 };
+                plus += p * if a > 0.0 { a } else { 0.0 };
+                minus += p * if a > 0.0 { 0.0 } else { a };
+            }
+            (attack + element) * (1.0 + plus * bonus + minus * fierce) + own * plus * (1.0 + bonus) * s[CRIT_ELE]
+        };
+        let base = crit / 100.0 + s[AFF];
+        let hit = strength(base);
 
         let mask = (0..4).fold(0, |m, i| m | ((s[BLIGHT + i] > 0.0) as usize) << i);
         let all = s[DMG]
@@ -391,11 +437,20 @@ impl Weapon {
             + s[DMG_SP] * f.sp_mv
             + s[DMG_NORMAL] * f.cat[3]
             + s[DMG_SLICING] * f.cat[4]
-            + s[DMG_RANGED] * f.cat[5];
-        let burst = shell * (f.shells[0] * (1.0 + all + s[DMG_ART]) + s[DMG_AIR] * f.shells[1] + s[DMG_CHG] * f.shells[2])
+            + s[DMG_RANGED] * f.cat[5]
+            + s[DMG_MORPH] * f.cat[7]
+            + s[DMG_LAST] * f.cat[8]
+            + s[DMG_FIRST] * f.dodged[0]
+            + s[WAKE_MV] * f.opener[0];
+        let morph = if s[AFF_MORPH] > 0.0 && f.cat[7] > 0.0 {
+            (strength(base + s[AFF_MORPH]) - hit) * f.cat[7] * (1.0 + all + s[DMG_MORPH])
+        } else {
+            0.0
+        };
+        let stun = (attack + element) * s[STUN_MV] * (1.0 + s[STUN_UP]) * f.cat[9] * (1.0 + all) * BLAST;
+        let burst = shell * (f.shells[0] * (1.0 + all + s[DMG_ART]) + s[DMG_AIR] * f.shells[1] + s[DMG_CHG] * f.shells[2] + s[DMG_LAST] * f.shells[3] + s[DMG_FIRST] * f.dodged[1] + s[WAKE_MV] * f.opener[1])
             + sp_shell * f.sp_shells * (1.0 + all + s[DMG_ART] + s[DMG_SP]);
-        (((attack + element) * hits + own * plus * (1.0 + bonus) * s[CRIT_ELE]) * landed + burst) * (1.0 + s[SPEED]) / 100.0
-            + attack * s[GUARD_MV] / 100.0
+        (hit * landed + morph + stun + burst) * (1.0 + s[SPEED]) / 100.0 + attack_with(0.0) * (s[GUARD_MV] + s[PARRY_MV] * f.parries) * BLAST / 100.0
     }
 
     pub fn score(&self, c: &Ctx, stance: usize, value: usize, rotation: usize, levels: &Levels) -> f64 {
