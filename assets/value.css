@@ -59,6 +59,16 @@
 .quests details { border: 0; }
 .range { white-space: nowrap; }
 
+@media (max-width: 479px) {
+  /* The name gets a line of its own, above its three prices. */
+  .quests thead tr, .quests tbody tr { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; align-items: end; border-bottom: 1px solid var(--line); }
+  .quests th, .quests td { border: 0; }
+  .quests tr > :first-child { grid-column: 1 / -1; padding-bottom: 0; }
+  .quests tr > :nth-child(2) { padding-left: 0; text-align: left; }
+  .quests tbody td { padding-top: 2px; }
+  .quests tbody .small { display: inline; margin-left: 8px; }
+}
+
 /* Folded parts */
 
 .offers + .quiet { margin: 8px 0 16px; font-size: 15px; }

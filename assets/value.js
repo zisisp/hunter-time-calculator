@@ -400,7 +400,7 @@ function initPage() {
     const quests = offersIn('web', data, prices).filter((o) => o.rewards);
     if (!quests.length) return '';
     const section = el('section', { className: 'quests', 'aria-labelledby': 'questTitle' });
-    const monster = (o) => nameOf(o).replace(/\s*(Premium Quest|プレミアムクエスト)\s*/, '').replace(/^【(.+?)(素材)?】$/, '$1');
+    const monster = (o) => nameOf(o).replace(/\s*(Premium Quest|プレミアムクエスト)\s*/, '').replace(/^【(.+?)(素材)?】.*$/, '$1');
     /** "Glavenus Plate" is just "Plate" below the name of the monster. */
     const materialName = (r, o) => (nameOf(r).startsWith(`${monster(o)} `) ? nameOf(r).slice(monster(o).length + 1) : nameOf(r));
     const select = el('select', { id: 'quest', 'aria-labelledby': 'questTitle' }, ...quests.map((o) => new Option(monster(o), o.id)));
@@ -412,11 +412,11 @@ function initPage() {
       const answer = web.amount < gems * rates.low.perGem ? 'questWeb' : web.amount > gems * rates.high.perGem ? 'questApp' : 'questDepends';
       const extras = offer.rewards.filter((r) => !r.rarity).map((r) => `${number(r.qty)} ${nameOf(r)}`).join(settings.lang === 'ja' ? '、' : ', ');
       const zenny = offer.rewards.find((r) => r.id === 'ZENNY')?.qty * valueOf('zenny');
-      const rows = questMaterials(offer).map((r) => row([`${materialName(r, offer)} × ${number(r.qty)}`, smallMoney(web.amount * r.share), gemsInMoney(gems * r.share), gemsInMoney(saleGems * r.share)]));
+      const rows = questMaterials(offer).map((r) => row([el('span', {}, materialName(r, offer), el('span', { className: 'small' }, t('inQuest', { qty: number(r.qty) }))), smallMoney(web.amount * r.share), gemsInMoney(gems * r.share), gemsInMoney(saleGems * r.share)]));
       rows.unshift(row([t('wholeQuest'), priceText(web), gemsInMoney(gems), gemsInMoney(saleGems)], 'whole'));
       body.replaceChildren(
-        el('p', { className: 'answer' }, t(answer)),
-        table(null, [t('costEach'), t('webShort'), t('appGemsPrice', { gems: number(gems) }), t('appSalePrice', { gems: number(saleGems) })], rows),
+        el('p', { className: 'answer' }, [saleGems * rates.high.perGem < web.amount ? t('questSale') : '', t(answer)].filter(Boolean).join(settings.lang === 'ja' ? '' : ' ')),
+        table(null, [t('costEach'), t('webShort'), t('appGemsPrice', { gems: number(gems) }), t('appSalePrice', { gems: number(saleGems) })], rows, [t('questEstimate', { date: prices.appQuest.asOf })]),
         details('questHow', 'info', t('questHow'), el('p', {}, t('questSplit')), el('p', {}, t('questRange', rateFacts())),
           el('p', {}, t('questExtras', { extras }) + (zenny > 0 ? ` ${t('questZenny', { gems: number(zenny) })}` : '')),
           el('p', {}, t('questAppPrice', { date: prices.appQuest.asOf }))));
@@ -430,7 +430,7 @@ function initPage() {
 
   /* Where each item is cheapest, next to its price in gems. */
   function itemsTable() {
-    const list = itemPrices(offersIn(shop, data, prices), (o) => localPrice(o.price?.money)?.amount, valueOf, rates.low.perGem);
+    const list = itemPrices(offersIn('web', data, prices), (o) => localPrice(o.price?.money)?.amount, valueOf, rates.low.perGem);
     if (!list.length) return '';
     const rows = list.map(({ item, places: [best, ...others] }) => row([
       el('span', {}, itemName(item), el('span', { className: 'small' }, nameOf(best.offer)),
@@ -544,16 +544,16 @@ function initPage() {
       add, el('div', { id: 'ownResult', 'aria-live': 'polite' }));
   }
 
-  /** What each item costs in the typed offer, next to the cheapest offer of this shop. */
+  /** What each item costs in the typed offer, next to the cheapest offer of the web store. */
   function ownPrices(contents, price) {
     const inMoney = own.unit === 'money';
-    const elsewhere = new Map(itemPrices(offersIn(shop, data, prices), (o) => localPrice(o.price?.money)?.amount, valueOf, rates.low.perGem).map((i) => [i.item, i.places[0]]));
+    const elsewhere = new Map(itemPrices(offersIn('web', data, prices), (o) => localPrice(o.price?.money)?.amount, valueOf, rates.low.perGem).map((i) => [i.item, i.places[0]]));
     const rows = splitPrice(contents, price, valueOf, inMoney ? rates.low.perGem : 1).filter((r) => r.each !== null && r.item !== 'gem').map(({ item, each }) => {
       const best = elsewhere.get(item);
-      return row([itemName(item), inMoney ? smallMoney(each) : gemsInMoney(each),
+      return row([itemName(item), each === 0 ? t('freeWithRest') : inMoney ? smallMoney(each) : gemsInMoney(each),
         best ? el('span', {}, smallMoney(best.each), el('span', { className: 'small' }, nameOf(best.offer))) : '–']);
     });
-    return rows.length ? table(null, [t('item'), t('hereEach'), t('cheapest')], rows) : '';
+    return rows.length ? table(null, [t('item'), t('hereEach'), t('cheapestWeb')], rows) : '';
   }
 
   function drawOwnResult() {
@@ -563,7 +563,7 @@ function initPage() {
     if (message) nodes.push(el('p', { className: 'error' }, message));
     if (contents.length) {
       const sum = addUp(contents, valueOf);
-      nodes.push(contentsTable(sum));
+      if (sum.gems !== null) nodes.push(contentsTable(sum));
       if (value === null) nodes.push(el('p', {}, t('ownNeedsPrice')));
       else {
         // A price in gems is worth it when the contents are worth at least as many gems.

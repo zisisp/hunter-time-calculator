@@ -159,7 +159,7 @@ The larger gem amounts of the regular packs (2,470, 4,950, 8,250, 16,500) are fo
 
 - The game gives no price for monster materials, so the page splits the price equally over the kinds of material, and then over their number. This is an estimate, and the page says so. Zenny and points count as free: at shop prices the 20,000 zenny alone would be worth nearly the whole quest.
 - **Cost of one item** in other offers (`splitPrice`): shared by gem value; a single kind of item without a value gets what is left; with two or more, no number is shown.
-- **Driftstones and driftgems** are only sold in the app, from time to time, and no official price is published. They can be picked under "Check another offer". If the web store sells them, "Where each item is cheapest" lists them without any change.
+- **Driftstones and driftgems** are only sold in the app, from time to time, and no official price is published. They can be picked under "Check another offer". If the web store sells them, "Web store: where each item is cheapest" lists them without any change.
 
 `data/shop-prices.json` is written by hand; the script never touches it:
 
