@@ -1,4 +1,5 @@
 import { settings, icon } from './site.js';
+import { combobox } from './combobox.js';
 import { TEXT } from './value-text.js';
 
 const isAmount = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
@@ -239,6 +240,16 @@ function initPage() {
   const currencyName = () => (settings.lang === 'ja' ? { EUR: 'ユーロ', JPY: '円' }[settings.currency] : settings.currency);
   const unitText = () => (settings.currency === 'JPY' ? '¥100' : money(1).replace(/[\d.,]/g, ''));
 
+  const byName = (a, b) => a.text.localeCompare(b.text, settings.lang);
+  function dropdown(props, items, value, pick) {
+    const input = el('input', { type: 'text', ...props });
+    const box = el('div', {}, input);
+    const show = (chosen) => field.show(items.find((x) => x.value === chosen)?.text ?? '');
+    const field = combobox(input, { none: () => t('noMatch'), items: () => items, pick: (chosen) => { show(chosen); pick(chosen); } });
+    show(value);
+    return box;
+  }
+
   function link(url, text) {
     return /^https?:\/\//i.test(url) ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text) : text;
   }
@@ -357,10 +368,9 @@ function initPage() {
     const section = el('section', { className: 'quests', 'aria-labelledby': 'questTitle' });
     const monster = (o) => nameOf(o).replace(/\s*(Premium Quest|プレミアムクエスト)\s*/, '').replace(/^【(.+?)(素材)?】.*$/, '$1');
     const materialName = (r, o) => (nameOf(r).startsWith(`${monster(o)} `) ? nameOf(r).slice(monster(o).length + 1) : nameOf(r));
-    const select = el('select', { id: 'quest', 'aria-labelledby': 'questTitle' }, ...quests.map((o) => new Option(monster(o), o.id)));
     const body = el('div', { 'aria-live': 'polite' });
     const show = () => {
-      const offer = quests.find((o) => o.id === select.value);
+      const offer = quests.find((o) => o.id === quest) ?? quests[0];
       const web = localPrice(offer.price.money);
       const { gems, saleGems } = prices.appQuest;
       const answer = web.amount < gems * rate.perGem ? 'questWeb' : 'questApp';
@@ -378,10 +388,11 @@ function initPage() {
           el('p', {}, t('questExtras', { extras }) + (zenny > 0 ? ` ${t('questZenny', { gems: number(zenny) })}` : '')),
           el('p', {}, t('questAppPrice', { date: prices.appQuest.asOf }))));
     };
-    if (quests.some((o) => o.id === quest)) select.value = quest;
-    select.addEventListener('change', () => { quest = select.value; save(QUEST_KEY, quest); show(); });
+    const choices = quests.map((o) => ({ value: o.id, text: monster(o), also: o.name })).sort(byName);
+    const first = quests.some((o) => o.id === quest) ? quest : quests[0].id;
+    const chooser = dropdown({ id: 'quest', 'aria-label': t('questTitle') }, choices, first, (id) => { quest = id; save(QUEST_KEY, quest); show(); });
     show();
-    section.append(el('h2', { id: 'questTitle' }, t('questTitle')), select, body);
+    section.append(el('h2', { id: 'questTitle' }, t('questTitle')), chooser, body);
     return section;
   }
 
@@ -456,15 +467,13 @@ function initPage() {
 
   function ownOffer() {
     const body = el('tbody');
-    const options = () => [new Option(t('chooseItem'), ''), ...data.items.filter((i) => valueOf(i.id) !== null || COUNTED.has(i.id)).map((i) => new Option(nameOf(i), i.id))];
+    const choices = data.items.filter((i) => valueOf(i.id) !== null || COUNTED.has(i.id)).map((i) => ({ value: i.id, text: nameOf(i), also: i.name })).sort(byName);
 
     const addRow = (entry) => {
-      const select = el('select', { 'aria-label': t('item') }, ...options());
-      select.value = entry.item;
+      const item = dropdown({ 'aria-label': t('item'), placeholder: t('chooseItem') }, choices, entry.item, (id) => { entry.item = id; drawOwnResult(); });
       const qty = el('input', { type: 'text', inputMode: 'decimal', autocomplete: 'off', value: entry.qty, 'aria-label': t('quantity') });
       const remove = el('button', { type: 'button', className: 'round', 'aria-label': t('remove') }, icon('close'));
-      const line = row([select, qty, remove]);
-      select.addEventListener('change', () => { entry.item = select.value; drawOwnResult(); });
+      const line = row([item, qty, remove]);
       qty.addEventListener('input', () => { entry.qty = qty.value; readNumber(qty); drawOwnResult(); });
       remove.addEventListener('click', () => {
         own.rows.splice(own.rows.indexOf(entry), 1);
@@ -473,7 +482,7 @@ function initPage() {
         add.focus();
       });
       body.append(line);
-      return select;
+      return item.firstChild;
     };
 
     const add = el('button', { type: 'button', className: 'button' }, icon('plus'), t('addItem'));
@@ -487,12 +496,10 @@ function initPage() {
 
     const price = el('input', { type: 'text', inputMode: 'decimal', autocomplete: 'off', value: own.price, id: 'ownPrice' });
     price.addEventListener('input', () => { own.price = price.value; drawOwnResult(); });
-    const unit = el('select', { id: 'ownUnit' }, new Option(settings.currency, 'money'), new Option(t('gems'), 'gems'));
-    unit.value = own.unit;
-    unit.addEventListener('change', () => { own.unit = unit.value; drawOwnResult(); });
+    const unit = dropdown({ id: 'ownUnit' }, [{ value: 'money', text: settings.currency }, { value: 'gems', text: t('gems') }], own.unit, (chosen) => { own.unit = chosen; drawOwnResult(); });
 
     return details('own', 'calculator', t('own'), el('p', {}, t('ownNote')),
-      el('div', { className: 'own-price' }, el('label', {}, el('span', {}, t('ownPrice')), price), el('label', {}, el('span', {}, t('paidIn')), unit)),
+      el('div', { className: 'own-price' }, el('div', {}, el('label', { htmlFor: 'ownPrice' }, t('ownPrice')), price), el('div', {}, el('label', { htmlFor: 'ownUnit' }, t('paidIn')), unit)),
       el('table', {}, el('thead', {}, el('tr', {}, ...[t('item'), t('quantity'), ''].map((h) => el('th', { scope: 'col' }, h)))), body),
       add, el('div', { id: 'ownResult', 'aria-live': 'polite' }));
   }
@@ -562,7 +569,7 @@ function initPage() {
   let shownEnds = '';
   const endsNow = () => [...limitedOffers(data), ...offersIn('web', data, prices).filter((o) => o.rewards)].map((o) => `${o.id} ${endText(o)}`).join();
   function followTime() {
-    if (!document.hidden && shownEnds !== endsNow()) drawTables();
+    if (!document.hidden && document.activeElement?.id !== 'quest' && shownEnds !== endsNow()) drawTables();
   }
 
   let drawnCurrency = settings.currency;

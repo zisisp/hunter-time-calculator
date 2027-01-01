@@ -149,7 +149,8 @@ One column, 20 px at the sides, at most 760 px wide. On a phone the three pages 
 
 - **Row**: icon, name, then the value or a caret. At least 48 px high.
 - **Sheet**: a `<dialog class="sheet">`, opened by a button with `data-sheet="id"`. For settings, codes and exact numbers.
-- **Segmented choice**: radio buttons drawn as one bar, for two to four choices. More choices use a select.
+- **Segmented choice**: radio buttons drawn as one bar, for two to four choices. More choices use a dropdown.
+- **Dropdown**: always `combobox` from `assets/combobox.js`, never a `<select>`: a click shows the whole list with the current choice marked, and typing narrows it down. A list of numbers asks for the number keypad with `inputmode="numeric"`.
 - **Back to top**: a round button at the bottom right, above the tabs. `assets/site.js` adds it to every page, and it shows only after half a screen of scrolling.
 - **Icons**: `assets/icons/icons.svg`, one colour, 24 px. Never emoji or text characters.
 

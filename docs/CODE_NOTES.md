@@ -43,9 +43,9 @@ The code has no comments (see `CLAUDE.md`). This file holds what someone must kn
 - The first worker answers for the chosen weapon; all of them share a ranking.
 - `choice.weapon` is `"type:set"`, `choice.from` the monster open in the picker, `choice.exclude` holds `"part:set"` or `"weapon:type:set"`.
 - `delete choice.stones` removes what an earlier version of the page saved.
-- After each redraw the controls are new elements, so the focus is put back by hand.
+- After each redraw the controls are new elements, so the focus is put back by hand. Not for a combobox: the focus would open its list again.
 - Text reaches the page through `textContent` only.
-- `combobox(input, { items, pick, none })`: items are `{ value, text, also, group }`, where `also` is another name to search in and `group` a heading shown while nothing is typed. Call `show(text)` only for a field that keeps its choice.
+- `combobox(input, { items, pick, none })`: items are `{ value, text, also, group }`, where `also` is another name to search in and `group` a heading shown while nothing is typed. Call `show(text)` only for a field that keeps its choice; the item with that text is marked when the list opens. A typed number puts that exact number first, so that 1 is not 10. The field needs a parent of its own, and not a `<label>`, because a click in the list would then open it again.
 - In the combobox, `blur` after a choice puts the phone's keyboard away, the mouse press is cancelled so that the field keeps the focus, and Esc is cancelled so that it does not close the sheet around it.
 - The Japanese in `build-text.js` has not been checked by a Japanese speaker.
 

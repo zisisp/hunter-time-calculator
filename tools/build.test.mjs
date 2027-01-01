@@ -261,6 +261,15 @@ test('typing narrows down a list', () => {
   assert.deepEqual(found('zzz'), []);
 });
 
+test('a typed number finds that number before longer ones', () => {
+  const first = (texts, typed) => narrow(texts.map((text) => ({ value: text, text })), typed)[0]?.value;
+  assert.equal(first(['10', '9', '1'], '1'), '1');
+  assert.equal(first(['95%', '50%', '5%'], '5'), '5%');
+  assert.equal(first(['Level 15', 'Level 5', 'None'], '5'), 'Level 5');
+  assert.equal(first(['レベル15', 'レベル5'], '5'), 'レベル5');
+  assert.equal(first(['Azure Rathalos', 'Rathalos'], 'rathalos'), 'Rathalos');
+});
+
 test('results fit the contract, whatever is excluded', () => {
   const finder = createFinder(db, effects, engine);
   for (const index of sample(weapons, 6)) {
