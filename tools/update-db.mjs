@@ -90,8 +90,10 @@ const label = (type, k) => { const t = en.motion[['light-gun', 'heavy-gun'].incl
 const combos = buildCombos(motions.default);
 for (const [type, c] of Object.entries(combos)) {
   c.styles = c.styles.map(s => label(type, s).replace(/ Style$/, ''));
-  for (const x of [...c.combos, ...c.sp]) { x.names = x.steps.map(s => label(type, s)); for (const k of ['mv', 'sp', 'air', 'art', 'chg']) x[k] = Math.round(x[k] * 10) / 10; }
+  for (const x of [...c.combos, ...c.sp]) { x.names = x.steps.map(s => label(type, s)); for (const k of ['mv', 'sp', 'air', 'art', 'chg']) x[k] = Math.round(x[k] * 10) / 10; for (const k of ['artAir', 'artChg']) if (type !== 'gunlance' || !x[k]) delete x[k]; }
 }
+for (const c of Object.values(combos)) for (const x of Object.values(c.ammo ?? {})) { delete x.artAir; delete x.artChg; }
+combos.gunlance.fixed = (d['shelling-coeff'] ?? []).slice(1);
 const db = {
   source: { site: SITE, files: { ...files, en: enFile } },
   elements: d.elements, types: d.weaponType.map(k => ({ key: k, name: en.parts['weapon-type'][k], styles: combos[k].styles, stylesListed: d['sc-weapons'].includes(k) })),
@@ -136,6 +138,8 @@ for (const w of weapons) {
 }
 if (odd.length > weapons.length * 0.05) problems.push(`${odd.length} weapons lose power when upgraded`);
 for (const { key: t } of db.types) if (!combos[t] || !combos[t].sp.length || (!combos[t].combos.length && !combos[t].ammo)) problems.push(`no moves for ${t}`);
+const fixed = combos.gunlance?.fixed ?? [];
+if (fixed.length !== 10 || fixed.some((x, i) => !(x > (fixed[i - 1] ?? 0)))) problems.push('the fixed damage of gunlance shells is missing');
 if (JSON.stringify([weapons, armor, drift]).includes('null,null')) problems.push('missing references');
 if (old) for (const k of ['weapons', 'skills', 'sets', 'monsters']) if (db[k].length < old[k].length * 0.95) problems.push(`${k} shrank from ${old[k].length} to ${db[k].length}`);
 if (old) problems.push(...lostParts(old, db));
