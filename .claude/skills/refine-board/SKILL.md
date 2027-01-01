@@ -7,7 +7,7 @@ description: The daily refinement of Monster Hunter Now Helper. Reads new bugs a
 
 | Board | Where | Who writes |
 |---|---|---|
-| Public | Issues and Discussions of `zisisp/hunter-time-calculator` | Visitors. Also the nightly scripts, whose automatic token cannot write to another repository |
+| Public | Issues and Discussions of `zisisp/hunter-time-calculator` | Visitors only. Never an error an agent or a nightly script found |
 | Private | Issues of `zisisp/mhn-helper-board` | Agents only: errors, bugs, updates that are needed, and what Zed decided |
 
 Zed decides what goes ahead and how it is solved. Refinement only recommends: it changes no code, closes nothing and opens no pull request.
@@ -31,7 +31,7 @@ Any agent that finds an error, bug or needed update that is not part of its task
    - `gh api "$P/discussions?per_page=100"`, leaving out the Announcements category
    - `gh api "$B/issues?state=all&per_page=100"`
 
-   Read further pages while a page is full. A public post is new when no private issue links to it. Leave `offers-script` issues to the `update-offers` skill, unless one has been open for more than a day.
+   Read further pages while a page is full. A public post is new when no private issue links to it. Leave private issues labelled `offers-script` to the `update-offers` skill, unless one has been open for more than a day.
 2. Nothing new and no issue labelled `new`: stop, and post nothing.
 3. For each new post, join it to an existing private issue when it is the same thing, and otherwise open one that links to it. Leave out spam, and count it.
 4. Judge each new item:
