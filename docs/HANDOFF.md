@@ -101,6 +101,7 @@ The breakdown (`parts` and `moves` in `evaluate`) always adds up to the damage. 
 
 Judgement calls, all worth checking against real hunts. The weapon experts asked for most of them:
 
+- Bowguns fire all their ammo types in turn, one magazine of each, because a reload always loads the next type (official help pages faq/2276 and faq/2279; gamewith.jp and game8 say the same). Firing only the best type for the whole hunt would overrate a gun with a weak second type by up to a third. A well-timed evade reloads the same type, so a player who evades a lot does better than this; that is not counted.
 - Bowguns fire for 85% of the hunt (`PACE.gunFiring`). A piercing shot counts 78 MV, the first line of its table; mhn.quest's own comparison uses 97.5. Cluster ammo assumes that every blast hits.
 - Long sword style 2 needs the red gauge first: 9.5 s of plain combo.
 - Focus: 25% uptime for switch axe and none for insect glaive (the site lists no value), because it fills a gauge rather than speeding up attacks.
