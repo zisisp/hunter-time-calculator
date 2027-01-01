@@ -263,6 +263,7 @@ function drawAnswer() {
   const quiet = levelsAt(w.skills, choice.grade, w.sc ? choice.sc : 0).map(([s]) => db.skills[s]).filter((s) => ignored().includes(s.key));
   if (quiet.length) notes.push(t.ownSituational(quiet.map((s) => say(s.name))));
   if (w.partial) notes.push(t.partial);
+  if (w.sc === 'unknown' && choice.sc) notes.push(t.noBonus);
   if (w.suspect?.includes((choice.grade - 1) * 5 + choice.level - 1)) notes.push(t.suspect);
   const monster = db.monsters.find((m) => m.key === choice.monster);
   if (monster && ['fire', 'water', 'thunder', 'ice', 'dragon'].includes(w.ele) && !monster.weak[w.ele]) notes.push(t.notWeak(say(monster.name), t.elements[w.ele]));

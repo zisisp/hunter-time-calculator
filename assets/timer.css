@@ -29,8 +29,11 @@
 .mark.full { top: 0; height: var(--top); align-items: flex-end; padding-bottom: 14px; border-color: var(--line); }
 .mark.full b { font-size: 32px; }
 .mark.hunt { bottom: calc((100% - var(--top)) * 0.3); padding-bottom: 12px; transition: opacity 200ms ease; }
-.mark.hunt b { font-size: clamp(40px, 15vw, 68px); letter-spacing: -0.02em; }
+.mark.hunt b { font-size: clamp(40px, 18vw - 12px, 68px); letter-spacing: -0.02em; }
 :lang(ja) .mark.hunt b { font-size: clamp(38px, 12vw, 60px); }
+.mark.hunt { align-items: flex-end; }
+.goal { display: grid; gap: 4px; text-align: right; }
+.mark.hunt .goal b { color: var(--text); font-size: 24px; letter-spacing: 0; }
 .vessel.ready .mark.hunt { opacity: 0; }
 
 .ready-text {
