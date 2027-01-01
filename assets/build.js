@@ -2,12 +2,13 @@
  * The numbers come from build-worker.js. Text reaches the page through textContent only.
  */
 import { settings, icon } from './site.js';
+import { CHOICES, remember } from './storage.js';
 import { combobox, narrow } from './combobox.js';
 import { TEXT } from './build-text.js';
 import { PARTS, levelsAt, partTimeSkills, skillsLeftOut } from './build-model.js';
 
 const $ = (id) => document.getElementById(id);
-const KEY = 'mhn-helper:build';
+const KEY = CHOICES.build;
 const DEFAULTS = {
   type: 'shield-sword', weapon: '', from: '', count: 5, grade: 10, level: 5, sc: 20, monster: '', armorGrade: 10, counters: 5,
   eventGear: true, events: false, group: false, poison: false, paralysis: false, health: 'full', exclude: [], skillsOut: [], want: {}, uptime: {}, // weapon: "type:set"; from: the monster open in the picker; exclude: "part:set", or "weapon:type:set"
@@ -26,9 +27,7 @@ let gearSet = ''; // the monster whose gear is being left out
 function read() {
   try { return JSON.parse(localStorage.getItem(KEY) || '{}') ?? {}; } catch { return {}; }
 }
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(choice)); } catch { /* the choice lasts until the page closes */ }
-}
+const save = () => remember(KEY, JSON.stringify(choice));
 
 /* ------------------------------------------------------------------ */
 /* Text                                                                */

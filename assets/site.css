@@ -109,9 +109,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 .page { max-width: 760px; margin: 0 auto; padding: 0 var(--side) 12px; }
 .page > h1 { display: flex; align-items: center; min-height: 72px; padding-right: 60px; }
+body:has(.site-settings > :nth-child(2)) .page > h1 { padding-right: 112px; }
 
 .site-bar .site-name { display: none; }
-.site-settings { position: absolute; z-index: 2; top: 14px; right: var(--side); width: 44px; height: 44px; }
+.site-settings { position: absolute; z-index: 2; top: 14px; right: var(--side); display: flex; gap: 8px; height: 44px; }
 
 .round {
   display: grid;
@@ -343,6 +344,32 @@ html:has(.sheet[open]) { overflow: hidden; }
 .sheet .round { background: var(--raised-high); }
 .sheet fieldset { border: 0; }
 .sheet fieldset + fieldset, .sheet .field + .field { margin-top: 20px; }
+
+.account > .quiet { margin-top: 14px; }
+.account .row { border-top: 1px solid var(--line); }
+.account > p:first-child { margin-bottom: 16px; overflow-wrap: anywhere; }
+.account-message:not(:empty) { margin-bottom: 14px; }
+.google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  border: 1.5px solid var(--field-line);
+  border-radius: var(--radius);
+  background: #fff;
+  color: #1f1f1f;
+  font-size: 17px;
+  font-weight: 600;
+}
+.account button:disabled { opacity: 0.55; cursor: default; }
+.confirm { display: flex; flex-wrap: wrap; gap: 10px; }
+.prose section { margin-top: 20px; }
+.prose section p, .prose > p { margin-top: 10px; }
+.confirm[hidden] { display: none; }
+.confirm > p { flex-basis: 100%; }
+.confirm .danger { color: var(--danger); }
 
 /* Tables, inside folded parts */
 

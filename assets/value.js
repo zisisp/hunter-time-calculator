@@ -7,6 +7,7 @@
  * through textContent, input values or a checked http(s) link.
  */
 import { settings, icon } from './site.js';
+import { CHOICES, remember } from './storage.js';
 import { TEXT } from './value-text.js';
 
 /* ------------------------------------------------------------------ */
@@ -212,10 +213,10 @@ export function restoreValues(saved, items) {
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
-const VALUES_KEY = 'mhn-offer-value:item-values';
+const VALUES_KEY = CHOICES.itemValues;
 const COUNTED = new Set(['driftstone', 'driftgem', 'material-weapon-refining-parts', 'material-armor-refining-parts']);
-const QUEST_KEY = 'mhn-offer-value:quest';
-const SHOP_KEY = 'mhn-offer-value:shop';
+const QUEST_KEY = CHOICES.quest;
+const SHOP_KEY = CHOICES.shop;
 const STALE_DAYS = 3;   // the prices are checked every day
 
 function initPage() {
@@ -236,9 +237,7 @@ function initPage() {
     try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; }
   }
 
-  function save(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* kept until the page closes */ }
-  }
+  const save = (key, value) => remember(key, JSON.stringify(value));
 
   function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);

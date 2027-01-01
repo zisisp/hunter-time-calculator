@@ -1,9 +1,10 @@
 /* The health timer: drag the level, tap plus and minus, or type the numbers. */
 import { settings } from './site.js';
+import { CHOICES, remember as store } from './storage.js';
 
 const READY_SHARE = 0.3;
 const MINUTES_TO_FULL = 60;
-const MAX_HP_KEY = 'mhn-helper:max-hp';
+const MAX_HP_KEY = CHOICES.maxHp;
 
 /** Minutes until health reaches a share (0 to 1) of the maximum. */
 export function minutesTo(share, total, current) {
@@ -140,9 +141,7 @@ slider.addEventListener('input', () => setCurrent(slider.valueAsNumber));
 $('hpButton').addEventListener('click', () => $('hpSheet').showModal());
 
 function remember() {
-  if (totalInput.valueAsNumber > 0) {
-    try { localStorage.setItem(MAX_HP_KEY, totalInput.value); } catch { /* only convenience is lost */ }
-  }
+  if (totalInput.valueAsNumber > 0) store(MAX_HP_KEY, totalInput.value);
 }
 
 currentInput.addEventListener('input', () => { used(); calculate(); });
