@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { copyOfRepository } from '../repository.mjs';
 import { ROOT } from '../site.mjs';
 
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -26,4 +27,13 @@ test('a replaced pull request has no test of its own, and its replacement is kno
     assert.ok(!tested.has(Number(number)), `${number} is in no-test.json and still has a test`);
     if (replacedBy) assert.ok(tested.has(replacedBy) || withoutTest[replacedBy], `${number} is replaced by ${replacedBy}, which has no test`);
   }
+});
+
+test('the nightly data can still reach main when both checks are required there', (t) => {
+  const copy = copyOfRepository(t);
+  copy.write('data/site.json', '{ "version": "1.0", "updated": "2099-01-01" }\n');
+  const result = copy.run('bash', 'tools/publish-data.sh', 'Update game data', 'site.json');
+  assert.equal(result.status, 0, result.text);
+  const jobs = ['no-comments.yml', 'e2e.yml'].map((name) => fs.readFileSync(`${ROOT}/.github/workflows/${name}`, 'utf8').match(/^    name: (.+)$/m)[1]);
+  assert.deepEqual(copy.checksMarkedAsPassed(), jobs);
 });
