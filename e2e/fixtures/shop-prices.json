@@ -1,0 +1,133 @@
+{
+ "about": "Hand-kept. The store script cannot read these: it sees US prices only, and the in-app shop is not on the web. Every number was read on the linked page on the day in asOf. A price the page has no tier for is estimated from the nearest tier and shown with a \"≈\".",
+ "asOf": "2026-12-25",
+ "sources": [
+  {"name":"App Store, Greece","nameJa":"App Store（ギリシャ）","url":"https://apps.apple.com/gr/app/monster-hunter-now/id6445906110"},
+  {"name":"App Store, Estonia (Extreme Hunter Pass)","nameJa":"App Store（エストニア、エクストリームハンターパス）","url":"https://apps.apple.com/ee/app/monster-hunter-now/id6445906110"},
+  {"name":"App Store, Japan","nameJa":"App Store（日本）","url":"https://apps.apple.com/jp/app/monster-hunter-now/id6445906110"},
+  {"name":"App Store, United States","nameJa":"App Store（アメリカ）","url":"https://apps.apple.com/us/app/monster-hunter-now/id6445906110"},
+  {"name":"How to get Gems, official help page","nameJa":"公式ヘルプ「ジェムの入手方法」","url":"https://scopelyexplore.helpshift.com/hc/en/15-monster-hunter-now/faq/2381-how-to-get-gems/"},
+  {"name":"Premium quest prices in the app, official news","nameJa":"公式ニュース「アプリ内プレミアムクエストの価格」","url":"https://monsterhunternow.com/en/news/2-and-a-half-anniversary"},
+  {"name":"Price of the Seaside A outfit in 2024, Dexerto","nameJa":"Dexerto「2024年の【シーサイドA】衣装の価格」","url":"https://www.dexerto.com/monster-hunter-now/monster-hunter-now-players-angered-by-swimsuit-skin-price-that-costs-more-than-mh-world-2829517/"}
+ ],
+ "tiers": [
+  {"USD":1.99,"EUR":2.49,"JPY":280},
+  {"USD":4.99,"EUR":5.99,"JPY":700},
+  {"USD":6.99,"EUR":7.99,"JPY":980},
+  {"USD":9.99,"EUR":11.99,"JPY":1400},
+  {"USD":14.99,"EUR":17.99,"JPY":2100},
+  {"USD":19.99,"EUR":23.99},
+  {"USD":29.99,"EUR":35.99,"JPY":4200},
+  {"USD":49.99,"EUR":58.99,"JPY":7000},
+  {"USD":99.99,"EUR":119.99,"JPY":14000}
+ ],
+ "appPacks": [
+  {"gems":300,"USD":1.99,"first":true},
+  {"gems":750,"USD":4.99,"first":true},
+  {"gems":2250,"USD":14.99,"first":true,"web":"web.gem.2470"},
+  {"gems":4500,"USD":29.99,"first":true,"web":"web.gem.4950"},
+  {"gems":7500,"USD":49.99,"first":true,"web":"web.gem.8250"},
+  {"gems":15000,"USD":99.99,"first":true,"web":"web.gem.16500"},
+  {"gems":150,"USD":1.99},
+  {"gems":400,"USD":4.99},
+  {"gems":1400,"USD":14.99},
+  {"gems":3000,"USD":29.99},
+  {"gems":5000,"USD":49.99}
+ ],
+ "appPasses": [
+  {"web":"web.prime_hunter_pass","gems":2000},
+  {"web":"web.extreme_hunter_pass","gems":3000}
+ ],
+ "appQuest": {"gems":2250,"asOf":"2027-01-01","saleGems":980,"saleAsOf":"2026-03-09","source":"https://monsterhunternow.com/en/news/2-and-a-half-anniversary"},
+ "appShopAsOf": "2027-01-01",
+ "appOffers": [
+  {"id":"app.potion-50","category":"BUNDLE_PACKS","price":{"gems":2500},"contents":[{"item":"potion","qty":50}],"limit":3,"to":"2027-01-03T23:59Z"},
+  {"id":"app.paintball-10","category":"BUNDLE_PACKS","price":{"gems":600},"contents":[{"item":"paintball","qty":10}],"limit":3,"to":"2027-01-03T23:59Z"},
+  {"id":"app.ultra-hunting-ticket-10","category":"BUNDLE_PACKS","price":{"gems":1200},"contents":[{"item":"ultra-hunting-ticket","qty":10}],"limit":3,"to":"2027-01-03T23:59Z"},
+  {"id":"app.friend-link-token-10","category":"BUNDLE_PACKS","price":{"gems":270},"contents":[{"item":"friend-link-token","qty":10}],"limit":1,"to":"2027-01-03T23:59Z"},
+  {"id":"app.friend-link-token-30","category":"BUNDLE_PACKS","price":{"gems":800},"contents":[{"item":"friend-link-token","qty":30}],"limit":3,"to":"2027-01-03T23:59Z"},
+  {"id":"app.lockpin-20","category":"BUNDLE_PACKS","price":{"gems":450},"contents":[{"item":"lockpin","qty":20}],"limit":10,"to":"2027-01-03T23:59Z"},
+  {"id":"app.lockpin-50","category":"BUNDLE_PACKS","price":{"gems":1000},"contents":[{"item":"lockpin","qty":50}],"limit":10,"to":"2027-01-03T23:59Z"},
+  {"id":"app.ny-2027-gems","name":"NY 2027 Bargain Gems","web":"web.bundle_jan2027_ny_gem_pack","category":"BUNDLE_PACKS","price":{"money":14.99},"contents":[{"item":"gem","qty":2300}],"limit":1,"to":"2027-01-17T23:59Z"},
+  {"id":"app.ny-2027-gems-l","name":"NY 2027 Bargain Gems L","web":"web.bundle_jan2027_ny_gem_large_pack","category":"BUNDLE_PACKS","price":{"money":49.99},"contents":[{"item":"gem","qty":7500}],"limit":1,"to":"2027-01-17T23:59Z"},
+  {"id":"app.ny-expansion","name":"Expansion Pack (NY)","category":"BUNDLE_PACKS","price":{"gems":5000},"contents":[{"item":"item-box-slot","qty":1500},{"item":"special-carving-knife","qty":15},{"item":"tracker-scope","qty":15},{"item":"ultra-hunting-ticket","qty":20},{"item":"potion","qty":20}],"limit":1,"to":"2027-01-17T23:59Z"},
+  {"id":"app.ny-mini-expansion","name":"Mini Expansion Pack (NY)","category":"BUNDLE_PACKS","price":{"gems":2300},"contents":[{"item":"item-box-slot","qty":1000},{"item":"special-carving-knife","qty":10},{"item":"potion","qty":10}],"limit":1,"to":"2027-01-17T23:59Z"},
+  {"id":"app.winter-2026","name":"Winter 2026 Pack","category":"BUNDLE_PACKS","price":{"gems":3600},"contents":[{"item":"special-carving-knife","qty":10},{"item":"ultra-hunting-ticket","qty":10},{"item":"potion","qty":10},{"item":"paintball","qty":5}],"limit":1,"to":"2027-01-10T23:59Z"},
+  {"id":"app.hunt-support-jan","name":"Hunt Support Pack (January)","category":"BUNDLE_PACKS","price":{"gems":3600},"contents":[{"item":"potion","qty":10},{"item":"insta-smelt-solution","qty":20},{"item":"special-carving-knife","qty":5},{"item":"wander-powder","qty":5},{"item":"paintball","qty":5},{"item":"ultra-hunting-ticket","qty":5}],"to":"2027-01-31T23:59Z"},
+  {"id":"app.mini-hunt-support-jan","name":"Mini Hunt Support Pack (Jan)","category":"BUNDLE_PACKS","price":{"gems":400},"contents":[{"item":"potion","qty":2},{"item":"special-carving-knife","qty":1},{"item":"ultra-hunting-ticket","qty":1}],"limit":5,"to":"2027-01-31T23:59Z"},
+  {"id":"app.driftgem-winter-2026","name":"Driftgem (Winter 2026): Fire Attack, Pursuit, Focus or Burst","nameJa":"漂流珠：火属性攻撃強化、追撃、集中、連撃","category":"BUNDLE_PACKS","price":{"gems":2000},"contents":[{"item":"driftgem","qty":1}],"limit":3,"to":"2027-01-17T23:59Z"}
+ ],
+ "looks": [
+  {"name":"Seaside A outfit","nameJa":"【シーサイドA】衣装","gems":600,"sold":"2024-07","source":"https://www.dexerto.com/monster-hunter-now/monster-hunter-now-players-angered-by-swimsuit-skin-price-that-costs-more-than-mh-world-2829517/"},
+  {"name":"NY Greetings A outfit","nameJa":"【迎春A】衣装","gems":1000,"to":"2027-01-17T23:59Z","with":[{"item":"wander-droplet","qty":1},{"item":"potion","qty":3}]},
+  {"name":"Superhero outfit, 5 parts, with 2 stickers, a pose and a background","nameJa":"【トゥーンブレイヴ】衣装（5部位）、スタンプ2個、ポーズ、背景","gems":2000,"to":"2027-01-17T23:59Z"},
+  {"name":"NY Greetings stickers, 2 pieces","nameJa":"迎春スタンプ2個","gems":400,"to":"2027-01-17T23:59Z","other":true},
+  {"name":"Now Keyring Ticket","gems":500,"to":"2027-01-17T23:59Z","other":true}
+ ],
+ "appQuests": [
+  {"name":"Seregios","nameJa":"セルレギオス","gems":2250,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Seregios Dissenter","nameJa":"千刃竜の反逆鱗","qty":5,"rarity":6,"kind":2},
+    {"name":"Seregios Impaler","nameJa":"千刃竜の槍尾","qty":10,"rarity":5,"kind":7},
+    {"name":"Seregios Wingtalon","nameJa":"千刃竜の翼爪","qty":10,"rarity":4,"kind":8},
+    {"name":"Seregios Sunderer","nameJa":"千刃竜の刀角","qty":15,"rarity":3,"kind":8},
+    {"name":"Seregios Bladescale","nameJa":"千刃竜の刃鱗","qty":15,"rarity":2,"kind":11},
+    {"name":"Airblade Shard","nameJa":"千刃竜の飛刃片","qty":25,"rarity":1,"kind":11},
+    {"name":"Seregios Talon","nameJa":"千刃竜の爪","qty":25,"rarity":1,"kind":8}]},
+  {"name":"Velkhana","nameJa":"イヴェルカーナ","gems":2250,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Velkhana Horn","nameJa":"冰龍の角","qty":6,"rarity":6,"kind":8},
+    {"name":"Velkhana Tail","nameJa":"冰龍の尻尾","qty":10,"rarity":5,"kind":7},
+    {"name":"Elder Dragon Blood","nameJa":"古龍の血","qty":20,"rarity":4,"kind":20},
+    {"name":"Velkhana Shell","nameJa":"冰龍の甲殻","qty":40,"rarity":3,"kind":4},
+    {"name":"Velkhana Scale","nameJa":"氷晶の龍鱗","qty":40,"rarity":3,"kind":11}]},
+  {"name":"Riftborne Coral Pukei-Pukei","nameJa":"次元変異プケプケ亜種","gems":2500,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Coral Pukei-Pukei Riftscale","nameJa":"変異した水妖鳥の鱗","qty":4,"rarity":6,"kind":95},
+    {"name":"Coral Pukei-Pukei Primescale","nameJa":"水妖鳥の良質な鱗","qty":10,"rarity":5,"kind":11},
+    {"name":"Coral Pukei-Pukei Quill","nameJa":"水妖鳥の羽根","qty":10,"rarity":4,"kind":23},
+    {"name":"Coral Pukei-Pukei Sac","nameJa":"水妖鳥の喉袋","qty":12,"rarity":3,"kind":29},
+    {"name":"Coral Pukei-Pukei Tail","nameJa":"水妖鳥の尻尾","qty":30,"rarity":2,"kind":7},
+    {"name":"Coral Pukei-Pukei Scale","nameJa":"水妖鳥の鱗","qty":100,"rarity":1,"kind":11},
+    {"name":"Coral Pukei-Pukei Shell","nameJa":"水妖鳥の甲殻","qty":100,"rarity":1,"kind":4}]},
+  {"name":"Riftborne Azure Rathalos","nameJa":"次元変異リオレウス亜種","gems":2500,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Azure Rathalos Riftscale","nameJa":"変異した蒼火竜の鱗","qty":4,"rarity":6,"kind":95},
+    {"name":"Azure Rathalos Plate","nameJa":"蒼火竜の逆鱗","qty":10,"rarity":5,"kind":2},
+    {"name":"Azure Rathalos Primescale","nameJa":"蒼火竜の良質な鱗","qty":10,"rarity":4,"kind":11},
+    {"name":"Azure Rathalos Marrow","nameJa":"蒼火竜の骨髄","qty":12,"rarity":3,"kind":1},
+    {"name":"Azure Rathalos Tail","nameJa":"蒼火竜の尻尾","qty":30,"rarity":2,"kind":7},
+    {"name":"Azure Rathalos Scale","nameJa":"蒼火竜の鱗","qty":100,"rarity":1,"kind":11},
+    {"name":"Azure Rathalos Wingtalon","nameJa":"蒼火竜の翼爪","qty":100,"rarity":1,"kind":8}]},
+  {"name":"Riftborne Zinogre","nameJa":"次元変異ジンオウガ","gems":2500,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Zinogre Riftshell","nameJa":"変異した雷狼竜の甲殻","qty":4,"rarity":6,"kind":88},
+    {"name":"Zinogre Horn","nameJa":"雷狼竜の角","qty":10,"rarity":5,"kind":8},
+    {"name":"Zinogre Primeclaw","nameJa":"雷狼竜の良質な爪","qty":10,"rarity":4,"kind":8},
+    {"name":"Zinogre Shockfur","nameJa":"雷狼竜の帯電毛","qty":12,"rarity":3,"kind":1},
+    {"name":"Zinogre Tail","nameJa":"雷狼竜の尻尾","qty":30,"rarity":2,"kind":7},
+    {"name":"Zinogre Claw","nameJa":"雷狼竜の爪","qty":100,"rarity":1,"kind":8},
+    {"name":"Zinogre Shell","nameJa":"雷狼竜の甲殻","qty":100,"rarity":1,"kind":4}]},
+  {"name":"Riftborne Legiana","nameJa":"次元変異レイギエナ","gems":2500,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Legiana Riftscale","nameJa":"変異した風漂竜の鱗","qty":4,"rarity":6,"kind":95},
+    {"name":"Legiana Plate","nameJa":"風漂竜の逆鱗","qty":10,"rarity":5,"kind":2},
+    {"name":"Legiana Primescale","nameJa":"風漂竜の良質な鱗","qty":10,"rarity":4,"kind":11},
+    {"name":"Legiana Webbing","nameJa":"風漂竜の翼膜","qty":12,"rarity":3,"kind":23},
+    {"name":"Legiana Claw","nameJa":"風漂竜の爪","qty":30,"rarity":2,"kind":8},
+    {"name":"Legiana Scale","nameJa":"風漂竜の鱗","qty":100,"rarity":1,"kind":11},
+    {"name":"Legiana Hide","nameJa":"風漂竜の皮","qty":100,"rarity":1,"kind":10}]},
+  {"name":"Riftborne Deviljho","nameJa":"次元変異イビルジョー","gems":2500,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Deviljho Riftscale","nameJa":"変異した恐暴竜の黒鱗","qty":4,"rarity":6,"kind":95},
+    {"name":"Deviljho Scalp","nameJa":"恐暴竜の頭殻","qty":10,"rarity":5,"kind":9},
+    {"name":"Deviljho Primehide","nameJa":"恐暴竜の良質な皮","qty":10,"rarity":4,"kind":10},
+    {"name":"Deviljho Talon","nameJa":"恐暴竜の鉤爪","qty":12,"rarity":3,"kind":8},
+    {"name":"Deviljho Tail","nameJa":"恐暴竜の尻尾","qty":30,"rarity":2,"kind":7},
+    {"name":"Deviljho Scale","nameJa":"恐暴竜の黒鱗","qty":100,"rarity":1,"kind":11},
+    {"name":"Deviljho Hide","nameJa":"恐暴竜の黒皮","qty":100,"rarity":1,"kind":10}]},
+  {"name":"Riftborne Black Diablos","nameJa":"次元変異ディアブロス亜種","gems":2500,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Black Diablos Riftshell","nameJa":"変異した黒角竜の甲殻","qty":4,"rarity":6,"kind":88},
+    {"name":"Black Diablos Marrow","nameJa":"黒角竜の骨髄","qty":10,"rarity":5,"kind":1},
+    {"name":"Black Diablos Primeshell","nameJa":"黒角竜の良質な甲殻","qty":10,"rarity":4,"kind":4},
+    {"name":"Black Diablos Ridge","nameJa":"黒角竜の背甲","qty":12,"rarity":3,"kind":1},
+    {"name":"Black Diablos Tailcase","nameJa":"黒角竜の尾甲","qty":30,"rarity":2,"kind":1},
+    {"name":"Black Diablos Fang","nameJa":"黒角竜の牙","qty":100,"rarity":1,"kind":8},
+    {"name":"Black Diablos Shell","nameJa":"黒角竜の甲殻","qty":100,"rarity":1,"kind":4}]},
+  {"name":"Wyvern Gem Shard","nameJa":"竜玉のかけら","gems":900,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Wyvern Gem Shard","nameJa":"竜玉のかけら","qty":3,"rarity":6,"kind":3}]}
+ ]
+}

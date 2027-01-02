@@ -67,7 +67,7 @@ Never type a number into `data/mhn.json`, guess one, or commit that file or `dat
 
 ## 5. Prove it, publish it
 
-1. `node tools/update-db.mjs` and `node tools/check-game-data.mjs`, live, must both end with exit code 0, and `node --test tools/*.test.mjs` must pass.
+1. `node tools/update-db.mjs` and `node tools/check-game-data.mjs`, live, must both end with exit code 0, and `node --test tools/*.test.mjs` must pass. Add the end-to-end test of this pull request as `e2e/README.md` says, and run `node e2e/run.mjs`.
 2. Compare five weapons, armor pieces or skills in the new `data/mhn.json` with the official pages, the new and changed ones first. One mismatch means: stop and report.
 3. Put the data back with `git checkout data/mhn.json data/names-ja.json`. Commit, push the branch and open a pull request to `main`: what was new, what you changed, what you compared. Never push to `main` directly.
 4. Start the update: `gh api -X POST $R/actions/workflows/update-game-data.yml/dispatches -f ref=<main or the branch> [-F 'inputs[accept_large_changes]=true']`. From a branch it runs the repaired script and publishes only the data files to `main`. Wait for the run. From a branch that changes only `data/effects.json`, `tools/skills-reviewed.json` and `tools/known-gaps.json` this step can wait until after the merge.
@@ -76,7 +76,7 @@ Never type a number into `data/mhn.json`, guess one, or commit that file or `dat
 
 You merge these pull requests yourself, without waiting for the user. This covers only your own pull request from such a branch, and only when all of this holds:
 
-- The files changed are among the scripts named in step 4, `tools/game-data.test.mjs`, `tools/skills-reviewed.json`, `tools/known-gaps.json` and `data/effects.json`. Check with `gh api $R/pulls/<n>/files --jq '.[].filename'`.
+- The files changed are among the scripts named in step 4, `tools/game-data.test.mjs`, `tools/skills-reviewed.json`, `tools/known-gaps.json` and `data/effects.json`, plus the new `e2e/prs/pr-<its own number>-….test.mjs`, or a line for it in `e2e/no-test.json` when only the lists of known gaps and reviewed skills changed. Check with `gh api $R/pulls/<n>/files --jq '.[].filename'`.
 - Its checks are green on its last commit, and it has no conflict.
 - The run in step 5, if one was needed, succeeded from that same commit.
 - No review comment points out a real error that is still there.
