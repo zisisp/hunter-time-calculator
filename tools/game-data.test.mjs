@@ -33,6 +33,18 @@ const makePages = () => {
   };
 };
 
+test('weapons get the name they have in the game, without its level, also in Japanese', () => {
+  const db = makeDb(), pages = makePages(), ja = makePages();
+  for (const [p, name] of [[pages, 'Crab Lance+ 5'], [ja, 'カニランス改５']]) {
+    p.weapons.weapons.a.grades.at(-1).name = 'WEAPON_NAME_9';
+    p.weapons.guideTranslations.WEAPON_NAME_9 = name;
+  }
+  overlay(db, pages);
+  assert.equal(db.weapons[0].name, 'Crab Lance+');
+  assert.ok(!('name' in db.weapons[2]));
+  assert.equal(japaneseNames(pages, ja)['Crab Lance+'], 'カニランス改');
+});
+
 test('the official numbers replace missing and old ones, and what only mhn.quest has stays', () => {
   const db = makeDb(), { corrected, notes } = overlay(db, makePages());
   const [lance, , event] = db.weapons;

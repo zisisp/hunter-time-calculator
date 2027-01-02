@@ -16,10 +16,10 @@ test('typing a number in any list of the build page chooses exactly that number'
   assert.equal((await saved()).grade, 1);
   await setNumber(page, '#grade', 9);
   await setNumber(page, '#level', 3);
+  await setNumber(page, '#monster', 'zinogre');
   await page.locator('#choices [data-sheet=optionsSheet]').click();
   await setNumber(page, '#armorGrade', 8);
   await setNumber(page, '#sc', 10);
-  await setNumber(page, '#monster', 'zinogre');
   await page.locator('#optionsSheet summary', { hasText: 'The hunt' }).click();
   await setNumber(page, '#counters', 8);
   const { grade, level, armorGrade, sc, counters, monster } = await saved();

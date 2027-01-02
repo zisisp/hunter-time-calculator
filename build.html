@@ -52,7 +52,8 @@
       <div class="field"><label for="grade" data-ja="グレード">Grade</label><input type="text" id="grade" inputmode="numeric"></div>
       <div class="field"><label for="level" data-ja="レベル">Level</label><input type="text" id="level" inputmode="numeric"></div>
       <button type="button" class="button" data-sheet="optionsSheet"><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#settings"/></svg><span data-ja="詳細設定">Options</span></button>
-      <div class="field wide"><label for="wantMore" data-ja="必ず入れるスキル">Skills the build must have</label><input type="text" id="wantMore"></div>
+      <div class="field" id="monsterField"><label for="monster" data-ja="狩るモンスター">Monster you hunt</label><input type="text" id="monster"></div>
+      <div class="field" id="wantField"><label for="wantMore" data-ja="必ず入れるスキル">Must-have skills</label><input type="text" id="wantMore"></div>
       <ul class="chosen wide" id="wantList"></ul>
     </form>
     <section id="result" aria-live="polite" aria-busy="true">
@@ -109,7 +110,6 @@
   <div class="options">
     <div class="field"><label for="armorGrade" data-ja="防具のグレード">Armor grade</label><input type="text" id="armorGrade" inputmode="numeric"></div>
     <div class="field" id="scField"><label for="sc" data-ja="スタイル強化">Style level</label><input type="text" id="sc" inputmode="numeric"></div>
-    <div class="field" id="monsterField"><label for="monster" data-ja="狩るモンスター">Monster you hunt</label><input type="text" id="monster"></div>
   </div>
   <details>
     <summary><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#exclude"/></svg><span class="name" data-ja="使わないもの">Leave out</span><svg class="icon" aria-hidden="true"><use href="assets/icons/icons.svg#down"/></svg></summary>

@@ -131,10 +131,12 @@ const added = addEventWeapons(db, JSON.parse(fs.readFileSync(path.join(root, 'da
 const official = Object.fromEntries(await Promise.all(PAGES.map(async p => [p, await officialPage(p, 'en')])));
 const { corrected, notes } = overlay(db, official, new Set(Object.keys(effects)), Object.fromEntries((old?.skills ?? []).filter(s => s.kind).map(s => [s.kind, s.key])));
 db.source = { ...db.source, official: pageUrl('weapons') };
-if ([...db.skills, ...db.monsters].some(x => !namesJa[x.name])) {
-  const ja = Object.fromEntries(await Promise.all(['skills', 'monsters'].map(async p => [p, await officialPage(p, 'ja').catch(e => { notes.push(`Japanese names: ${e.message}`); })])));
+const named = [...db.skills, ...db.monsters, ...db.weapons.filter(w => w.name)];
+if (named.some(x => !namesJa[x.name])) {
+  const ja = Object.fromEntries(await Promise.all(['skills', 'monsters', 'weapons'].map(async p => [p, await officialPage(p, 'ja').catch(e => { notes.push(`Japanese names: ${e.message}`); })])));
   const names = japaneseNames(official, ja);
-  for (const x of [...db.skills, ...db.monsters]) if (names[x.name]) namesJa[x.name] ??= names[x.name];
+  const before = fs.existsSync(JA) ? JSON.parse(fs.readFileSync(JA, 'utf8')) : {};
+  for (const x of named) if (names[x.name] ?? before[x.name]) namesJa[x.name] ??= names[x.name] ?? before[x.name];
 }
 const { weapons, armor, skills, sets, monsters, driftstones: drift, combos } = db, title = k => sets.find(s => s.key === k)?.name ?? k;
 

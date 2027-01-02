@@ -166,6 +166,16 @@ Every dropdown of the site, on this page and on the offers page, is a text field
 
 `build.html`, `assets/build.js`, `build-text.js`, `build.css`, `build-worker.js`, `combobox.js`. Choices are remembered in the browser under `mhn-helper:build`. Japanese names come from `data/names-ja.json`, which the updater writes.
 
+The monster you hunt stands next to the weapon, because it changes everything; a cross clears it. What makes every number doubtful, such as an element the monster is not weak to, comes above the builds. Less urgent notes, the number of builds to show and the skills left out by default come below them. "Share" copies an address with every choice; whoever opens it sees that build and keeps their own choices (Zed, 2027-01-02, from a review of the site).
+
+Armor has the grade of the weapon unless another is chosen, and the line above the builds says which armor grade, style level and driftstones are assumed, so that a hunter who is not at the end of the game sees it.
+
+`name` of a weapon is its name in the game at grade 10, from the official weapons page, with the Japanese one in `names-ja.json`. Event weapons are not on that page, so only those in `data/event-weapons.json` have one.
+
+### Dragon against Kirin and Namielle
+
+Checked on 2027-01-02, after a visitor asked. They are the only two monsters where mhn.quest (dragon 100) and the official monster page (not a weakness) disagree. GameWith lists dragon for them "only while covered" in lightning or water, altema says dragon removes that cover, and a player in the official forum (topic 58160) reports from the game's own video that dragon stays at 1.0x on Kirin and fire gets 1.5x. So 100% stays, and the page says that it holds only while the monster is covered. Nobody has published how long that is.
+
 ### Oddities in the source
 
 - Every weapon type has two styles. `data/styles.json` holds their names and the official help page of each, by hand. mhn.quest has the moves of nine types. For the insect glaive it has Tetraseal Slash and Awakened Kinsect Attack among the basic moves, and `tools/combos.mjs` moves them to their styles; the hits of the awakened Kinsect are missing, which its high `TYPE_PACE` makes up for. Style 1 is too: its parry and its vaulting loop are not modelled, and its Enhanced Kinsect Spiker stays in style 2, where mhn.quest lists it, although the help page names it under style 1. For the bow, both bowguns and the hunting horn nobody has published numbers (searched on 2027-01-01), so their styles are not counted and the page says so.

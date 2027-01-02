@@ -165,7 +165,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   position: fixed;
   z-index: 5;
   inset: auto 0 0;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding: 0 64px env(safe-area-inset-bottom) 0;
   background: var(--ground-deep);
   view-transition-name: tabs;
 }
@@ -223,9 +223,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 .to-top {
   position: fixed;
-  z-index: 4;
-  right: max(12px, calc(50% - 436px));
-  bottom: calc(var(--tabs) + 6px + env(safe-area-inset-bottom));
+  z-index: 6;
+  right: 12px;
+  bottom: calc((var(--tabs) - 44px) / 2 + env(safe-area-inset-bottom));
   border: 1.5px solid var(--field-line);
 }
 .to-top .icon { transform: rotate(180deg); }
@@ -451,7 +451,7 @@ html.recolor::view-transition-group(*) { animation: none; }
   .tabs ul { gap: 8px; }
   .tabs a { flex-direction: row; gap: 8px; height: 72px; padding: 0 16px; font-size: 16px; white-space: nowrap; }
   .tabs i { top: auto; bottom: 0; width: calc(100% - 32px); border-radius: 3px 3px 0 0; }
-  .to-top { bottom: 24px; }
+  .to-top { z-index: 4; right: max(12px, calc(50% - 436px)); bottom: 24px; }
   .types { grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px; }
   .sections ul { flex-wrap: wrap; }
   .page > h1 { min-height: 96px; padding: 0; font-size: 32px; }

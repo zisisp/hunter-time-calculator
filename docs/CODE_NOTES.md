@@ -47,6 +47,10 @@ The code has no comments (see `CLAUDE.md`). This file holds what someone must kn
 - Worker messages. In: `{id, index, options, effort}`, or with `count` for the best builds of one style. Out: `{id, index, results}` with a summary per style, or `{id, error}`. A failed download is reported with the first question.
 - The first worker answers for the chosen weapon; all of them share a ranking.
 - `choice.weapon` is `"type:set"`, `choice.from` the monster open in the picker, `choice.exclude` holds `"part:set"` or `"weapon:type:set"`.
+- The address is `#type:set`, and a shared link adds `?` and the choices that differ from `DEFAULTS` (`sharedChoices`, `choicesFrom`). Skills go by their official `kind`, because their order in the data changes. What a link says passes through `tidy`, like saved choices. While `visiting` is not null, `save` writes to the address and never to the visitor's own saved choices.
+- `choice.armorGrade` 0 means the same grade as the weapon. `read` turns a saved 10 and 10, the old default, into 0.
+- `COVERED` lists the monsters that take dragon only while covered. See `HANDOFF.md`, "Dragon against Kirin and Namielle".
+- `moves.html#type/<address of the build>` lets the moves page go back to the same build.
 - `delete choice.stones` removes what an earlier version of the page saved.
 - After each redraw the controls are new elements, so the focus is put back by hand. Not for a combobox: the focus would open its list again.
 - Text reaches the page through `textContent` only.

@@ -28,8 +28,15 @@ export function readPage(html, page) {
   throw new Error(`the official ${page} page has no data block with "${page}"; its layout has changed`);
 }
 
+const weaponName = (weapon, words) => words[weapon.grades.at(-1).name]?.replace(/\s*[\d０-９]+$/, '');
+
 export function japaneseNames(english, japanese) {
   const out = {};
+  const japaneseWeapons = new Map(values(japanese.weapons?.weapons).map((x) => [x.id, x]));
+  for (const x of values(english.weapons?.weapons)) {
+    const name = weaponName(x, english.weapons.guideTranslations), ja = japaneseWeapons.has(x.id) && weaponName(japaneseWeapons.get(x.id), japanese.weapons.guideTranslations);
+    if (name && ja && ja !== name) out[name] = ja;
+  }
   for (const page of ['skills', 'monsters']) for (const [k, name] of Object.entries(english[page].guideTranslations)) {
     const ja = japanese[page]?.guideTranslations?.[k];
     if (/^(SKILL_NAME|MONSTER_NAME)/.test(k) && typeof ja === 'string' && ja && ja !== name) out[name] = ja;
@@ -129,7 +136,8 @@ export function overlay(db, pages, modelled = new Set(), keyOfKind = {}) {
   for (const [x, type, set, known] of pairs) {
     const ele = x.element === 'NO_ELEMENT' ? null : x.element.toLowerCase(), id = `${set.name} ${type}`;
     const w = known ?? { set: set.key, type, ele, atk: Array(50).fill(0), skills: [] };
-    const wrong = new Set();
+    const wrong = new Set(), name = weaponName(x, words);
+    if (name) w.name = name;
     if (known && w.ele !== ele) { wrong.add('element'); w.ele = ele; }
     if (!ele) delete w.eleVal; else w.eleVal ??= Array(50).fill(0);
     if (!w.aff && x.grades.some((g) => g.levels.some((l) => l.critical))) w.aff = Array(50).fill(0);

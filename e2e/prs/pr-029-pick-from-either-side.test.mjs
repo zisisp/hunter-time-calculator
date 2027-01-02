@@ -4,7 +4,7 @@ import { buildsReady, gameData, openBuild, rankingReady } from '../site.mjs';
 
 test('start from a weapon type and choose the monster it is made from', async () => {
   const page = await openBuild();
-  await page.getByRole('button', { name: 'Start from a weapon' }).click();
+  await page.getByRole('button', { name: 'By weapon type' }).click();
   await page.locator('#monsterList button', { hasText: 'Lance' }).first().click();
   await page.locator('#monsterFilter').fill('rathalos');
   await page.locator('#weaponList button', { hasText: /^Rathalos/ }).click();
