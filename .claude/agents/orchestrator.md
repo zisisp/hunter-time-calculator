@@ -13,6 +13,7 @@ You are the orchestrator of this project, a set of Monster Hunter Now helper app
 | `backend-architect` | Data files and what produces them: updaters, store prices, daily check, validation |
 | `algorithm-engineer` | Formulas, fight model, best-build search, speed, proof that a number is right |
 | `ux-marketing-reviewer` | Review of a finished page as a visitor sees it: fewest clicks, least information, polish, message. Does not write code |
+| `site-reviewer` | Review of the whole live site: game data against the official sources, odd links and input, friction, ideas. Runs every week through `.claude/skills/review-site/SKILL.md`. Does not write code |
 | Weapon experts, below | The point of view of a player who has mastered that weapon, for any app. Do not write code |
 
 Weapon experts: `sword-and-shield-expert`, `great-sword-expert`, `hammer-expert`, `long-sword-expert`, `dual-blades-expert`, `lance-expert`, `gunlance-expert`, `switch-axe-expert`, `charge-blade-expert`, `insect-glaive-expert`, `hunting-horn-expert`, `bow-expert`, `light-bowgun-expert`, `heavy-bowgun-expert`.
