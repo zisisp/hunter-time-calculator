@@ -436,7 +436,7 @@ function initPage() {
   }
 
   function appQuestsNow() {
-    const quests = (prices.appQuestsNow ?? []).filter((q) => !hasEnded(q)).sort(soonestFirst);
+    const quests = (prices.appQuests ?? []).filter((q) => !hasEnded(q)).sort(soonestFirst);
     if (!quests.length) return null;
     const show = (name) => {
       const chosen = quests.find((q) => q.name === name);
@@ -703,7 +703,7 @@ function initPage() {
   }
 
   let shownEnds = '';
-  const endsNow = () => [...limitedOffers(data), ...offersIn('app', data, prices).filter(isLimited), ...(prices.appQuestsNow ?? []).filter((q) => !hasEnded(q)), ...offersIn('web', data, prices).filter((o) => o.rewards)].map((o) => `${o.id ?? o.name} ${endText(o)}`).join();
+  const endsNow = () => [...limitedOffers(data), ...offersIn('app', data, prices).filter(isLimited), ...(prices.appQuests ?? []).filter((q) => !hasEnded(q)), ...offersIn('web', data, prices).filter((o) => o.rewards)].map((o) => `${o.id ?? o.name} ${endText(o)}`).join();
   function followTime() {
     if (!document.hidden && !['quest', 'questNow'].includes(document.activeElement?.id) && shownEnds !== endsNow()) drawTables();
   }

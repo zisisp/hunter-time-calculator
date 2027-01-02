@@ -64,7 +64,7 @@
   {"name":"NY Greetings stickers, 2 pieces","nameJa":"迎春スタンプ2個","gems":400,"to":"2027-01-17T23:59Z","other":true},
   {"name":"Now Keyring Ticket","gems":500,"to":"2027-01-17T23:59Z","other":true}
  ],
- "appQuestsNow": [
+ "appQuests": [
   {"name":"Seregios","nameJa":"セルレギオス","gems":2250,"to":"2027-01-10T23:59Z","rewards":[
     {"name":"Seregios Dissenter","nameJa":"千刃竜の反逆鱗","qty":5,"rarity":6,"kind":2},
     {"name":"Seregios Impaler","nameJa":"千刃竜の槍尾","qty":10,"rarity":5,"kind":7},
