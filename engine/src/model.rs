@@ -96,7 +96,6 @@ pub struct Ctx {
     gauge: f64,
     sp_seconds: f64,
     after_special: f64,
-    zone: f64,
     pub reckless: i32,
     resuscitate: [f64; 16],
     coalescence: [f64; 16],
@@ -198,7 +197,6 @@ impl Ctx {
             sp_seconds: r.f(),
             reckless: r.i(),
             after_special: r.f(),
-            zone: r.f(),
             resuscitate: r.arr(),
             coalescence: r.arr(),
             effects: vec![Effect { sum: [SPARE as u8; ROWS], add: [[0.0; ROWS]; 6], fight: false }; n * t],
@@ -452,7 +450,7 @@ impl Weapon {
         let stun = (attack + element) * s[STUN_MV] * (1.0 + s[STUN_UP]) * f.cat[9] * (1.0 + all) * BLAST;
         let burst = shell * (f.shells[0] * (1.0 + all + s[DMG_ART]) + s[DMG_AIR] * f.shells[1] + s[DMG_CHG] * f.shells[2] + s[DMG_LAST] * f.shells[3] + s[DMG_FIRST] * f.dodged[1] + s[WAKE_MV] * f.opener[1])
             + sp_shell * f.sp_shells * (1.0 + all + s[DMG_ART] + s[DMG_SP]);
-        ((hit * landed + morph) * c.zone + stun + burst) * (1.0 + s[SPEED]) / 100.0 + attack_with(0.0) * (s[GUARD_MV] + s[PARRY_MV] * f.parries) * BLAST / 100.0
+        (hit * landed + morph + stun + burst) * (1.0 + s[SPEED]) / 100.0 + attack_with(0.0) * (s[GUARD_MV] + s[PARRY_MV] * f.parries) * BLAST / 100.0
     }
 
     pub fn score(&self, c: &Ctx, stance: usize, value: usize, rotation: usize, levels: &Levels) -> f64 {

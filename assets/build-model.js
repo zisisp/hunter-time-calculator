@@ -5,13 +5,12 @@ const DAMAGE_ELEMENTS = ['fire', 'water', 'thunder', 'ice', 'dragon'];
 
 export const PACE = { mvPerSecond: 44.3, specialSeconds: 5, counters: 5, gunFiring: 0.85, redBladeSeconds: 9.5, redBladeRate: 36 };
 export const TYPE_PACE = {
-  'shield-sword': [0.58, 0.72, 0.69], 'great-sword': [1.31, 1.24, 1.26], hammer: [0.73, 1.18, 0.81], 'long-sword': [0.78, 1.01, 0.79], 'dual-blades': [0.69, 0.79, 0.66],
-  lance: [0.84, 0.8, 1.03], 'charge-blade': [1.06, 1.32, 0.96], gunlance: [0.99, 1.05, 1.08], 'switch-axe': [0.83, 0.86, 0.88], 'hunting-horn': [0.77, 0.87, 0.9],
-  'insect-glaive': [1.04, 1.02, 1.43], bow: [0.73, 0.95, 0.82], 'light-gun': [0.98, 1.16, 1.24], 'heavy-gun': [0.77, 0.78, 1.21],
+  'shield-sword': [0.57, 0.71, 0.68], 'great-sword': [1.31, 1.24, 1.26], hammer: [0.73, 1.18, 0.81], 'long-sword': [0.78, 1.01, 0.79], 'dual-blades': [0.69, 0.79, 0.66],
+  lance: [0.84, 0.8, 1.03], 'charge-blade': [1.07, 1.34, 0.96], gunlance: [0.99, 1.05, 1.09], 'switch-axe': [0.83, 0.87, 0.89], 'hunting-horn': [0.77, 0.86, 0.9],
+  'insect-glaive': [1.04, 1.02, 1.42], bow: [0.72, 0.94, 0.82], 'light-gun': [0.98, 1.16, 1.24], 'heavy-gun': [0.77, 0.77, 1.21],
 };
 const ATTACKS = 10, POWER = 36, BLAST = 1.3, BOOST_SECONDS = 15, TEAMMATE = 'shield-sword';
 const LASTS = 20;
-const HIT = { hammer: 1, 'hunting-horn': 1, bow: 2, 'light-gun': 2, 'heavy-gun': 2 };
 
 export const SUMS = ['atkBase', 'atk', 'atkAll', 'ele', 'elePct', 'dmg', 'dmgAir', 'dmgChg', 'dmgArt', 'dmgSp', 'elePctChg',
   'aff', 'affWeak', 'affLate', 'fill', 'fillLate', 'speed', 'critDmg', 'critEle', 'lateUp', 'hp', 'eleHp', 'eleAtk', 'atkPerAff',
@@ -104,6 +103,7 @@ function skillEntries(db, effects, key, ctx, stance) {
       case 'wakeMv': add(e.k, 2 * ailmentTimes(db, effects, ctx.type, ailment).length); break;
       case 'parryMv': rows.push([SUM.parryMv, e.v.map((v) => (ctx.monster?.power ?? POWER) + v)]); break;
       case 'stunMv': add(e.k, up); break;
+      case 'spMv': add(e.k, zonesOf(db, ctx)[0]); break;
       case 'atk': case 'atkBase': case 'atkAll': case 'aff': case 'speed': add(e.k, up); break;
       case 'dmg': add(e.gaugeFull ? 'dmgFull' : 'dmg', up); break;
       case 'ele': case 'eleHp': case 'eleAtk': case 'critEle': if (elemental) add(e.k, up); break;
@@ -142,11 +142,16 @@ export function levelsAt(skills, grade, sc = 0) {
   return out;
 }
 
-export function softSpot(db, type, monster) {
-  const i = HIT[type] ?? 0;
-  if (monster?.soft) return monster.soft[i] / 100;
-  const all = db.monsters.flatMap((m) => (m.soft ? [m.soft[i]] : [])).sort((a, b) => a - b);
-  return all.length ? all[all.length >> 1] / 100 : 1;
+export function softSpots(db, monster) {
+  const middle = (i) => { const all = db.monsters.flatMap((m) => (m.soft ? [m.soft[i]] : [])).sort((a, b) => a - b); return all[all.length >> 1] ?? 100; };
+  return [...(monster?.soft ?? [0, 1, 2].map(middle)).map((x) => x / 100), BLAST];
+}
+
+export const zonesOf = (db, ctx) => (ctx.zone ? Array(4).fill(ctx.zone) : softSpots(db, ctx.monster));
+
+function onZones(c, zones) {
+  const first = c.first && [c.first[0] * zones[(c.first[2] ?? 1) - 1], c.first[1]];
+  return { ...c, ...Object.fromEntries(Object.entries(c.kinds ?? {}).map(([name, values]) => [name, values.reduce((sum, v, i) => sum + v * zones[i], 0)])), ...(first && { first }) };
 }
 
 export function buildContext(db, effects, ctx) {
@@ -182,7 +187,6 @@ export function buildContext(db, effects, ctx) {
   });
   const share = (key) => uptimeOf(db, effects, key, ctx);
   const shares = {
-    zone: ctx.zone ?? softSpot(db, ctx.type, ctx.monster),
     weakSpot: share('弱點特效'), late: share('力量解放'), perSpecial: ctx.uptime?.['屬性攻擊強化【SP】'] === undefined ? LASTS / FIGHT_SECONDS / share('屬性攻擊強化【SP】') : 1e6,
     blights: ['死裡逃生', '轉禍為福'].map((key) => (ctx.uptime?.[key] === undefined ? blightUptimes(db, key) : Array.from({ length: 16 }, (_, m) => (m ? ctx.uptime[key] / 100 : 0)))),
   };
@@ -224,14 +228,14 @@ export function comboSeconds(db, type, combo, style = combo.style, pace = PACE) 
 }
 
 export function rotations(db, weapon, style, options = {}) {
-  const pace = { ...PACE, ...options }, m = db.combos[weapon.type];
+  const pace = { ...PACE, ...options }, m = db.combos[weapon.type], spots = options.zones ?? softSpots(db, null), zones = weapon.type === 'gunlance' ? [...spots.slice(0, 3), 1] : spots;
   const fits = (c) => c.v == null || c.v === weapon.v;
-  const own = m.sp.filter((c) => style && c.style === style), special = (own.length ? own : m.sp.filter((c) => !c.style && fits(c))).reduce((a, b) => (b.mv > a.mv ? b : a));
+  const own = m.sp.filter((c) => style && c.style === style), special = (own.length ? own : m.sp.filter((c) => !c.style && fits(c))).map((c) => onZones(c, zones)).reduce((a, b) => (b.mv > a.mv ? b : a));
   const spShells = shellsOf(special, weapon.type), spRest = thrustsOf(special, spShells);
   const sp = { mv: spRest.mv, cat: shares(spRest), shells: spShells[0], opener: openerOf(special, weapon.type), name: special.names.join(', ') };
   if (weapon.ammo) {
     const magazines = weapon.ammo.map((a) => {
-      const shot = m.ammo[m.ammo[a.cat] ? a.cat : 'status'];
+      const shot = onZones(m.ammo[m.ammo[a.cat] ? a.cat : 'status'], zones);
       const cat = ['sleep', 'poison', 'paralysis'].includes(a.cat) ? 'status' : a.cat;
       const mag = { mv: shot.mv * a.n, sp: shot.sp * a.n, air: 0, chg: 0, art: shot.art * a.n, last: shot.mv, stun: (shot.stun ?? 0) * a.n };
       const seconds = (rec, rel) => (db.frames.reload[gunStep(a.rel, rel, 'reload', weapon.type, a)] + a.n * db.frames.recoil[gunStep(a.rec, rec, 'recoil', weapon.type, a)]) / 60 / pace.gunFiring / TYPE_PACE[weapon.type][style];
@@ -246,8 +250,8 @@ export function rotations(db, weapon, style, options = {}) {
   const inStyle = (n) => m.combos.filter((c) => (weapon.arrow ? weapon.arrow.includes(c.v) : c.style === n && fits(c)));
   const list = inStyle(style);
   if (!list.some((c) => !c.counter)) list.push(...inStyle(0).filter((c) => !c.counter));
-  const timed = list.map((c) => {
-    const t = comboSeconds(db, weapon.type, c, style, pace);
+  const timed = list.map((listed) => {
+    const t = comboSeconds(db, weapon.type, listed, style, pace), c = { ...onZones(listed, zones), last: weapon.type === 'gunlance' ? listed.last : (listed.last ?? 0) * zones[3] };
     const plain = shellsOf(c, weapon.type), rest = boostThrusts(c, thrustsOf(c, plain)), shells = boostShells(c, plain);
     return { c: rest, rate: rest.mv / t, t, gauge: c.sp / t, cat: shares(rest, weapon.type === 'bow' ? 'bow' : null).map((x) => x / t), shells: shells.map((x) => x / t), opener: openerOf(c, weapon.type), name: c.names.join(' → '), shellBoost: c.shellBoost ?? 1, evades: c.steps.some((s) => EVADES.test(s)), perfect: c.steps.some((s) => /^(perfect-evade|quickstep-evade)/.test(s)) };
   });
@@ -356,8 +360,8 @@ export function evaluate(db, context, values, rot, stance, levels) {
     counter: burst(c.shells, c.count) + (rot.counter ? S.dmgFirst * dodged * opener[1] * shot : 0),
     special: specials * rot.special.shells * (1 + bonus + S.dmgArt + S.dmgSp) * values.spShell * (1 + S.speed) / 100 + S.dmgFirst * dodgedSpecials * rot.special.opener[1] * shot,
   };
-  const landed = moves.combo + moves.counter + moves.special, zone = context.shares.zone, scale = landed * zone * (1 + S.speed) / 100, both = (attack + element) * scale;
-  const morph = inHunt(7) * (1 + bonus + S.dmgMorph) * zone * (1 + S.speed) / 100, own = base * weak * pct;
+  const landed = moves.combo + moves.counter + moves.special, scale = landed * (1 + S.speed) / 100, both = (attack + element) * scale;
+  const morph = inHunt(7) * (1 + bonus + S.dmgMorph) * (1 + S.speed) / 100, own = base * weak * pct;
   const parts = {
     attack: attack * scale, element: element * scale,
     critical: both * plus + own * critEle * scale + ((attack + element) * (morphed.plus - plus) + own * (morphed.critEle - critEle)) * morph,
@@ -375,9 +379,9 @@ export function evaluate(db, context, values, rot, stance, levels) {
 
 export function packContext(db, context) {
   const { used, stances, tables, need, parts, stones, ctx } = context, out = [];
-  const { zone, weakSpot, late, perSpecial, blights: [re, co] } = context.shares;
+  const { weakSpot, late, perSpecial, blights: [re, co] } = context.shares;
   out.push(used.length, stances.length, SUMS.length, weakSpot, late,
-    !context.elemental ? 0 : ctx.monster ? (ctx.monster.weak[ctx.ele] ?? 0) / 100 : 1, FIGHT_SECONDS, GAUGE, ctx.specialSeconds ?? PACE.specialSeconds, context.local.get(context.reckless) ?? -1, perSpecial, zone, ...re, ...co);
+    !context.elemental ? 0 : ctx.monster ? (ctx.monster.weak[ctx.ele] ?? 0) / 100 : 1, FIGHT_SECONDS, GAUGE, ctx.specialSeconds ?? PACE.specialSeconds, context.local.get(context.reckless) ?? -1, perSpecial, ...re, ...co);
   stances.forEach((s) => out.push(PLAY.indexOf(s.play)));
   used.forEach((id, i) => out.push(db.skills[id].max, stones.has(id) ? 1 : 0, need[i], Math.min(ctx.want?.get(id) ?? 0, db.skills[id].max)));
   used.forEach((id) => stances.forEach((_, t) => {

@@ -70,7 +70,8 @@ function sum(hits, acc) {
   for (const hit of hits) {
     const [mv, kind, sp = 0, stun = 0, n, air, , , art, chg] = hit, { shield, morph } = traits.get(hit) ?? {};
     const k = n || 1, v = mv * k;
-    if (mv) acc.first ??= [mv, art ? 1 : 0];
+    if (mv) acc.first ??= [mv, art ? 1 : 0, kind];
+    for (const [name, counts] of [['mv', true], ['shield', shield], ['morph', morph], ['air', air], ['art', art], ['chg', chg]]) if (counts) acc[`${name}:${kind}`] += v;
     acc.mv += v; acc.sp += sp * k; acc.stun += stun * k;
     if (kind !== BLAST) acc.hits += k;
     if (shield) acc.shield += v;
@@ -80,7 +81,16 @@ function sum(hits, acc) {
     if (chg) acc.chg += v;
   }
 }
-const zero = () => ({ mv: 0, sp: 0, air: 0, art: 0, chg: 0, artAir: 0, artChg: 0, shield: 0, morph: 0, stun: 0, hits: 0 });
+const BY_KIND = ['mv', 'shield', 'morph', 'air', 'art', 'chg'], KINDS = [1, 2, 3, 4];
+const zero = () => ({ mv: 0, sp: 0, air: 0, art: 0, chg: 0, artAir: 0, artChg: 0, shield: 0, morph: 0, stun: 0, hits: 0, ...Object.fromEntries(BY_KIND.flatMap((name) => KINDS.map((kind) => [`${name}:${kind}`, 0]))) });
+const splitByKind = (x) => {
+  x.kinds = {};
+  for (const name of BY_KIND) {
+    const values = KINDS.map((kind) => Math.round(x[`${name}:${kind}`] * 10) / 10);
+    KINDS.forEach((kind) => delete x[`${name}:${kind}`]);
+    if (values.some(Boolean)) x.kinds[name] = values;
+  }
+};
 const merge = (c, a, share = 1) => { for (const k of Object.keys(zero())) c[k] += a[k] * share; };
 const mvOf = m => { const a = zero(); if (m.hits) sum(m.hits, a); return a.mv; };
 
@@ -194,7 +204,7 @@ export function buildCombos(motions) {
     if (c.style === 2 && c.steps.at(-1) === 'axe-boost-additional-hit' && renew.every(s => M['charge-blade'][s])) { const a = zero(); renew.forEach(s => sum(M['charge-blade'][s], a)); merge(c, a, 1 / 3); c.n += 6 / 3; } }
   if (M['dual-blades']['feral-demon-mode-start']) { const a = zero(); sum(M['dual-blades']['feral-demon-mode-start'], a); out['dual-blades'].sp.push({ style: 1, v: null, steps: ['feral-demon-mode-start'], n: 1, counter: false, ...a, sp: 0 }); }
   { const i = motions['hunting-horn'].findIndex(r => r.type === 'echo-sp'), l = i < 0 ? [] : motions['hunting-horn'][i + 1];
-    const mv = Math.min(...(Array.isArray(l) ? l : []).filter(m => m.hits).map(mvOf)); if (Number.isFinite(mv)) for (const c of out['hunting-horn'].sp) c.mv += 4 * mv; }
+    const mv = Math.min(...(Array.isArray(l) ? l : []).filter(m => m.hits).map(mvOf)); if (Number.isFinite(mv)) for (const c of out['hunting-horn'].sp) { c.mv += 4 * mv; c[`mv:${BLUNT}`] += 4 * mv; } }
   for (const c of out['insect-glaive'].combos) if (c.steps.includes('awakened-kinsect-attack-approach')) { c.style = 2; c.counter = true; c.limited = true; }
   const seal = M['insect-glaive']?.['tetraseal-slash'];
   if (seal) {
@@ -210,7 +220,7 @@ export function buildCombos(motions) {
   if (spin && out.hammer) for (const n of [1, 3, 16]) {
     const a = zero(); sum([[12, 2, 2, 1, 0, 0, 0, 0, 0, 1]], a);
     for (let i = 0; i < n; i++) sum([spin[i][0]], a);
-    sum([spin[n - 1][1]], a); a.chg = a.mv;
+    sum([spin[n - 1][1]], a); a.chg = a.mv; KINDS.forEach((kind) => { a[`chg:${kind}`] = a[`mv:${kind}`]; });
     out.hammer.combos.push({ style: 1, v: null, steps: ['startup', `spin ×${n}`, 'spinning-finisher'], n: n + 5, counter: false, ...a });
   }
 
@@ -257,5 +267,7 @@ export function buildCombos(motions) {
   }
   out['light-gun'] = { styles: [], combos: [], ammo, sp: [{ style: 0, v: null, steps: ['ammo-501'], n: 1, ...sp['501'] }] };
   out['heavy-gun'] = { styles: [], combos: [], ammo, sp: [{ style: 0, v: '0', steps: ['ammo-503'], n: 1, ...sp['503'] }, { style: 0, v: '1', steps: ['ammo-504'], n: 1, ...sp['504'] }] };
+  const all = new Set(Object.values(out).flatMap((t) => [...t.combos, ...t.sp, ...Object.values(t.ammo ?? {})]));
+  all.forEach(splitByKind);
   return out;
 }

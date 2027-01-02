@@ -1,4 +1,4 @@
-import { buildContext, packContext, packWeapon, unpack, weaponValues, rotations, stylesOf, levelsAt, playable } from './build-model.js';
+import { buildContext, packContext, packWeapon, unpack, weaponValues, rotations, stylesOf, levelsAt, playable, zonesOf } from './build-model.js';
 
 export async function loadEngine(bytes) {
   const { instance } = await WebAssembly.instantiate(bytes, {});
@@ -46,7 +46,7 @@ export function createFinder(db, effects, engine) {
     if (context.parts.some((p) => !p.length)) return [];
     const own = levelsAt(weapon.skills, o.grade, sc), values = weaponValues(db, weapon, o.grade, o.level, sc, o.fixed);
     return stylesOf(db, weapon, sc).filter((s) => o.style == null || o.style === s).flatMap((style) => {
-      const rots = rotations(db, weapon, style, o.pace).filter((r) => context.stances.some((s) => playable(r, s)));
+      const rots = rotations(db, weapon, style, { ...o.pace, zones: zonesOf(db, context.ctx) }).filter((r) => context.stances.some((s) => playable(r, s)));
       if (!rots.length) return [];
       return run(packWeapon(context, own, values, rots)).map((raw) => ({ raw, weapon: index, style, context, weaponLevels: own, ...unpack(db, context, values, rots, raw, own) }));
     });
