@@ -13,7 +13,7 @@ Signing in with Google is optional and makes a visitor's choices follow them to 
 
 ## Bugs and ideas
 
-Every page ends with two links, built by `buildContact` in `assets/site.js`: **Report a bug** opens the form in `.github/ISSUE_TEMPLATE/bug.yml` with the page already filled in, and **Forum** opens the repository's Discussions. Anyone can read both; writing needs a GitHub account. What agents find goes to a private board instead, and a daily refinement recommends what to do: `.claude/skills/refine-board/SKILL.md`.
+Every page ends with two links, built by `buildContact` in `assets/site.js`: **Report a bug** opens the bug form with the page already filled in, and **Forum** opens the Discussions. Both live in [`zisisp/mhn-helper-forum`](https://github.com/zisisp/mhn-helper-forum), a public repository without code; its `.github/ISSUE_TEMPLATE` holds the form. Anyone can read both; writing needs a GitHub account. What agents find goes to a private board instead, and a daily refinement recommends what to do: `.claude/skills/refine-board/SKILL.md`.
 
 ## Version and update date
 

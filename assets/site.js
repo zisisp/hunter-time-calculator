@@ -18,11 +18,11 @@ export function mergeSettings(guess, saved) {
   };
 }
 
-const REPOSITORY = 'https://github.com/zisisp/hunter-time-calculator';
+const FORUM = 'https://github.com/zisisp/mhn-helper-forum';
 
 export const contactLinks = (page) => ({
-  bug: `${REPOSITORY}/issues/new?${new URLSearchParams({ template: 'bug.yml', page })}`,
-  forum: `${REPOSITORY}/discussions`,
+  bug: `${FORUM}/issues/new?${new URLSearchParams({ template: 'bug.yml', page })}`,
+  forum: `${FORUM}/discussions`,
 });
 
 export function versionText({ version, updated }) {

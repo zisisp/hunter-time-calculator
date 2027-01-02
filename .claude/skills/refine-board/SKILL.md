@@ -7,7 +7,7 @@ description: The daily refinement of Monster Hunter Now Helper. Reads new bugs a
 
 | Board | Where | Who writes |
 |---|---|---|
-| Public | Issues and Discussions of `zisisp/hunter-time-calculator` | Visitors only. Never an error an agent or a nightly script found |
+| Public | Issues and Discussions of `zisisp/mhn-helper-forum`, which holds no code | Visitors only. Never an error an agent or a nightly script found |
 | Private | Issues of `zisisp/mhn-helper-board` | Agents only: errors, bugs, updates that are needed, and what Zed decided |
 
 Zed decides what goes ahead and how it is solved. Refinement only recommends: it changes no code, closes nothing and opens no pull request.
@@ -26,7 +26,7 @@ Any agent that finds an error, bug or needed update that is not part of its task
 
 ## Daily refinement
 
-1. Collect, with `P=repos/zisisp/hunter-time-calculator` and `B=repos/zisisp/mhn-helper-board`:
+1. Collect, with `P=repos/zisisp/mhn-helper-forum` and `B=repos/zisisp/mhn-helper-board`:
    - `gh api "$P/issues?state=open&per_page=100"`, without the entries that have `pull_request`
    - `gh api "$P/discussions?per_page=100"`, leaving out the Announcements category
    - `gh api "$B/issues?state=all&per_page=100"`
