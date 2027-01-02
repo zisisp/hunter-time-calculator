@@ -103,6 +103,7 @@ h3 { margin: 18px 0 6px; font-size: 17px; font-weight: 600; }
 .shares .track { height: 10px; border-radius: 5px; background: var(--raised); overflow: hidden; }
 .shares .bar { display: block; height: 100%; background: var(--health); }
 .shares .bar.negative { background: var(--danger); }
+.calculation .assumed { color: var(--text); }
 .step h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 16px 0 4px; }
 .step h3 b { font-weight: 700; }
 .step ul { padding-left: 12px; border-left: 2px solid var(--line); list-style: none; }
