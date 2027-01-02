@@ -151,7 +151,7 @@ export const zonesOf = (db, ctx) => (ctx.zone ? Array(4).fill(ctx.zone) : softSp
 
 function onZones(c, zones) {
   const first = c.first && [c.first[0] * zones[(c.first[2] ?? 1) - 1], c.first[1]];
-  return { ...c, ...Object.fromEntries(Object.entries(c.kinds ?? {}).map(([name, values]) => [name, values.reduce((sum, v, i) => sum + v * zones[i], 0)])), ...(first && { first }) };
+  return { ...c, listedMv: c.mv, ...Object.fromEntries(Object.entries(c.kinds ?? {}).map(([name, values]) => [name, values.reduce((sum, v, i) => sum + v * zones[i], 0)])), ...(first && { first }) };
 }
 
 export function buildContext(db, effects, ctx) {
@@ -232,19 +232,19 @@ export function rotations(db, weapon, style, options = {}) {
   const fits = (c) => c.v == null || c.v === weapon.v;
   const own = m.sp.filter((c) => style && c.style === style), special = (own.length ? own : m.sp.filter((c) => !c.style && fits(c))).map((c) => onZones(c, zones)).reduce((a, b) => (b.mv > a.mv ? b : a));
   const spShells = shellsOf(special, weapon.type), spRest = thrustsOf(special, spShells);
-  const sp = { mv: spRest.mv, cat: shares(spRest), shells: spShells[0], opener: openerOf(special, weapon.type), name: special.names.join(', ') };
+  const sp = { mv: spRest.mv, listedMv: special.listedMv - spShells[0], cat: shares(spRest), shells: spShells[0], opener: openerOf(special, weapon.type), name: special.names.join(', ') };
   if (weapon.ammo) {
     const magazines = weapon.ammo.map((a) => {
       const shot = onZones(m.ammo[m.ammo[a.cat] ? a.cat : 'status'], zones);
       const cat = ['sleep', 'poison', 'paralysis'].includes(a.cat) ? 'status' : a.cat;
-      const mag = { mv: shot.mv * a.n, sp: shot.sp * a.n, air: 0, chg: 0, art: shot.art * a.n, last: shot.mv, stun: (shot.stun ?? 0) * a.n };
+      const mag = { mv: shot.mv * a.n, listedMv: shot.listedMv * a.n, sp: shot.sp * a.n, air: 0, chg: 0, art: shot.art * a.n, last: shot.mv, stun: (shot.stun ?? 0) * a.n };
       const seconds = (rec, rel) => (db.frames.reload[gunStep(a.rel, rel, 'reload', weapon.type, a)] + a.n * db.frames.recoil[gunStep(a.rec, rec, 'recoil', weapon.type, a)]) / 60 / pace.gunFiring / TYPE_PACE[weapon.type][style];
-      return { mv: mag.mv, sp: mag.sp, cat: shares(mag, cat), seconds, opener: shot.first?.[0] ?? 0 };
+      return { mv: mag.mv, listedMv: mag.listedMv, sp: mag.sp, cat: shares(mag, cat), seconds, opener: shot.first?.[0] ?? 0 };
     });
     const sum = (of) => magazines.reduce((total, x) => total + of(x), 0);
     const cycle = (rec, rel) => sum((x) => x.seconds(rec, rel)), t = cycle(0, 0), gun = [];
     for (let rec = 0; rec < 4; rec++) for (let rel = 0; rel < 4; rel++) gun.push(t / cycle(rec, rel));
-    const main = { rate: sum((x) => x.mv) / t, gauge: sum((x) => x.sp) / t, cat: magazines[0].cat.map((_, i) => sum((x) => x.cat[i]) / t), shells: [0, 0, 0, 0], opener: [sum((x) => x.opener) / magazines.length, 0], name: [...new Set(weapon.ammo.map((a) => a.name))].join(' → ') };
+    const main = { rate: sum((x) => x.mv) / t, listedRate: sum((x) => x.listedMv) / t, gauge: sum((x) => x.sp) / t, cat: magazines[0].cat.map((_, i) => sum((x) => x.cat[i]) / t), shells: [0, 0, 0, 0], opener: [sum((x) => x.opener) / magazines.length, 0], name: [...new Set(weapon.ammo.map((a) => a.name))].join(' → ') };
     return [{ main, counter: null, special: sp, gun, evades: false, perfect: false, dodges: pace.counters, parries: 0, boost: 0 }];
   }
   const inStyle = (n) => m.combos.filter((c) => (weapon.arrow ? weapon.arrow.includes(c.v) : c.style === n && fits(c)));
@@ -253,7 +253,7 @@ export function rotations(db, weapon, style, options = {}) {
   const timed = list.map((listed) => {
     const t = comboSeconds(db, weapon.type, listed, style, pace), c = { ...onZones(listed, zones), last: weapon.type === 'gunlance' ? listed.last : (listed.last ?? 0) * zones[3] };
     const plain = shellsOf(c, weapon.type), rest = boostThrusts(c, thrustsOf(c, plain)), shells = boostShells(c, plain);
-    return { c: rest, rate: rest.mv / t, t, gauge: c.sp / t, cat: shares(rest, weapon.type === 'bow' ? 'bow' : null).map((x) => x / t), shells: shells.map((x) => x / t), opener: openerOf(c, weapon.type), name: c.names.join(' → '), shellBoost: c.shellBoost ?? 1, evades: c.steps.some((s) => EVADES.test(s)), perfect: c.steps.some((s) => /^(perfect-evade|quickstep-evade)/.test(s)) };
+    return { c: rest, listedMv: (c.listedMv - plain[0]) * (c.thrustBoost ?? 1), rate: rest.mv / t, t, gauge: c.sp / t, cat: shares(rest, weapon.type === 'bow' ? 'bow' : null).map((x) => x / t), shells: shells.map((x) => x / t), opener: openerOf(c, weapon.type), name: c.names.join(' → '), shellBoost: c.shellBoost ?? 1, evades: c.steps.some((s) => EVADES.test(s)), perfect: c.steps.some((s) => /^(perfect-evade|quickstep-evade)/.test(s)) };
   });
   const yields = (x) => [x.rate, x.gauge, ...x.cat, ...x.shells, ...x.opener, x.c.parry ? 1 : 0, x.c.counter && !x.c.dodge ? 0 : 1];
   const keep = (l) => l.filter((a, i) => !l.some((b, j) => i !== j && (!b.evades || a.evades) && (!b.perfect || a.perfect) && yields(b).every((x, k) => x >= yields(a)[k])
@@ -266,8 +266,8 @@ export function rotations(db, weapon, style, options = {}) {
     if (b && !b.c.parry && !(b.c.dodge && b.opener.some((x, k) => x > a.opener[k])) && b.rate <= a.rate && [...b.cat, ...b.shells].every((x, k) => x <= [...a.cat, ...a.shells][k])) continue;
     const count = b ? Math.min(pace.counters, Math.floor(FIGHT_SECONDS / 2 / b.t)) : 0;
     out.push({
-      main: { rate: a.rate, gauge: a.gauge, cat: a.cat, shells: a.shells, opener: a.opener, name: a.name },
-      counter: b && { limited: !!b.c.limited, count, seconds: b.t, mv: b.c.mv, sp: b.c.sp, cat: b.cat.map((x) => x * b.t), shells: b.shells.map((x) => x * b.t), opener: b.opener, name: b.name },
+      main: { rate: a.rate, listedRate: a.listedMv / a.t, gauge: a.gauge, cat: a.cat, shells: a.shells, opener: a.opener, name: a.name },
+      counter: b && { limited: !!b.c.limited, count, seconds: b.t, mv: b.c.mv, listedMv: b.listedMv, sp: b.c.sp, cat: b.cat.map((x) => x * b.t), shells: b.shells.map((x) => x * b.t), opener: b.opener, name: b.name },
       special: a.shellBoost > 1 ? { ...sp, shells: sp.shells * a.shellBoost } : sp, gun: Array(16).fill(1), evades: a.evades || !!b?.evades, perfect: a.perfect || !!b?.perfect, dodges: !b ? pace.counters : b.c.dodge ? count : 0, parries: b?.c.parry ? count : 0, boost: (a.c.boost ?? 0) * guarded,
     });
   }
@@ -378,7 +378,7 @@ export function evaluate(db, context, values, rot, stance, levels) {
   const damage = Object.values(parts).reduce((a, b) => a + b, 0);
   for (const k of Object.keys(moves)) moves[k] = (landed && moves[k] * (damage - apart) / landed) + shells[k];
   for (const k of ['stunning', 'reflection', 'retaliation']) moves[k] = parts[k];
-  const used = { S, terms, weak, late, onWeak, gun, seconds, spSeconds, spMv, mv, shield, chg, inHunt, opener, dodged, dodgedSpecials, landed, base, bonusShare: { dmg: 1, dmgFull: noFill ? 0.5 : 1, resuscitate: re[mask], coalescence: co[mask] }, specialShare: Math.min(1, specials * context.shares.perSpecial) };
+  const used = { S, terms, cutZone: S.spMv ? zonesOf(db, context.ctx)[0] : 1, weak, late, onWeak, gun, seconds, spSeconds, spMv, mv, shield, chg, inHunt, opener, dodged, dodgedSpecials, landed, base, bonusShare: { dmg: 1, dmgFull: noFill ? 0.5 : 1, resuscitate: re[mask], coalescence: co[mask] }, specialShare: Math.min(1, specials * context.shares.perSpecial) };
   return { damage, parts, moves, attack, element, affinity, specials, mv, noFill, used };
 }
 

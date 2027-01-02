@@ -301,13 +301,16 @@ function details(r, w) {
 function calculationOf(r) {
   const t = T(), words = t.calculation, c = r.calculation;
   if (!words || !c) return null;
-  const whole = (n) => Math.round(n).toLocaleString(settings.lang), tenth = (n) => (Math.round(n * 10) / 10).toLocaleString(settings.lang);
+  const whole = (n) => Math.round(n).toLocaleString(settings.lang), tenth = (n) => (Math.round(n * 10) / 10).toLocaleString(settings.lang), hundredth = (n) => (Math.round(n * 100) / 100).toLocaleString(settings.lang);
   const signed = (text) => text.replace('-', '−'), points = (n) => signed(whole(n) === '-0' ? '0' : whole(n)), percent = (n) => signed(`${tenth(n * 100)}%`);
   const skillAt = (id) => `${say(db.skills[id].name)} ${Math.min(r.levels.find(([s]) => s === id)?.[1] ?? 0, db.skills[id].max) || ''}`.trim();
   const whyOf = (name, row) => {
     if (row.name === 'hits') return `${c.element ? `(${points(c.attack.total)} + ${points(c.element.total)})` : points(c.attack.total)} × ${points(c.hits.total)} ÷ 100`;
     if (row.affinity) return `${percent(row.affinity)} × ${percent(row.extra)}`;
-    if (row.each) return row.name === 'combo' ? words.perSecond(tenth(row.times), tenth(row.each)) : `${tenth(row.times)} × ${tenth(row.each)}`;
+    if (row.each) {
+      const each = tenth(row.listed ?? row.each), part = row.part && Math.abs(row.part - 1) > 0.005 ? ` × ${hundredth(row.part)}` : '';
+      return `${row.name === 'combo' ? words.perSecond(tenth(row.times), each) : `${tenth(row.times)} × ${each}`}${part}`;
+    }
     if (row.name === 'weakness') return `× ${percent(row.percent)}`;
     return row.percent === undefined ? '' : `${row.percent > 0 ? '+' : ''}${percent(row.percent)}`;
   };

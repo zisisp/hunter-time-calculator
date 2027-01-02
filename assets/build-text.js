@@ -15,7 +15,7 @@ export const TEXT = {
     calculation: {
       title: 'The calculation', intro: 'The numbers behind this build. A percentage counts only for the hits it affects, and only for the time the skill is active. Small rounding differences are possible.',
       steps: { sum: 'Damage', attack: 'Attack', element: 'Element', hits: 'Motion values', affinity: 'Affinity', critical: 'Extra damage of a critical hit', shells: 'Shells (fixed damage)' },
-      about: { sum: 'Attack × motion values ÷ 100, then critical hits and other effects. Each number is explained below.', sumElement: '(Attack + element) × motion values ÷ 100, then critical hits and other effects. Each number is explained below.', hits: 'The strength of all your hits in 75 seconds, on the weakest part of the monster. 100 is one hit with your full attack and element. The combo fills the time left after counters and specials.' },
+      about: { sum: 'Attack × motion values ÷ 100, then critical hits and other effects. Each number is explained below.', sumElement: '(Attack + element) × motion values ÷ 100, then critical hits and other effects. Each number is explained below.', hits: 'All your hits in 75 seconds. 100 is one hit with your full attack and element. The last factor is the weakest part of the monster; explosions always count × 1.3. The combo fills the time left after counters and specials.' },
       rows: { weapon: 'Weapon', boost: 'Lance Boost after a guard', weakness: 'Weakness of the monster', capped: 'Over 100% is lost', critical: 'Every critical hit', hits: 'All hits', combo: 'Combo', counter: 'Counters', special: 'Special' },
       also: 'Other effects, already included', perSecond: (n, each) => `${n} s × ${each}/s`,
       indirect: { gauge: 'Changes how often the special is ready', noSpecial: 'Attacks no longer fill the Special Gauge', loading: 'Makes the shots faster', morph: 'More affinity on morph attacks', late: 'Latent Power lasts longer', critical: 'Stronger element on critical hits', negative: 'Turns negative affinity into damage', health: 'More health, so more element' },
@@ -59,7 +59,7 @@ export const TEXT = {
     calculation: {
       title: '計算式', intro: 'この装備の計算に使った数値です。％は、対象の攻撃と発動している時間の分だけ計算します。端数処理でわずかにずれることがあります。',
       steps: { sum: 'ダメージ', attack: '攻撃力', element: '属性値', hits: 'モーション値', affinity: '会心率', critical: '会心時の追加ダメージ', shells: '砲撃（固定ダメージ）' },
-      about: { sum: '攻撃力 × モーション値 ÷ 100に、会心などの効果を加えます。各数値の内訳は下にあります。', sumElement: '（攻撃力＋属性値）× モーション値 ÷ 100に、会心などの効果を加えます。各数値の内訳は下にあります。', hits: '75秒間の全攻撃の威力の合計です（最も柔らかい部位に当てた場合）。100で攻撃力と属性値の1回分です。コンボは、カウンターとSPスキル以外の時間に行います。' },
+      about: { sum: '攻撃力 × モーション値 ÷ 100に、会心などの効果を加えます。各数値の内訳は下にあります。', sumElement: '（攻撃力＋属性値）× モーション値 ÷ 100に、会心などの効果を加えます。各数値の内訳は下にあります。', hits: '75秒間の全攻撃の合計です。100で攻撃力と属性値の1回分です。最後の倍率は最も柔らかい部位の肉質で、爆発は常に × 1.3です。コンボは、カウンターとSPスキル以外の時間に行います。' },
       rows: { weapon: '武器', boost: '槍の強化（ガード後）', weakness: 'モンスターの弱点', capped: '100%を超えた分は無効', critical: '会心の基本値', hits: '全攻撃', combo: 'コンボ', counter: 'カウンター', special: 'SPスキル' },
       also: 'その他の効果（計算済み）', perSecond: (n, each) => `${n}秒 × ${each}/秒`,
       indirect: { gauge: 'SPスキルの回数が変わる', noSpecial: '攻撃でSPゲージが溜まらない', loading: '射撃が速くなる', morph: '変形攻撃の会心率が上がる', late: '力の解放が長く続く', critical: '会心時に属性が強くなる', negative: 'マイナス会心がダメージになる', health: '体力が増え、属性値が上がる' },
