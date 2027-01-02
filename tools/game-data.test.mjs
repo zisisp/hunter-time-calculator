@@ -56,6 +56,16 @@ test('a new monster and its gun can be added without mhn.quest', () => {
   assert.deepEqual([gun.set, gun.sc, gun.ammo], ['newmonster', 'unknown', [{ name: 'Water Ammo', cat: 'normal', n: 6, rec: 0, rel: 1 }]]);
 });
 
+test('a weapon whose customization has an empty table counts as one with unknown bonuses', () => {
+  const db = makeDb(), event = db.weapons[2];
+  db.sets.push({ key: 'event', name: 'Some Event' });
+  event.sc = 22;
+  db.sc[22] = {};
+  assert.match(overlay(db, makePages()).notes.join(), /bonuses .*Some Event/);
+  assert.equal(event.sc, 'unknown');
+  assert.ok(gaps(db).includes('Some Event: Style Customization bonuses'));
+});
+
 test('a second run changes nothing', () => {
   const db = makeDb(); overlay(db, makePages());
   const before = JSON.stringify(db), { corrected } = overlay(db, makePages());
