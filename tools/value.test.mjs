@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  addUp, daysSince, gemPacksIn, gemRate, groupOutfits, outfitValue, hasEnded, hasStarted, itemPrices, limitedOffers, offersIn, parseAmount, priceIn, questMaterials, questShares, restoreValues, splitPrice, timeLeft, timesYourMoney, toInputText, webExtras,
+  addUp, daysSince, gemPacksIn, gemRate, groupOutfits, outfitValue, hasEnded, hasStarted, itemPrices, limitedOffers, offersIn, parseAmount, priceIn, questMaterials, soonestFirst, restoreValues, splitPrice, timeLeft, timesYourMoney, toInputText, webExtras,
 } from '../assets/value.js';
 import { guessSettings, mergeSettings } from '../assets/site.js';
 import { TEXT } from '../assets/value-text.js';
@@ -183,6 +183,11 @@ test('limited offers: packs and offers on sale now, the one that ends first on t
   assert.equal(list[1].price.money, 5);
 });
 
+test('the offer that ends first comes first, and one without an end comes last', () => {
+  const order = [{ id: 'open' }, { id: 'late', to: '2027-01-17T23:59Z' }, { id: 'soon', to: '2027-01-03T23:59Z' }, { id: 'late-too', to: '2027-01-17T23:59Z' }].sort(soonestFirst);
+  assert.deepEqual(order.map((o) => o.id), ['soon', 'late', 'late-too', 'open']);
+});
+
 test('time left is given in the largest whole unit', () => {
   const left = (to) => Object.values(timeLeft(to, new Date('2027-01-05T00:00Z'))).join(' ');
   assert.equal(left('2027-01-07T23:59Z'), 'day 2');
@@ -216,6 +221,10 @@ test('the offers of the app name known items, have one price and an end, and dis
   const worthOf = (id) => pricesFile.appOffers.find((o) => o.id === id).contents.reduce((sum, c) => sum + c.qty * offersFile.items.find((i) => i.id === c.item).gemsPerUnit, 0);
   assert.equal(worthOf('app.hunt-support-jan'), 4800);
   assert.equal(worthOf('app.winter-2026'), 5550);
-  for (const quest of pricesFile.appQuestsNow.filter((q) => q.rewards)) near(questShares(quest.rewards).reduce((sum, r) => sum + r.share * r.qty, 0), 1);
+  for (const quest of pricesFile.appQuestsNow) {
+    assert.ok(quest.name && quest.nameJa && quest.gems > 0 && Date.parse(quest.to), quest.name);
+    assert.ok(quest.rewards.every((r) => r.name && r.nameJa && r.qty > 0 && r.rarity && r.kind), quest.name);
+    near(questMaterials(quest).reduce((sum, m) => sum + m.share * m.qty, 0), 1);
+  }
   assert.ok(pricesFile.looks.every((look) => look.gems > 0 && (look.to || (look.sold && look.source))));
 });

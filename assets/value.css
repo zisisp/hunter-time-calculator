@@ -47,7 +47,6 @@
 .material { display: flex; align-items: center; gap: 10px; }
 .material .icon { width: 40px; height: 40px; padding: 7px; border-radius: var(--radius-sm); background: var(--rarity); color: var(--on-rarity); }
 .material b { font-weight: 700; color: var(--rarity-text); }
-.costs .rarity b { color: var(--rarity-text); }
 .r1 { --rarity: var(--rarity-1); --rarity-text: var(--rarity-1-text); }
 .r2 { --rarity: var(--rarity-2); --rarity-text: var(--rarity-2-text); }
 .r3 { --rarity: var(--rarity-3); --rarity-text: var(--rarity-3-text); }
@@ -56,12 +55,12 @@
 .r6 { --rarity: var(--rarity-6); --rarity-text: var(--rarity-6-text); }
 
 @media (max-width: 479px) {
-  .quests thead tr, .quests tbody tr { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; align-items: end; border-bottom: 1px solid var(--line); }
-  .quests th, .quests td { border: 0; }
-  .quests tr > :first-child { grid-column: 1 / -1; padding-bottom: 0; }
-  .quests tr > :nth-child(2) { padding-left: 0; text-align: left; }
-  .quests tbody td { padding-top: 2px; }
-  .quests .material { padding-bottom: 6px; }
+  .quests table:has(th:nth-child(3)) thead tr, .quests table:has(th:nth-child(3)) tbody tr { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; align-items: end; border-bottom: 1px solid var(--line); }
+  .quests table:has(th:nth-child(3)) th, .quests table:has(th:nth-child(3)) td { border: 0; }
+  .quests table:has(th:nth-child(3)) tr > :first-child { grid-column: 1 / -1; padding-bottom: 0; }
+  .quests table:has(th:nth-child(3)) tr > :nth-child(2) { padding-left: 0; text-align: left; }
+  .quests table:has(th:nth-child(3)) tbody td { padding-top: 2px; }
+  .quests table:has(th:nth-child(3)) .material { padding-bottom: 6px; }
 }
 
 .offers + .quiet { margin: 8px 0 16px; font-size: 15px; }
