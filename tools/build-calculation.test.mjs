@@ -59,6 +59,16 @@ test('no skill that raises the damage is missing from the calculation', () => {
   }
 });
 
+test('critical skills are shown when affinity is negative on average but positive for part of the hunt', () => {
+  const w = { ...kinds.values().next().value, skills: [] }, context = buildContext(db, effects, { type: w.type, ele: w.ele, ailment: w.ele, ailments: [], monster: null, armorGrade: 10, events: true, hp: 'any' });
+  const id = (name) => db.skills.findIndex((s) => s.name === name), boost = id('Critical Boost');
+  const values = { ...weaponValues(db, w, 10, 5, 20)[0], crit: -40 }, rotation = rotations(db, w, 0)[0];
+  const e = evaluate(db, context, values, rotation, context.stances[0], new Map([[id('Weakness Exploit'), 1], [id('Latent Power'), 2], [boost, 5]])), c = calculation(values, rotation, e);
+  assert.ok(e.affinity < 0 && e.parts.critical > 0);
+  assert.ok(c.critical.rows.some((row) => row.skill === boost));
+  near(c.sum.total, e.damage, 'damage');
+});
+
 test('every line of the calculation has words in both languages', () => {
   for (const [lang, t] of Object.entries(TEXT)) {
     for (const name of seen.names) assert.ok(t.calculation.rows[name], `${lang} ${name}`);

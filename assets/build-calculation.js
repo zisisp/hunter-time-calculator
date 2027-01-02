@@ -27,7 +27,7 @@ export function calculation(values, rotation, result) {
 
   const affinityRows = [{ name: 'weapon', value: values.crit / 100 }, ...bySkill({ aff: points, affWeak: (v) => ({ value: v * u.onWeak }), affLate: (v) => ({ value: v * u.late }) })];
   const affinity = step([...affinityRows, { name: 'capped', value: result.affinity - total(affinityRows) }]);
-  const critical = result.affinity > 0 ? step([{ name: 'critical', value: 0.25 }, ...bySkill({ critDmg: points })]) : null;
+  const critical = result.parts.critical > 0 ? step([{ name: 'critical', value: 0.25 }, ...bySkill({ critDmg: points })]) : null;
 
   const specials = result.specials, first = (at) => u.dodged * u.opener[at] + u.dodgedSpecials * rotation.special.opener[at];
   const moves = [
@@ -56,7 +56,7 @@ export function calculation(values, rotation, result) {
   const shells = step([...shellRows, ...faster(total(shellRows))]);
 
   const { attack: byAttack, element: byElement, ...extra } = result.parts;
-  const landed = byAttack + byElement, sign = result.affinity > 0 ? 'critical' : 'negative', rate = critical?.total ?? 0.25, plain = landed * result.affinity * rate;
+  const landed = byAttack + byElement, sign = result.affinity > 0 ? 'critical' : 'negative', rate = result.affinity > 0 ? critical?.total ?? 0.25 : 0.25, plain = landed * result.affinity * rate;
   const onCriticals = [...new Set(terms.filter((x) => x.sum === 'critEle' || x.sum === 'affMorph').map((x) => x.skill))];
   const own = onCriticals.length === 1 && result.affinity > 0 && !extra.negative && extra.critical > plain ? onCriticals[0] : null;
   const exact = own !== null || Math.abs(extra[sign] - plain) <= Math.abs(plain) * 0.005;
