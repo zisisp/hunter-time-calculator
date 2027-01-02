@@ -23,7 +23,7 @@ export function createFinder(db, effects, engine) {
     const ctx = {
       type: weapon.type, ele: weapon.ele, ailment: weapon.ele, ailments: o.teamAilments ?? [], group: !!o.group, uptime: o.uptime ?? {},
       monster: o.monster ? db.monsters.find((m) => m.key === o.monster) : null, armorGrade: o.armorGrade, events: !!o.events, driftstones: o.driftstones !== false, ignore: new Set(o.ignore ?? []), hp: o.hp ?? 'any',
-      exclude: new Set(o.exclude ?? []), skillsOut: ids(o.skillsOut ?? []), want: new Map(Object.entries(o.want ?? {}).map(([key, level]) => [idOf.get(key), level])), specialSeconds: o.pace?.specialSeconds,
+      exclude: new Set(o.exclude ?? []), skillsOut: ids(o.skillsOut ?? []), want: new Map(Object.entries(o.want ?? {}).map(([key, level]) => [idOf.get(key), level])), specialSeconds: o.pace?.specialSeconds, zone: o.zone,
     };
     const k = JSON.stringify([ctx, o.exclude, o.skillsOut, o.want, o.ignore]);
     if (k !== key) { current = buildContext(db, effects, ctx); engine.context(packContext(db, current)); key = k; }

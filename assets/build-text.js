@@ -18,7 +18,7 @@ export const TEXT = {
     reflect: 'Reflection is an estimate: ten attacks a hunt that you could guard, of average strength for the monster. Its percentage is how many of them you guard.',
     choose: 'Choose…', wanted: (l) => `Must have: ${l.join(', ')}`, dropSkill: (s) => `Leave out ${s}`, back: (s) => `${s}: put back`, stop: (s) => `${s}: no longer needed`, skillLevel: (s) => `Level of ${s}`,
     whole: 'All armor', weaponPart: 'Weapon', reset: 'Clear these choices', ownSkill: (l) => `The weapon itself has ${l.join(', ')}, so the set cannot be without it.`,
-    gaze: 'Piercing Gaze is not in the number. It lifts weaker parts to a hit zone of 130, and this page counts with 100, so on a locked part expect up to 30% more.', everyType: 'Best of every weapon type', all: 'All', anyElement: 'Any', rankTitle: (type, element, foe) => `${type ? `Every ${[element, type].filter(Boolean).join(' ')}` : element ? `Best ${element} weapon of every type` : 'Best of every weapon type'}${foe ? `, against ${foe}` : ''}`,
+    gaze: 'Piercing Gaze is not in the number. It lifts weaker parts to a hit zone of 130, and this page already counts with the weakest part of the monster, usually 140. It helps when you cannot reach that part.', everyType: 'Best of every weapon type', all: 'All', anyElement: 'Any', rankTitle: (type, element, foe) => `${type ? `Every ${[element, type].filter(Boolean).join(' ')}` : element ? `Best ${element} weapon of every type` : 'Best of every weapon type'}${foe ? `, against ${foe}` : ''}`,
     more: (n) => `Show all ${n}`, failed: 'The data could not be loaded.', retry: 'Try again', nothing: 'No set is possible with these choices. Raise the armor grade, or ask for fewer skills and leave out less.',
     notForged: 'This weapon does not exist at that grade. Pick a higher grade.',
     partial: "This weapon's element values are not published yet, so it is really stronger than shown.",
@@ -28,7 +28,7 @@ export const TEXT = {
     bowguns: 'Each weapon type and style is set to how fast good hunters really kill with it. Small differences between types mean little.', elements: { fire: 'Fire', water: 'Water', thunder: 'Thunder', ice: 'Ice', dragon: 'Dragon', poison: 'Poison', paralysis: 'Paralysis', sleep: 'Sleep', blast: 'Blast' },
     why: {
       situational: 'only if you turn them on under Options', parts: 'they break parts faster, which adds nothing to the damage of the hunt', air: 'it keeps you in the air, but makes no hit stronger', team: 'it depends on how many hunters in the team have it', faint: 'it starts only after you faint',
-      gauge: 'nobody has published how often you can trigger them in a hunt', buildUp: 'they make the status come sooner; the damage it brings through them is not in the number', ammo: 'how much faster they let you attack is not known', zone: 'this page counts with a hit zone of 100', unknown: 'new, and not looked at yet',
+      gauge: 'nobody has published how often you can trigger them in a hunt', buildUp: 'they make the status come sooner; the damage it brings through them is not in the number', ammo: 'how much faster they let you attack is not known', zone: 'it only lifts harder parts, and this page already counts with the weakest one', unknown: 'new, and not looked at yet',
     },
     partly: {
       重盾擊: 'hits with the shield: sword & shield, lance (Shield Tackle style, where it changes the best combo to shield hits only) and gunlance (Blast Dash style)', 最後一擊: 'the last shell, shot or phial before a reload: gunlance, charge blade and both bowguns', 完美巧擊: 'the first hit after each perfect evade, and you never miss one: up to as many evades as the counters per hunt under Options',
@@ -54,7 +54,7 @@ export const TEXT = {
     reflect: '「反射」は推定値です。1戦にガードできる攻撃を10回、威力はモンスターの平均として計算し、発動率はそのうちガードする割合です。',
     choose: '選択…', wanted: (l) => `必須：${l.join('、')}`, dropSkill: (s) => `${s}を使わない`, back: (s) => `${s}を元に戻す`, stop: (s) => `${s}を必須から外す`, skillLevel: (s) => `${s}のレベル`, noSkill: (s) => `${s}なし`,
     whole: '防具すべて', weaponPart: '武器', reset: 'この条件を解除', ownSkill: (l) => `武器自体に${l.join('、')}が付いているため、外せません。`,
-    gaze: '「穿眼」の効果（ロックオンした部位の肉質を130に引き上げ）は数値に含みません。このページは肉質100で計算しているため、ロックオン部位では最大30%増えます。', everyType: '武器種ごとの最強', all: '全て', anyElement: '指定なし', rankTitle: (type, element, foe) => `${element ? `${element}属性の` : ''}${type ? `${type}すべて` : '武器種ごとの最強'}${foe ? `（対${foe}）` : ''}`,
+    gaze: '「穿眼」の効果（ロックオンした部位の肉質を130に引き上げ）は数値に含みません。このページは最も柔らかい部位（通常140）で計算しています。その部位を狙えない時に役立ちます。', everyType: '武器種ごとの最強', all: '全て', anyElement: '指定なし', rankTitle: (type, element, foe) => `${element ? `${element}属性の` : ''}${type ? `${type}すべて` : '武器種ごとの最強'}${foe ? `（対${foe}）` : ''}`,
     more: (n) => `全${n}件を表示`, failed: 'データを読み込めませんでした。', retry: '再試行', nothing: 'この条件で組める装備がありません。防具のグレードを上げるか、必須スキルや除外を減らしてください。',
     notForged: 'この武器はそのグレードには存在しません。グレードを上げてください。',
     partial: 'この武器の属性値は未公開のため、実際には表示より強くなります。',
@@ -64,7 +64,7 @@ export const TEXT = {
     bowguns: '各武器種とスタイルの速さは、上級者の実際の討伐タイムに合わせています。武器種間の小さな差は目安です。', elements: { fire: '火', water: '水', thunder: '雷', ice: '氷', dragon: '龍', poison: '毒', paralysis: '麻痺', sleep: '睡眠', blast: '爆破' },
     why: {
       situational: '詳細設定でオンにした場合のみ計算', parts: '部位破壊が早くなるだけで、狩猟の総ダメージは増えません', air: '空中でのけぞらなくなるだけで、攻撃は強くなりません', team: '同じスキルを持つ味方の人数で変わります', faint: '力尽きた後にのみ発動します',
-      gauge: '1回の狩猟で何回発動できるか公開されていません', buildUp: '状態異常になりやすくなりますが、その分のダメージは含みません', ammo: '攻撃がどれだけ速くなるか公開されていません', zone: 'このページは肉質100で計算しています', unknown: '新しいスキルで、まだ確認していません',
+      gauge: '1回の狩猟で何回発動できるか公開されていません', buildUp: '状態異常になりやすくなりますが、その分のダメージは含みません', ammo: '攻撃がどれだけ速くなるか公開されていません', zone: '硬い部位の肉質を上げるだけで、このページは既に最も柔らかい部位で計算しています', unknown: '新しいスキルで、まだ確認していません',
     },
     partly: {
       重盾擊: '盾での攻撃：片手剣、ランス（シールドタックル。最適なコンボが盾だけの攻撃に変わります）、ガンランス（ブラストダッシュ）', 最後一擊: 'リロード前の最後の砲撃、弾、ビン：ガンランス、チャージアックス、ボウガン', 完美巧擊: 'ジャスト回避後の最初の一撃。詳細設定の反撃回数だけ、毎回成功する前提です',

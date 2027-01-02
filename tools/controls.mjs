@@ -18,7 +18,7 @@ export const gapsOf = (db, effects, book, row) => book.monsters.map((key, i) => 
 
 export function perHundred(db, effects, { type, weapon: set, style = 0, values, levels }, monster) {
   const weapon = db.weapons.find((w) => w.type === type && w.set === set);
-  const context = buildContext(db, effects, { type, ele: weapon.ele, ailment: weapon.ele, ailments: ['poison', 'paralysis'], group: false, monster, armorGrade: 10, events: true, hp: 'any' });
+  const context = buildContext(db, effects, { type, ele: weapon.ele, ailment: weapon.ele, ailments: ['poison', 'paralysis'], group: false, monster, armorGrade: 10, events: true, hp: 'any', zone: 1 });
   const ids = new Map(Object.entries(levels).map(([k, n]) => [db.skills.findIndex((s) => s.key === k), n]));
   const all = rotations(db, weapon, style).map((r) => ({ ...r, boost: 0 })).flatMap((r) => context.stances.filter((s) => playable(r, s)).map((s) => evaluate(db, context, { shell: 0, spShell: 0, ...values }, r, s, ids)));
   const best = all.filter((e) => e.mv > 0).reduce((a, b) => (b.damage > a.damage ? b : a));
