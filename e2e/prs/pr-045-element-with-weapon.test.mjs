@@ -6,7 +6,7 @@ const damageOf = (page) => page.locator('#weaponList button').evaluateAll((all) 
 
 test('the element stands next to the weapon type, and the monsters are sorted by damage', async () => {
   const page = await openBuild();
-  await page.getByRole('button', { name: 'Start from a weapon' }).click();
+  await page.getByRole('button', { name: 'By weapon type' }).click();
   await page.locator('#monsterList button', { hasText: 'Lance' }).first().click();
   const elements = await page.locator('#pickElement button').allInnerTexts(), owned = new Set(gameData().weapons.filter((w) => w.type === 'lance').map((w) => w.ele));
   assert.equal(elements.length, owned.size + 1);

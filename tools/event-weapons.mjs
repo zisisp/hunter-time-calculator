@@ -8,6 +8,7 @@ export function addEventWeapons(db, extras) {
   for (const x of extras) {
     const own = `${x.set}-${x.type}`, w = db.weapons.find((y) => y.set === x.set && y.type === x.type);
     if (!w) throw new Error(`data/event-weapons.json names ${own}, which is not in the database`);
+    w.name ??= x.name;
     const skills = (x.skills ?? []).map((k) => {
       const s = db.skills.findIndex((y) => y.name === k.name);
       if (s < 0) throw new Error(`data/event-weapons.json names the skill ${k.name}, which is not in the database`);

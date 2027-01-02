@@ -136,7 +136,7 @@ Saira Semi Condensed, self-hosted, in 400, 600 and 700. Japanese falls back to t
 
 ## Layout
 
-One column, 20 px at the sides, at most 760 px wide. On a phone the three pages are tabs at the bottom, under the thumb, and the language, currency and account buttons sit at the top right. From 800 px the tabs move into the top bar.
+One column, 20 px at the sides, at most 760 px wide. Best build is 1120 px wide from 1200 px, with the choices on the left and the builds on the right. On a phone the three pages are tabs at the bottom, under the thumb, and the language, currency and account buttons sit at the top right. From 800 px the tabs move into the top bar.
 
 ## Motion
 
@@ -153,7 +153,7 @@ One column, 20 px at the sides, at most 760 px wide. On a phone the three pages 
 - **Language**: one button on every page with the name of the other language, in that language. A third language would need a list instead.
 - **Currency**: a button on every page with the symbol in use, which opens a small menu of the three. Zed wants it beside the language, also on pages without prices.
 - **Dropdown**: always `combobox` from `assets/combobox.js`, never a `<select>`: a click shows the whole list with the current choice marked, and typing narrows it down. A list of numbers asks for the number keypad with `inputmode="numeric"`.
-- **Back to top**: a round button at the bottom right, above the tabs. `assets/site.js` adds it to every page, and it is always visible.
+- **Back to top**: a round button at the bottom right. On a phone it stands in the tab bar, so that it never covers a price or a name. `assets/site.js` adds it to every page, and it is always visible.
 - **Section menu**: a row of names under the title of a page with several sections, which stays at the top while the page scrolls. `assets/sections.js` fills `<nav id="sections">` from the headings and folded parts on the page, so a new section appears by itself; `data-menu` gives a long title a short name. A tap scrolls to the section and unfolds it.
 - **Icons**: `assets/icons/icons.svg`, one colour, 24 px. Never emoji or text characters.
 

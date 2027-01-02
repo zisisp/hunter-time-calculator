@@ -69,14 +69,16 @@ function draw() {
   $('list').replaceChildren(...out);
 }
 
-const lastWeapon = () => { try { return JSON.parse(localStorage.getItem(CHOICES.build) || '{}')?.type; } catch { return null; } };
+const lastChoice = () => { try { return JSON.parse(localStorage.getItem(CHOICES.build) || '{}') ?? {}; } catch { return {}; } };
 const known = (key) => (db.types.some((x) => x.key === key) ? key : null);
 const load = async (path) => { const r = await fetch(path); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.json(); };
 
 try {
   [db, japanese] = await Promise.all([load('data/mhn.json'), load('data/names-ja.json').catch(() => ({}))]);
-  const fromAddress = () => known(location.hash.slice(1));
-  type = fromAddress() ?? known(lastWeapon()) ?? db.types[0].key;
+  const fromAddress = () => known(location.hash.slice(1).split('/')[0]);
+  const last = lastChoice(), cameFrom = location.hash.split('/').slice(1).join('/') || last.weapon;
+  if (typeof cameFrom === 'string' && cameFrom && $('back')) $('back').href = `build.html#${cameFrom}`;
+  type = fromAddress() ?? known(last.type) ?? db.types[0].key;
   draw();
   document.addEventListener('site-settings', draw);
   addEventListener('hashchange', () => { type = fromAddress() ?? type; draw(); });

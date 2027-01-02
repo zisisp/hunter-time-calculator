@@ -8,12 +8,14 @@ const $ = (id) => document.getElementById(id);
 const KEY = CHOICES.build;
 const DEFAULTS = {
   pickBy: 'monster',
-  type: 'shield-sword', element: '', weapon: '', from: '', count: 5, grade: 10, level: 5, sc: 20, monster: '', armorGrade: 10, counters: 5,
+  type: 'shield-sword', element: '', weapon: '', from: '', count: 5, grade: 10, level: 5, sc: 20, monster: '', armorGrade: 0, armorCanFollow: true, counters: 5,
   eventGear: true, driftstones: true, events: false, situational: false, group: false, poison: false, paralysis: false, health: 'full', exclude: [], skillsOut: [], want: {}, uptime: {},
 };
 const QUICK = ['鎖定', '矢面的覺悟', '防禦強化', '穿眼', '破壞王【尾巴】', '跳躍鐵人'];
 const LOCK_ON = '鎖定', GAZE = '穿眼';
-const choice = { ...DEFAULTS, ...read() };
+const COVERED = { kiri: 'thunder', nami: 'water' };
+const choice = { ...structuredClone(DEFAULTS), ...read() };
+let visiting = null;
 let db, effects, japanese = {};
 const COUNTS = [3, 5, 10, 20];
 let shown = null;
@@ -25,9 +27,60 @@ let styleWish = null;
 let gearSet = '';
 
 function read() {
-  try { return JSON.parse(localStorage.getItem(KEY) || '{}') ?? {}; } catch { return {}; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}') ?? {};
+    return !saved.armorCanFollow && saved.armorGrade === 10 && saved.grade === 10 ? { ...saved, armorGrade: 0 } : saved;
+  } catch { return {}; }
 }
-const save = () => remember(KEY, JSON.stringify(choice));
+function save() {
+  if (visiting === null) return remember(KEY, JSON.stringify(choice));
+  const w = db.weapons[picked()];
+  visiting = sharedChoices();
+  history.replaceState(null, '', `#${w ? keyOf(w) : ''}?${visiting}`);
+}
+
+const NOT_SHARED = ['pickBy', 'type', 'element', 'weapon', 'from', 'armorCanFollow'];
+const ALWAYS_SHARED = ['grade', 'level', 'sc'];
+const nameInLink = (key) => skillOf(key).kind ?? key;
+const keyInLink = (name) => db.skills.find((s) => s.kind === name || s.key === name)?.key;
+const withoutStyle = (link) => link.replace(/&?style=\d/, '');
+function sharedChoices() {
+  const link = new URLSearchParams();
+  for (const [key, usual] of Object.entries(DEFAULTS)) {
+    const value = choice[key];
+    if (NOT_SHARED.includes(key) || (!ALWAYS_SHARED.includes(key) && JSON.stringify(value) === JSON.stringify(usual))) continue;
+    if (key === 'skillsOut') link.set(key, value.map(nameInLink).join(','));
+    else if (Array.isArray(value)) link.set(key, value.join(','));
+    else if (typeof value === 'object') link.set(key, Object.entries(value).map(([skill, n]) => `${nameInLink(skill)}:${n}`).join(','));
+    else link.set(key, typeof value === 'boolean' ? Number(value) : value);
+  }
+  const style = shown?.style ?? styleWish;
+  if (Number.isInteger(style)) link.set('style', style);
+  return link.toString().replaceAll('%2C', ',').replaceAll('%3A', ':');
+}
+function choicesFrom(link) {
+  const given = new URLSearchParams(link), out = {};
+  for (const [key, usual] of Object.entries(DEFAULTS)) {
+    const text = given.get(key);
+    if (text === null || NOT_SHARED.includes(key)) continue;
+    const parts = text.split(',').filter(Boolean);
+    if (key === 'skillsOut') out[key] = parts.map(keyInLink).filter(Boolean);
+    else if (Array.isArray(usual)) out[key] = parts;
+    else if (typeof usual === 'object') out[key] = Object.fromEntries(parts.map((part) => part.split(':')).map(([name, n]) => [keyInLink(name), Number(n)]).filter(([skill]) => skill));
+    else out[key] = typeof usual === 'boolean' ? text === '1' : typeof usual === 'number' ? Number(text) : text;
+  }
+  return out;
+}
+function takeChoices(from) {
+  Object.assign(choice, structuredClone(DEFAULTS), from);
+  tidy();
+}
+function readAddress() {
+  const [weapon, ...rest] = location.hash.slice(1).split('?');
+  let name = weapon;
+  try { name = decodeURIComponent(weapon); } catch { name = weapon; }
+  return { weapon: name.toLowerCase(), link: rest.length ? rest.join('?') : null };
+}
 
 const T = () => TEXT[settings.lang] ?? TEXT.en;
 const say = (name) => (settings.lang === 'ja' && japanese[name]) || name;
@@ -77,18 +130,20 @@ const health = () => (healthMatters() ? choice.health : 'full');
 function options(hp = health()) {
   const events = choice.eventGear ? [] : db.sets.filter((s) => s.event).flatMap((s) => PARTS.map((p) => `${p}:${s.key}`));
   return {
-    grade: choice.grade, level: choice.level, sc: choice.sc, monster: choice.monster, armorGrade: choice.armorGrade, hp,
+    grade: choice.grade, level: choice.level, sc: choice.sc, monster: choice.monster, armorGrade: armorGrade(), hp,
     driftstones: choice.driftstones, events: choice.events, ignore: ignored(), group: choice.group, exclude: [...choice.exclude, ...events], skillsOut: choice.skillsOut, want: choice.want, uptime: choice.uptime,
     teamAilments: ['poison', 'paralysis'].filter((a) => choice[a]), pace: { counters: choice.counters },
   };
 }
 
+const armorGrade = () => choice.armorGrade || choice.grade;
 const weaponKey = (w) => `weapon:${w.type}:${w.set}`;
 const skillOf = (key) => db.skills.find((s) => s.key === key);
 const unwanted = (w) => (choice.skillsOut.length ? levelsAt(w.skills, choice.grade, w.sc ? choice.sc : 0).map(([s]) => db.skills[s]).filter((s) => choice.skillsOut.includes(s.key)) : []);
 const keyOf = (w) => `${w.type}:${w.set}`;
-const picked = () => { const key = decodeURIComponent(location.hash.slice(1)); return key ? db.weapons.findIndex((w) => keyOf(w) === key) : -1; };
-const go = (w) => { location.hash = w ? keyOf(w) : ''; };
+const picked = () => { const { weapon } = readAddress(); return weapon ? db.weapons.findIndex((w) => keyOf(w) === weapon) : -1; };
+const go = (w) => { location.hash = `${w ? keyOf(w) : ''}${visiting === null ? '' : `?${withoutStyle(visiting)}`}`; };
+const firstGrade = (w) => Math.floor(w.atk.findIndex((n) => n > 0) / 5) + 1;
 const weaponsOf = (type) => db.weapons.map((w, i) => i).filter((i) => {
   const w = db.weapons[i];
   return (!type || w.type === type) && (choice.eventGear || !db.sets.find((s) => s.key === w.set)?.event) && w.atk[(choice.grade - 1) * 5 + choice.level - 1] > 0
@@ -132,7 +187,7 @@ async function find() {
   $('sheetResult').textContent = '…';
   message(T().searching);
   try {
-    if (!(db.weapons[index].atk[(choice.grade - 1) * 5 + choice.level - 1] > 0)) return finish(T().notForged);
+    if (!(db.weapons[index].atk[(choice.grade - 1) * 5 + choice.level - 1] > 0)) return finish(T().notForged(firstGrade(db.weapons[index])));
     const byHealth = { [hp]: await ask(0, index, options(hp), 1) };
     if (!current()) return;
     if (!byHealth[hp].length) return finish(T().nothing);
@@ -181,7 +236,9 @@ function message(text, retry = false) {
   $('status').replaceChildren(text);
   $('status').hidden = !text;
   const buttons = [];
-  if (text === T().nothing || text === T().notForged) buttons.push(el('button', { type: 'button', className: 'button', 'data-sheet': 'optionsSheet' }, icon('settings'), T().change));
+  const w = db.weapons[picked()], first = w && firstGrade(w);
+  if (w && text === T().notForged(first)) buttons.push(el('button', { type: 'button', className: 'button', textContent: T().useGrade(first), onclick: () => { choice.grade = first; again(); } }));
+  if (text === T().nothing) buttons.push(el('button', { type: 'button', className: 'button', 'data-sheet': 'optionsSheet' }, icon('settings'), T().change));
   if (text === T().nothing && (leftOut() || Object.keys(choice.want).length)) buttons.push(reset());
   if (retry) buttons.push(el('button', { type: 'button', className: 'button', textContent: T().retry, onclick: () => location.reload() }));
   if (buttons.length) $('status').append(el('span', { className: 'buttons' }, ...buttons));
@@ -230,16 +287,16 @@ function drawAnswer() {
   if (own.length) out.push(el('p', { className: 'key wanted', textContent: t.uptimes(own) }));
   const team = ['poison', 'paralysis'].filter((a) => choice[a]);
   if (team.length) out.push(el('p', { className: 'key wanted', textContent: t.team(team) }));
-  out.push(...leftOutList());
+  if (outRows().length) out.push(...leftOutList());
 
   if (results.length > 1) out.push(el('div', { className: 'switch', role: 'group' }, ...results.map((x) => pressed(styleName(w.type, x.style), number(x.damage), x.style === style, () => switchTo(() => { shown.style = styleWish = x.style; })))));
   const twin = at(choice.health === 'full' ? 'low' : 'full');
   if (healthMatters() && (!twin || Math.abs(twin - at(choice.health)) > 1)) out.push(el('div', { className: 'switch', role: 'group' }, ...['full', 'low'].map((hp) => pressed(t.healthShort[hp], at(hp) ? number(at(hp)) : '…', hp === choice.health, () => { if (hp === choice.health) return; if (byHealth[hp]) switchTo(() => { choice.health = hp; fillUptimes(); ranks = []; if ($('rankBox').open) startRanking(); else drawRanking(); }); else { choice.health = hp; again(); } }))));
 
-  out.push(el('div', { className: 'count' }, el('p', { id: 'countName', textContent: t.howMany }),
-    el('div', { className: 'switch', role: 'group', 'aria-labelledby': 'countName' }, ...COUNTS.map((n) => pressed(String(n), null, n === choice.count, () => { choice.count = n; save(); drawAnswer(); })))));
+  const howMany = el('div', { className: 'count' }, el('p', { id: 'countName', textContent: t.howMany }),
+    el('div', { className: 'switch', role: 'group', 'aria-labelledby': 'countName' }, ...COUNTS.map((n) => pressed(String(n), null, n === choice.count, () => { choice.count = n; save(); drawAnswer(); }))));
 
-  const notes = [];
+  const notes = [], warnings = [];
   if (choice.want[GAZE]) notes.push(t.gaze);
   if (unwanted(w).length) notes.push(t.ownSkill(unwanted(w).map((s) => say(s.name))));
   const quiet = levelsAt(w.skills, choice.grade, w.sc ? choice.sc : 0).map(([s]) => db.skills[s]).filter((s) => ignored().includes(s.key));
@@ -248,12 +305,15 @@ function drawAnswer() {
   if (w.sc === 'unknown' && choice.sc) notes.push(t.noBonus);
   if (w.suspect?.includes((choice.grade - 1) * 5 + choice.level - 1)) notes.push(t.suspect);
   const monster = db.monsters.find((m) => m.key === choice.monster);
-  if (monster && DAMAGE_ELEMENTS.includes(w.ele) && !monster.weak[w.ele]) notes.push(t.notWeak(say(monster.name), t.elements[w.ele]));
+  if (monster && DAMAGE_ELEMENTS.includes(w.ele) && !monster.weak[w.ele]) warnings.push(t.notWeak(say(monster.name), t.elements[w.ele]));
+  if (w.ele === 'dragon' && COVERED[monster?.key] && monster.weak.dragon) warnings.push(t.coated(say(monster.name), COVERED[monster.key]));
   if (w.sc && choice.sc >= 5 && !db.combos[w.type].styles.length) notes.push(t.stylesUnknown(db.types.find((x) => x.key === w.type).styles.map(say)));
   const list = builds.slice(0, choice.count);
   if (list.length < choice.count) notes.push(t.onlySome(list.length));
 
-  out.push(el('p', { className: 'key wanted', textContent: t.damage }), el('ol', { className: 'builds' }, ...list.map((r, i) => {
+  out.unshift(...warnings.map((text) => el('p', { className: 'note warning' }, icon('info'), text)));
+  out.push(el('div', { className: 'basis' }, el('p', { textContent: t.damage(armorGrade(), w.sc ? choice.sc : 0, choice.driftstones) }),
+    el('button', { type: 'button', className: 'button share', 'data-at': 'share', onclick: share }, icon('links'), t.share)), el('ol', { className: 'builds' }, ...list.map((r, i) => {
     const open = i === shown.open, away = Math.round((1 - r.damage / builds[0].damage) * 1000) / 10;
     return el('li', { className: open ? 'open' : '' },
       el('button', { type: 'button', className: 'build', 'aria-expanded': String(open), onclick: () => { shown.open = open ? -1 : i; drawAnswer(); } },
@@ -263,6 +323,8 @@ function drawAnswer() {
         icon('down', 'icon turn')),
       open ? details(r, w) : null);
   })));
+  out.push(howMany);
+  if (!outRows().length) out.push(...leftOutList());
   out.push(...notes.map((n) => el('p', { className: 'note', textContent: n })));
 
   const controls = () => [...$('answer').querySelectorAll('button, summary')], place = controls().indexOf(document.activeElement), from = document.activeElement?.className, mark = document.activeElement?.dataset?.at;
@@ -406,7 +468,7 @@ const range = (from, to) => Array.from({ length: Math.abs(to - from) + 1 }, (_, 
 function weaponSets() {
   const t = T(), has = new Set(db.weapons.map((w) => w.set));
   return db.sets.filter((s) => has.has(s.key) && (choice.eventGear || !s.event))
-    .map((s) => { const hunted = db.monsters.some((m) => m.key === s.key); return { value: s.key, text: say(s.name), also: s.name, hunted, group: hunted ? t.monsters : t.otherGear }; })
+    .map((s) => { const hunted = db.monsters.some((m) => m.key === s.key); return { value: s.key, text: say(s.name), also: [s.name, ...db.weapons.filter((w) => w.set === s.key && w.name).map((w) => `${w.name} ${say(w.name)}`)].join(' '), hunted, group: hunted ? t.monsters : t.otherGear }; })
     .sort((a, b) => b.hunted - a.hunted || a.text.localeCompare(b.text, settings.lang));
 }
 
@@ -426,13 +488,17 @@ function fillLeft(rows) {
   $('monsterList').scrollTop = place;
   if (focus) $('monsterList').querySelector(`[data-left="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
-const leftButton = (key, on, pick, ...inside) => el('li', {}, el('button', { type: 'button', 'data-left': key, 'aria-pressed': String(on), onclick: () => { pick(); save(); drawPicker(); $('weaponList').scrollTop = 0; } }, ...inside));
+const leftButton = (key, on, pick, ...inside) => el('li', {}, el('button', { type: 'button', 'data-left': key, 'aria-pressed': String(on), onclick: () => { pick(); save(); drawPicker(); $('weaponList').scrollTop = 0; showWeaponsBelow(); } }, ...inside));
+function showWeaponsBelow() {
+  const [left, right] = document.querySelectorAll('.pane');
+  if (right.offsetTop > left.offsetTop) right.scrollIntoView({ block: 'center' });
+}
 
 function weaponFacts(w, damage) {
   const t = T(), atk = w.atk[(choice.grade - 1) * 5 + choice.level - 1];
-  return [w.ele ? t.elements[w.ele] ?? w.ele : t.none, damage ? t.damageOf(number(damage)) : atk > 0 ? `${t.stats} ${atk.toLocaleString()}` : null].filter(Boolean).join(', ');
+  return [w.ele ? t.elements[w.ele] ?? w.ele : t.none, damage ? t.damageOf(number(damage)) : atk > 0 ? `${t.stats} ${atk.toLocaleString()}` : t.fromGrade(firstGrade(w))].join(', ');
 }
-const weaponButton = (w, name, image, damage) => el('li', {}, el('button', { type: 'button', 'aria-current': String(keyOf(w) === choice.weapon), onclick: () => { choice.from = w.set; go(w); } }, image, el('span', {}, el('b', { textContent: name }), el('small', { textContent: weaponFacts(w, damage) }))));
+const weaponButton = (w, name, image, damage) => el('li', {}, el('button', { type: 'button', className: w.atk[(choice.grade - 1) * 5 + choice.level - 1] > 0 ? '' : 'later', 'aria-current': String(keyOf(w) === choice.weapon), onclick: () => { choice.from = w.set; go(w); } }, image, el('span', {}, el('b', { textContent: name }), el('small', { textContent: weaponFacts(w, damage) }), w.name ? el('span', { className: 'called', textContent: say(w.name) }) : null)));
 
 const elementOf = (w) => w.ele ?? NO_ELEMENT;
 const elementName = (key) => (key === NO_ELEMENT ? T().none : T().elements[key]);
@@ -473,7 +539,7 @@ function drawWeaponsByElement(typed) {
   const known = scoresUnder(options()), key = `${choice.type}|${element}|${scoresFor}`, ready = sorted === key;
   const wanted = made.filter((w) => !element || elementOf(w) === element).map((w) => ({ w, damage: known.get(db.weapons.indexOf(w))?.damage ?? 0 }));
   const foe = db.monsters.find((m) => m.key === choice.monster), heading = wanted.some((x) => x.damage) ? t.strongest(foe && say(foe.name)) : t.monsters;
-  const rows = wanted.map(({ w, damage }) => ({ ...sets.get(w.set), w, damage, group: heading })).sort((a, b) => b.damage - a.damage || b.hunted - a.hunted || a.text.localeCompare(b.text, settings.lang));
+  const rows = wanted.map(({ w, damage }) => ({ ...sets.get(w.set), also: [db.sets.find((s) => s.key === w.set).name, w.name, w.name && say(w.name)].filter(Boolean).join(' '), w, damage, group: heading })).sort((a, b) => b.damage - a.damage || b.hunted - a.hunted || a.text.localeCompare(b.text, settings.lang));
   $('weaponList').replaceChildren(...withGroups(narrow(rows, typed), true, (s) => weaponButton(s.w, s.text, null, s.damage)));
   $('weaponList').setAttribute('aria-busy', String(!ready));
   if (ready || picked() >= 0) return;
@@ -481,11 +547,24 @@ function drawWeaponsByElement(typed) {
   sortByDamage(key, weaponsOf(choice.type).filter((i) => shownNow.has(i)));
 }
 
+function visitingNote(also) {
+  const t = T(), w = db.weapons[picked()];
+  return el('p', { className: `note visiting ${also}` }, t.visiting, el('button', { type: 'button', textContent: t.useMine, onclick: () => { location.hash = w ? keyOf(w) : ''; } }));
+}
+function drawPickNotes(byWeapon) {
+  const t = T(), lost = readAddress().weapon && picked() < 0;
+  for (const old of $('pick').querySelectorAll('.pick-note')) old.remove();
+  if (lost) $('pickBy').before(el('p', { className: 'note warning pick-note', role: 'status' }, icon('info'), t.lostLink));
+  if (visiting !== null) $('pickTitle').after(visitingNote('pick-note'));
+  if (!byWeapon) $('pickBy').after(el('p', { className: 'note pick-note', textContent: t.pickHint }));
+}
+
 function drawPicker() {
   const t = T(), byWeapon = choice.pickBy === 'weapon', filter = $('monsterFilter'), typed = filter.value.trim();
   const at = [...$('pickBy').children].indexOf(document.activeElement);
   $('pickBy').replaceChildren(...['monster', 'weapon'].map((by) => pressed(t.pickBy[by], null, choice.pickBy === by, () => { choice.pickBy = by; filter.value = ''; save(); drawPicker(); showPicked(); })));
   $('pickBy').children[at]?.focus({ preventScroll: true });
+  drawPickNotes(byWeapon);
   filter.placeholder = t.findMonster;
   const pane = $(byWeapon ? 'weaponList' : 'monsterList').parentElement;
   if (filter.parentElement !== pane) pane.prepend(filter);
@@ -514,14 +593,51 @@ function showPicked() {
 function drawWeapon() {
   const t = T(), w = db.weapons[picked()];
   if (!w) return;
-  $('weaponBar').replaceChildren(icon(`w-${w.type}`), el('div', {}, el('h2', { textContent: `${setName(w.set)} ${typeName(w.type)}` }), el('p', { textContent: w.ele ? t.elements[w.ele] ?? w.ele : t.none })),
+  $('weaponBar').replaceChildren(icon(`w-${w.type}`), el('div', {}, el('h2', { textContent: `${setName(w.set)} ${typeName(w.type)}` }), el('p', { textContent: [w.ele ? t.elements[w.ele] ?? w.ele : t.none, w.name && say(w.name)].filter(Boolean).join(', ') })),
     el('button', { type: 'button', className: 'button', textContent: t.changeWeapon, onclick: () => go(null) }));
+  $('weaponBar').parentElement.querySelector('.visiting')?.remove();
+  if (visiting !== null) $('weaponBar').after(visitingNote(''));
+}
+
+function tell(text) {
+  message(text);
+  setTimeout(() => { if ($('status').textContent === text) message(''); }, 3000);
+}
+async function share() {
+  const address = new URL(location.href), t = T();
+  address.hash = `${keyOf(db.weapons[picked()])}?${sharedChoices()}`;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: document.title, url: address.href }); return; } catch (error) { if (error.name === 'AbortError') return; }
+  }
+  try {
+    await navigator.clipboard.writeText(address.href);
+    tell(t.copied);
+  } catch {
+    location.hash = address.hash;
+    tell(t.inAddress);
+  }
 }
 
 function route() {
+  const { weapon, link } = readAddress(), exists = picked() >= 0;
+  let style = null;
+  if ((exists || !weapon) && link !== null) {
+    if (link !== visiting) {
+      if (visiting === null || withoutStyle(link) !== withoutStyle(visiting)) takeChoices(choicesFrom(link));
+      const given = new URLSearchParams(link).get('style');
+      style = given === null ? null : Number(given);
+      shown = null;
+    }
+    visiting = link;
+  } else if (visiting !== null) {
+    visiting = null;
+    takeChoices(read());
+    shown = null;
+  }
   const w = db.weapons[picked()], moved = $('made').hidden !== !w;
   if (w) Object.assign(choice, { weapon: keyOf(w), type: w.type, from: w.set });
   if (picked() !== shown?.index) { turn++; shown = styleWish = null; $('answer').hidden = true; }
+  styleWish = style ?? styleWish;
   $('pick').hidden = !!w;
   $('made').hidden = !w;
   if (w && rankType) rankType = w.type;
@@ -591,7 +707,7 @@ const NUMBERS = {
   grade: () => levelItems(10, 1),
   level: () => levelItems(5, 1),
   sc: () => levelItems(20, 0, T().styleLevel),
-  armorGrade: () => levelItems(10, 1),
+  armorGrade: () => [{ value: 0, text: T().sameGrade }, ...levelItems(10, 1)],
   counters: () => Object.entries(T().counters).map(([n, often]) => ({ value: Number(n), text: `${n} · ${often}` })),
 };
 const noMatch = () => T().noMatch;
@@ -619,6 +735,9 @@ function fillWishes() {
   $('gearSet').placeholder = t.findMonster;
   boxes.gear.show(gearSet ? setName(gearSet) : '');
   boxes.monster.show(choice.monster ? say(db.monsters.find((m) => m.key === choice.monster).name) : t.anyMonster);
+  $('monster').classList.toggle('chosen-one', !!choice.monster);
+  $('monster').parentElement.querySelector('.clear')?.remove();
+  if (choice.monster) $('monster').after(el('button', { type: 'button', className: 'clear', title: t.noTarget, 'aria-label': t.noTarget, onclick: () => { choice.monster = ''; again(); } }, icon('close')));
   $('wantList').replaceChildren(...Object.entries(choice.want).map(([key, level]) => {
     if (skillOf(key).max === 1) return chip(name(key), t.stop(name(key)), () => require(key, 0));
     const levels = numberBox(t.skillLevel(name(key)), levelItems(skillOf(key).max, 1), level, (l) => { require(key, l); again(); });
@@ -682,7 +801,7 @@ function tidy() {
   if (!COUNTS.includes(choice.count)) choice.count = DEFAULTS.count;
   if (!db.monsters.some((m) => m.key === choice.monster)) choice.monster = '';
   if (!['full', 'low'].includes(choice.health)) choice.health = 'full';
-  for (const [k, lo, hi] of [['grade', 1, 10], ['level', 1, 5], ['sc', 0, 20], ['armorGrade', 1, 10]]) if (!(Number.isInteger(choice[k]) && choice[k] >= lo && choice[k] <= hi)) choice[k] = DEFAULTS[k];
+  for (const [k, lo, hi] of [['grade', 1, 10], ['level', 1, 5], ['sc', 0, 20], ['armorGrade', 0, 10]]) if (!(Number.isInteger(choice[k]) && choice[k] >= lo && choice[k] <= hi)) choice[k] = DEFAULTS[k];
   if (![0, 3, 5, 8, 12].includes(choice.counters)) choice.counters = 5;
 }
 
@@ -706,6 +825,7 @@ const loadJapanese = async () => { if (settings.lang === 'ja' && !Object.keys(ja
   $('monsterFilter').addEventListener('input', drawPicker);
   $('monsterFilter').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('weaponList').querySelector('button')?.focus(); });
   addEventListener('hashchange', route);
+  for (const link of document.querySelectorAll('a[href^="moves.html"]')) link.addEventListener('click', () => { const w = db.weapons[picked()]; link.href = w ? `moves.html#${w.type}/${location.hash.slice(1)}` : 'moves.html'; });
   $('choices').addEventListener('submit', (e) => e.preventDefault());
   $('rankBox').addEventListener('toggle', () => { if ($('rankBox').open && !ranks.length) startRanking(); });
   $('rankMore').addEventListener('click', () => { rankAll = true; drawRanking(); });
