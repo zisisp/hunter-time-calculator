@@ -5,12 +5,13 @@ const DAMAGE_ELEMENTS = ['fire', 'water', 'thunder', 'ice', 'dragon'];
 
 export const PACE = { mvPerSecond: 44.3, specialSeconds: 5, counters: 5, gunFiring: 0.85, redBladeSeconds: 9.5, redBladeRate: 36 };
 export const TYPE_PACE = {
-  'shield-sword': [0.58, 0.73, 0.7], 'great-sword': [1.32, 1.25, 1.27], hammer: [0.76, 1.23, 0.84], 'long-sword': [0.78, 1.02, 0.8], 'dual-blades': [0.71, 0.8, 0.68],
-  lance: [0.84, 0.81, 1.04], 'charge-blade': [1.06, 1.31, 0.97], gunlance: [0.96, 1.02, 0.89], 'switch-axe': [0.84, 0.87, 0.89], 'hunting-horn': [0.79, 0.9, 0.93],
-  'insect-glaive': [1.06, 1.03, 1.44], bow: [0.73, 0.93, 0.81], 'light-gun': [0.97, 1.15, 1.22], 'heavy-gun': [0.75, 0.76, 1.19],
+  'shield-sword': [0.58, 0.72, 0.69], 'great-sword': [1.31, 1.24, 1.26], hammer: [0.73, 1.18, 0.81], 'long-sword': [0.78, 1.01, 0.79], 'dual-blades': [0.69, 0.79, 0.66],
+  lance: [0.84, 0.8, 1.03], 'charge-blade': [1.06, 1.32, 0.96], gunlance: [0.99, 1.05, 1.08], 'switch-axe': [0.83, 0.86, 0.88], 'hunting-horn': [0.77, 0.87, 0.9],
+  'insect-glaive': [1.04, 1.02, 1.43], bow: [0.73, 0.95, 0.82], 'light-gun': [0.98, 1.16, 1.24], 'heavy-gun': [0.77, 0.78, 1.21],
 };
 const ATTACKS = 10, POWER = 36, BLAST = 1.3, BOOST_SECONDS = 15, TEAMMATE = 'shield-sword';
 const LASTS = 20;
+const HIT = { hammer: 1, 'hunting-horn': 1, bow: 2, 'light-gun': 2, 'heavy-gun': 2 };
 
 export const SUMS = ['atkBase', 'atk', 'atkAll', 'ele', 'elePct', 'dmg', 'dmgAir', 'dmgChg', 'dmgArt', 'dmgSp', 'elePctChg',
   'aff', 'affWeak', 'affLate', 'fill', 'fillLate', 'speed', 'critDmg', 'critEle', 'lateUp', 'hp', 'eleHp', 'eleAtk', 'atkPerAff',
@@ -141,6 +142,13 @@ export function levelsAt(skills, grade, sc = 0) {
   return out;
 }
 
+export function softSpot(db, type, monster) {
+  const i = HIT[type] ?? 0;
+  if (monster?.soft) return monster.soft[i] / 100;
+  const all = db.monsters.flatMap((m) => (m.soft ? [m.soft[i]] : [])).sort((a, b) => a - b);
+  return all.length ? all[all.length >> 1] / 100 : 1;
+}
+
 export function buildContext(db, effects, ctx) {
   const guards = (ctx.uptime?.['屹立不倒'] ?? listed(db, '屹立不倒', ctx.type)) > 0;
   const reckless = db.skills.findIndex((s) => s.key === '果敢');
@@ -174,6 +182,7 @@ export function buildContext(db, effects, ctx) {
   });
   const share = (key) => uptimeOf(db, effects, key, ctx);
   const shares = {
+    zone: ctx.zone ?? softSpot(db, ctx.type, ctx.monster),
     weakSpot: share('弱點特效'), late: share('力量解放'), perSpecial: ctx.uptime?.['屬性攻擊強化【SP】'] === undefined ? LASTS / FIGHT_SECONDS / share('屬性攻擊強化【SP】') : 1e6,
     blights: ['死裡逃生', '轉禍為福'].map((key) => (ctx.uptime?.[key] === undefined ? blightUptimes(db, key) : Array.from({ length: 16 }, (_, m) => (m ? ctx.uptime[key] / 100 : 0)))),
   };
@@ -347,8 +356,8 @@ export function evaluate(db, context, values, rot, stance, levels) {
     counter: burst(c.shells, c.count) + (rot.counter ? S.dmgFirst * dodged * opener[1] * shot : 0),
     special: specials * rot.special.shells * (1 + bonus + S.dmgArt + S.dmgSp) * values.spShell * (1 + S.speed) / 100 + S.dmgFirst * dodgedSpecials * rot.special.opener[1] * shot,
   };
-  const landed = moves.combo + moves.counter + moves.special, scale = landed * (1 + S.speed) / 100, both = (attack + element) * scale;
-  const morph = inHunt(7) * (1 + bonus + S.dmgMorph) * (1 + S.speed) / 100, own = base * weak * pct;
+  const landed = moves.combo + moves.counter + moves.special, zone = context.shares.zone, scale = landed * zone * (1 + S.speed) / 100, both = (attack + element) * scale;
+  const morph = inHunt(7) * (1 + bonus + S.dmgMorph) * zone * (1 + S.speed) / 100, own = base * weak * pct;
   const parts = {
     attack: attack * scale, element: element * scale,
     critical: both * plus + own * critEle * scale + ((attack + element) * (morphed.plus - plus) + own * (morphed.critEle - critEle)) * morph,
@@ -366,9 +375,9 @@ export function evaluate(db, context, values, rot, stance, levels) {
 
 export function packContext(db, context) {
   const { used, stances, tables, need, parts, stones, ctx } = context, out = [];
-  const { weakSpot, late, perSpecial, blights: [re, co] } = context.shares;
+  const { zone, weakSpot, late, perSpecial, blights: [re, co] } = context.shares;
   out.push(used.length, stances.length, SUMS.length, weakSpot, late,
-    !context.elemental ? 0 : ctx.monster ? (ctx.monster.weak[ctx.ele] ?? 0) / 100 : 1, FIGHT_SECONDS, GAUGE, ctx.specialSeconds ?? PACE.specialSeconds, context.local.get(context.reckless) ?? -1, perSpecial, ...re, ...co);
+    !context.elemental ? 0 : ctx.monster ? (ctx.monster.weak[ctx.ele] ?? 0) / 100 : 1, FIGHT_SECONDS, GAUGE, ctx.specialSeconds ?? PACE.specialSeconds, context.local.get(context.reckless) ?? -1, perSpecial, zone, ...re, ...co);
   stances.forEach((s) => out.push(PLAY.indexOf(s.play)));
   used.forEach((id, i) => out.push(db.skills[id].max, stones.has(id) ? 1 : 0, need[i], Math.min(ctx.want?.get(id) ?? 0, db.skills[id].max)));
   used.forEach((id) => stances.forEach((_, t) => {

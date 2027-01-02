@@ -81,7 +81,13 @@ const drift = [
 const moves = readLiterals(code, { all: true }).find(v => v && typeof v === 'object' && !Array.isArray(v) && ['rado', 'khez', 'rathi'].every(k => Object.values(v[k] ?? {}).flat().some(x => typeof x === 'number'))) ?? {};
 const power = key => { const l = Object.values(moves[key] ?? {}).flatMap(v => [v].flat().filter(x => typeof x === 'number' && x > 0)); return l.length ? { power: Math.round(l.reduce((a, b) => a + b, 0) / l.length) } : {}; };
 const immune = g => { const l = ['poison', 'paralysis', 'sleep', 'blast'].filter(k => g[k] === 0); return l.length ? { immune: l } : {}; };
-const monsters = Object.entries(d.guide).map(([key, g]) => ({ key, name: title(key), weak: g.weakness ?? {}, roar: !!g.shout, ...immune(g), ...power(key), ...(d.set[key]?.elder ? { elder: true } : {}),
+const weakest = (g) => {
+  const zones = Object.entries(g.physiology ?? {}).filter(([k, p]) => !/mud|rock/.test(k) && p.slice(0, 3).length === 3 && p.slice(0, 3).every((x) => typeof x === 'number'));
+  const top = (l) => [0, 1, 2].map((i) => Math.max(...l.map(([, p]) => p[i])));
+  const start = zones.filter(([k]) => /^[a-z]/.test(k)), first = top(start), later = top(zones);
+  return start.length ? { soft: first.map((x, i) => (x + later[i]) / 2) } : {};
+};
+const monsters = Object.entries(d.guide).map(([key, g]) => ({ key, name: title(key), weak: g.weakness ?? {}, roar: !!g.shout, ...immune(g), ...power(key), ...(d.set[key]?.elder ? { elder: true } : {}), ...weakest(g),
   parts: Object.entries(g.physiology ?? {}).filter(([k, p]) => /^[a-z-]+$/.test(k) && !k.startsWith('-') && k !== 'mud' && typeof p[0] === 'number').map(([k, p]) => ({ name: en['monster-parts'][k] ?? k, hz: [p[0], p[1] ?? p[0], p[2] ?? p[0]] })) }));
 
 const uptime = {};

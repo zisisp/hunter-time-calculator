@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  PACE, PARTS, TYPE_PACE, SITUATIONAL, buildContext, comboSeconds, evaluate, gunStep, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, skillsLeftOut, stylesOf, unpack, weaponValues,
+  PACE, PARTS, TYPE_PACE, SITUATIONAL, buildContext, comboSeconds, evaluate, gunStep, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, skillsLeftOut, softSpot, stylesOf, unpack, weaponValues,
 } from '../assets/build-model.js';
 import { TEXT } from '../assets/build-text.js';
 import { narrow } from '../assets/combobox.js';
@@ -140,7 +140,7 @@ test('every weapon has a way to fight in every style it can use', () => {
 
 test('one more blight never lowers the uptime of Resuscitate or Coalescence', () => {
   const data = packContext(db, contextOf(db.weapons[0]));
-  for (const table of [data.slice(11, 27), data.slice(27, 43)]) for (let m = 0; m < 16; m++) for (let b = 0; b < 4; b++) assert.ok(table[m | 1 << b] >= table[m]);
+  for (const table of [data.slice(12, 28), data.slice(28, 44)]) for (let m = 0; m < 16; m++) for (let b = 0; b < 4; b++) assert.ok(table[m | 1 << b] >= table[m]);
 });
 
 test('the same question gets the same answer', async () => {
@@ -369,7 +369,7 @@ test('skills for certain weapons and moves count there and nowhere else', () => 
 });
 
 test('a perfect evade makes the first hit of the next attack stronger, and only that hit', () => {
-  const w = db.weapons.find((x) => x.type === 'great-sword' && !x.ele && x.atk[49] > 0), context = contextOf(w, { hp: 'full' });
+  const w = db.weapons.find((x) => x.type === 'great-sword' && !x.ele && x.atk[49] > 0), context = contextOf(w, { hp: 'full', zone: 1 });
   const stance = context.stances.find((s) => s.play === 'evade'), values = { atk: 1000, ele: 0, crit: 0, shell: 0, spShell: 0 }, id = skill('Aggressive Dodger');
   const r = rotations(db, w, 0).find((x) => x.counter && x.dodges > 1 && x.counter.opener[0] > x.special.opener[0]);
   const gain = (stanceOf, level) => evaluate(db, context, values, r, stanceOf, new Map([[id, level]])).damage - evaluate(db, context, values, r, stanceOf, new Map()).damage;
@@ -443,4 +443,18 @@ test('every weapon type and style has its own speed from real hunts, and damage 
     const rate = (style) => Math.max(...rotations(db, w, style, { counters: 0 }).map((r) => r.main.rate));
     for (const style of [1, 2]) near(rate(style) / rate(0), pace[style] / pace[0], t.key);
   }
+});
+
+test('every hit lands on the weakest part, except damage that ignores the part', () => {
+  const at = (w, zone, monster = null) => {
+    const context = contextOf(w, { zone, monster }), r = rotations(db, w, 0, { counters: 0 })[0];
+    return evaluate(db, context, weaponValues(db, w, 10, 5, 0)[0], r, context.stances[0], new Map());
+  };
+  const sword = db.weapons.find((w) => w.type === 'great-sword' && w.atk[49] > 0), gun = db.weapons.find((w) => w.type === 'gunlance' && w.atk[49] > 0);
+  near(at(sword, 1.4).damage / at(sword, 1).damage, 1.4, 'a hit');
+  near(at(gun, 1.4).parts.shells, at(gun, 1).parts.shells, 'a shell');
+  const basarios = db.monsters.find((m) => m.name === 'Basarios');
+  near(at(sword, undefined, basarios).damage / at(sword, 1, basarios).damage, softSpot(db, 'great-sword', basarios), 'the monster');
+  assert.deepEqual(['great-sword', 'hammer', 'bow'].map((t) => softSpot(db, t, null)), [1.4, 1.45, 1.4]);
+  for (const m of db.monsters.filter((x) => x.parts.length)) assert.ok(m.soft.every((x) => x >= 100 && x <= 180), m.name);
 });
