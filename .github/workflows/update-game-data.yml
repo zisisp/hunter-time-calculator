@@ -10,7 +10,7 @@ on:
         type: boolean
         default: false
   pull_request:
-    paths: ['.github/workflows/update-game-data.yml', 'tools/update-db.mjs', 'tools/official-data.mjs', 'tools/read-literals.mjs', 'tools/combos.mjs', 'tools/*game*', 'tools/publish-data.sh', 'tools/skills-reviewed.json', 'tools/known-gaps.json', 'data/effects.json']
+    paths: ['.github/workflows/update-game-data.yml', 'tools/update-db.mjs', 'tools/official-data.mjs', 'tools/read-literals.mjs', 'tools/combos.mjs', 'tools/*game*', 'tools/publish-data.sh', 'tools/skills-reviewed.json', 'tools/known-gaps.json', 'data/effects.json', 'tools/event-weapons.mjs', 'data/event-weapons.json']
 
 permissions:
   contents: read
