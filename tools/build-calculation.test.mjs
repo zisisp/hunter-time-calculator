@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { evaluate, rotations, stylesOf, weaponValues, buildContext, SUMS } from '../assets/build-model.js';
+import { evaluate, rotations, stylesOf, weaponValues, buildContext, zonesOf, SUMS } from '../assets/build-model.js';
 import { calculation } from '../assets/build-calculation.js';
 import { TEXT } from '../assets/build-text.js';
 
@@ -18,7 +18,8 @@ const seen = { formulas: 0, names: new Set(), inSum: new Set(), reasons: new Set
 test('every step of the calculation adds up to the number the damage is made of', () => {
   for (const [kind, w] of kinds) for (const monster of [null, db.monsters[random(db.monsters.length)]]) {
     const context = buildContext(db, effects, { type: w.type, ele: w.ele, ailment: w.ele, ailments: ['poison', 'paralysis'], group: true, monster, armorGrade: 10, events: true, hp: 'any' });
-    for (const style of stylesOf(db, w, 20)) for (const rotation of rotations(db, w, style)) for (let n = 0; n < 6; n++) {
+    const zones = zonesOf(db, context.ctx);
+    for (const style of stylesOf(db, w, 20)) for (const rotation of rotations(db, w, style, { zones })) for (let n = 0; n < 6; n++) {
       const levels = new Map(context.used.filter(() => random(4) === 0).map((id) => [id, 1 + random(5)]));
       const values = { ...weaponValues(db, w, 10, 5, 20)[0], ...(n === 1 && { crit: -70 }), ...(n === 2 && { crit: 90 }) };
       const e = evaluate(db, context, values, rotation, context.stances[random(context.stances.length)], levels), c = calculation(values, rotation, e);
@@ -26,6 +27,10 @@ test('every step of the calculation adds up to the number the damage is made of'
       near(c.element?.total ?? 0, e.element, `${kind} element`);
       near(c.affinity.total, e.affinity, `${kind} affinity`);
       near((e.attack + e.element) * c.hits.total / 100, e.parts.attack + e.parts.element, `${kind} hits`);
+      for (const row of c.hits.rows.filter((x) => x.each)) {
+        near(row.times * row.listed * row.part, row.value, `${kind} ${row.name ?? 'skill'} on the weakest part`);
+        assert.ok(row.part >= Math.min(...zones) - 1e-9 && row.part <= Math.max(...zones) + 1e-9, `${kind} ${row.name}: part ${row.part}`);
+      }
       near(c.shells?.total ?? 0, e.parts.shells, `${kind} shells`);
       near(c.sum.total, e.damage, `${kind} damage`);
       for (const row of c.sum.rows.filter((x) => x.affinity)) {
@@ -67,6 +72,14 @@ test('critical skills are shown when affinity is negative on average but positiv
   assert.ok(e.affinity < 0 && e.parts.critical > 0);
   assert.ok(c.critical.rows.some((row) => row.skill === boost));
   near(c.sum.total, e.damage, 'damage');
+});
+
+test('a special shows the motion values of its moves and the weakest part apart', () => {
+  const w = db.weapons.find((x) => x.type === 'lance' && x.atk[49] > 0), context = buildContext(db, effects, { type: 'lance', ele: w.ele, ailment: w.ele, ailments: [], monster: null, armorGrade: 10, events: true, hp: 'any' });
+  const zones = [1.4, 1.45, 1.4, 1.3], rotation = rotations(db, w, 0, { zones })[0], values = weaponValues(db, w, 10, 5, 20)[0];
+  const special = calculation(values, rotation, evaluate(db, context, values, rotation, context.stances[0], new Map())).hits.rows.find((row) => row.name === 'special');
+  near(special.listed, Math.max(...db.combos.lance.sp.filter((c) => !c.style).map((c) => c.mv)), 'motion values');
+  near(special.part, 1.4, 'weakest part');
 });
 
 test('every line of the calculation has words in both languages', () => {

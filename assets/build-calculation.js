@@ -30,11 +30,12 @@ export function calculation(values, rotation, result) {
   const critical = result.parts.critical > 0 ? step([{ name: 'critical', value: 0.25 }, ...bySkill({ critDmg: points })]) : null;
 
   const specials = result.specials, first = (at) => u.dodged * u.opener[at] + u.dodgedSpecials * rotation.special.opener[at];
+  const onPart = (each, listed = each) => ({ each, listed, part: listed ? each / listed : 1 });
   const moves = [
-    { name: 'combo', value: u.seconds * rotation.main.rate, times: u.seconds / u.gun, each: rotation.main.rate * u.gun },
-    ...(counter ? [{ name: 'counter', value: counter.count * counter.mv, times: counter.count, each: counter.mv }] : []),
-    { name: 'special', value: specials * rotation.special.mv, times: specials, each: rotation.special.mv },
-    ...bySkill({ spMv: (v) => ({ value: specials * v }) }),
+    { name: 'combo', value: u.seconds * rotation.main.rate, times: u.seconds / u.gun, ...onPart(rotation.main.rate * u.gun, rotation.main.listedRate === undefined ? undefined : rotation.main.listedRate * u.gun) },
+    ...(counter ? [{ name: 'counter', value: counter.count * counter.mv, times: counter.count, ...onPart(counter.mv, counter.listedMv) }] : []),
+    { name: 'special', value: specials * rotation.special.mv, times: specials, ...onPart(rotation.special.mv, rotation.special.listedMv) },
+    ...bySkill({ spMv: (v) => ({ value: specials * v, times: specials, ...onPart(v, u.cutZone ? v / u.cutZone : undefined) }) }),
   ];
   const onAll = (whole) => Object.fromEntries(Object.entries(u.bonusShare).map(([sum, share]) => [sum, (v) => percentOf(whole)(v * share)]));
   const faster = (whole) => bySkill({ speed: percentOf(whole) });
