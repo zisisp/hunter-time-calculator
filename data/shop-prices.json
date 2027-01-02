@@ -65,8 +65,69 @@
   {"name":"Now Keyring Ticket","gems":500,"to":"2027-01-17T23:59Z","other":true}
  ],
  "appQuestsNow": [
-  {"names":["Seregios","Velkhana"],"namesJa":["セルレギオス","イヴェルカーナ"],"gems":2250,"to":"2027-01-10T23:59Z"},
-  {"names":["Riftborne Coral Pukei-Pukei","Azure Rathalos","Zinogre","Legiana","Deviljho","Black Diablos"],"namesJa":["次元変異プケプケ亜種","リオレウス亜種","ジンオウガ","レイギエナ","イビルジョー","ディアブロス亜種"],"gems":2500,"rewards":[{"rarity":6,"qty":4},{"rarity":5,"qty":10},{"rarity":4,"qty":10},{"rarity":3,"qty":12},{"rarity":2,"qty":30},{"rarity":1,"qty":200,"kinds":2}],"to":"2027-01-10T23:59Z"},
-  {"names":["Wyvern Gem Shard quest"],"gems":900,"rewards":[{"rarity":6,"qty":3}],"to":"2027-01-10T23:59Z"}
+  {"name":"Seregios","nameJa":"セルレギオス","gems":2250,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Seregios Dissenter","nameJa":"千刃竜の反逆鱗","qty":5,"rarity":6,"kind":2},
+    {"name":"Seregios Impaler","nameJa":"千刃竜の槍尾","qty":10,"rarity":5,"kind":7},
+    {"name":"Seregios Wingtalon","nameJa":"千刃竜の翼爪","qty":10,"rarity":4,"kind":8},
+    {"name":"Seregios Sunderer","nameJa":"千刃竜の刀角","qty":15,"rarity":3,"kind":8},
+    {"name":"Seregios Bladescale","nameJa":"千刃竜の刃鱗","qty":15,"rarity":2,"kind":11},
+    {"name":"Airblade Shard","nameJa":"千刃竜の飛刃片","qty":25,"rarity":1,"kind":11},
+    {"name":"Seregios Talon","nameJa":"千刃竜の爪","qty":25,"rarity":1,"kind":8}]},
+  {"name":"Velkhana","nameJa":"イヴェルカーナ","gems":2250,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Velkhana Horn","nameJa":"冰龍の角","qty":6,"rarity":6,"kind":8},
+    {"name":"Velkhana Tail","nameJa":"冰龍の尻尾","qty":10,"rarity":5,"kind":7},
+    {"name":"Elder Dragon Blood","nameJa":"古龍の血","qty":20,"rarity":4,"kind":20},
+    {"name":"Velkhana Shell","nameJa":"冰龍の甲殻","qty":40,"rarity":3,"kind":4},
+    {"name":"Velkhana Scale","nameJa":"氷晶の龍鱗","qty":40,"rarity":3,"kind":11}]},
+  {"name":"Riftborne Coral Pukei-Pukei","nameJa":"次元変異プケプケ亜種","gems":2500,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Coral Pukei-Pukei Riftscale","nameJa":"変異した水妖鳥の鱗","qty":4,"rarity":6,"kind":95},
+    {"name":"Coral Pukei-Pukei Primescale","nameJa":"水妖鳥の良質な鱗","qty":10,"rarity":5,"kind":11},
+    {"name":"Coral Pukei-Pukei Quill","nameJa":"水妖鳥の羽根","qty":10,"rarity":4,"kind":23},
+    {"name":"Coral Pukei-Pukei Sac","nameJa":"水妖鳥の喉袋","qty":12,"rarity":3,"kind":29},
+    {"name":"Coral Pukei-Pukei Tail","nameJa":"水妖鳥の尻尾","qty":30,"rarity":2,"kind":7},
+    {"name":"Coral Pukei-Pukei Scale","nameJa":"水妖鳥の鱗","qty":100,"rarity":1,"kind":11},
+    {"name":"Coral Pukei-Pukei Shell","nameJa":"水妖鳥の甲殻","qty":100,"rarity":1,"kind":4}]},
+  {"name":"Riftborne Azure Rathalos","nameJa":"次元変異リオレウス亜種","gems":2500,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Azure Rathalos Riftscale","nameJa":"変異した蒼火竜の鱗","qty":4,"rarity":6,"kind":95},
+    {"name":"Azure Rathalos Plate","nameJa":"蒼火竜の逆鱗","qty":10,"rarity":5,"kind":2},
+    {"name":"Azure Rathalos Primescale","nameJa":"蒼火竜の良質な鱗","qty":10,"rarity":4,"kind":11},
+    {"name":"Azure Rathalos Marrow","nameJa":"蒼火竜の骨髄","qty":12,"rarity":3,"kind":1},
+    {"name":"Azure Rathalos Tail","nameJa":"蒼火竜の尻尾","qty":30,"rarity":2,"kind":7},
+    {"name":"Azure Rathalos Scale","nameJa":"蒼火竜の鱗","qty":100,"rarity":1,"kind":11},
+    {"name":"Azure Rathalos Wingtalon","nameJa":"蒼火竜の翼爪","qty":100,"rarity":1,"kind":8}]},
+  {"name":"Riftborne Zinogre","nameJa":"次元変異ジンオウガ","gems":2500,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Zinogre Riftshell","nameJa":"変異した雷狼竜の甲殻","qty":4,"rarity":6,"kind":88},
+    {"name":"Zinogre Horn","nameJa":"雷狼竜の角","qty":10,"rarity":5,"kind":8},
+    {"name":"Zinogre Primeclaw","nameJa":"雷狼竜の良質な爪","qty":10,"rarity":4,"kind":8},
+    {"name":"Zinogre Shockfur","nameJa":"雷狼竜の帯電毛","qty":12,"rarity":3,"kind":1},
+    {"name":"Zinogre Tail","nameJa":"雷狼竜の尻尾","qty":30,"rarity":2,"kind":7},
+    {"name":"Zinogre Claw","nameJa":"雷狼竜の爪","qty":100,"rarity":1,"kind":8},
+    {"name":"Zinogre Shell","nameJa":"雷狼竜の甲殻","qty":100,"rarity":1,"kind":4}]},
+  {"name":"Riftborne Legiana","nameJa":"次元変異レイギエナ","gems":2500,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Legiana Riftscale","nameJa":"変異した風漂竜の鱗","qty":4,"rarity":6,"kind":95},
+    {"name":"Legiana Plate","nameJa":"風漂竜の逆鱗","qty":10,"rarity":5,"kind":2},
+    {"name":"Legiana Primescale","nameJa":"風漂竜の良質な鱗","qty":10,"rarity":4,"kind":11},
+    {"name":"Legiana Webbing","nameJa":"風漂竜の翼膜","qty":12,"rarity":3,"kind":23},
+    {"name":"Legiana Claw","nameJa":"風漂竜の爪","qty":30,"rarity":2,"kind":8},
+    {"name":"Legiana Scale","nameJa":"風漂竜の鱗","qty":100,"rarity":1,"kind":11},
+    {"name":"Legiana Hide","nameJa":"風漂竜の皮","qty":100,"rarity":1,"kind":10}]},
+  {"name":"Riftborne Deviljho","nameJa":"次元変異イビルジョー","gems":2500,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Deviljho Riftscale","nameJa":"変異した恐暴竜の黒鱗","qty":4,"rarity":6,"kind":95},
+    {"name":"Deviljho Scalp","nameJa":"恐暴竜の頭殻","qty":10,"rarity":5,"kind":9},
+    {"name":"Deviljho Primehide","nameJa":"恐暴竜の良質な皮","qty":10,"rarity":4,"kind":10},
+    {"name":"Deviljho Talon","nameJa":"恐暴竜の鉤爪","qty":12,"rarity":3,"kind":8},
+    {"name":"Deviljho Tail","nameJa":"恐暴竜の尻尾","qty":30,"rarity":2,"kind":7},
+    {"name":"Deviljho Scale","nameJa":"恐暴竜の黒鱗","qty":100,"rarity":1,"kind":11},
+    {"name":"Deviljho Hide","nameJa":"恐暴竜の黒皮","qty":100,"rarity":1,"kind":10}]},
+  {"name":"Riftborne Black Diablos","nameJa":"次元変異ディアブロス亜種","gems":2500,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Black Diablos Riftshell","nameJa":"変異した黒角竜の甲殻","qty":4,"rarity":6,"kind":88},
+    {"name":"Black Diablos Marrow","nameJa":"黒角竜の骨髄","qty":10,"rarity":5,"kind":1},
+    {"name":"Black Diablos Primeshell","nameJa":"黒角竜の良質な甲殻","qty":10,"rarity":4,"kind":4},
+    {"name":"Black Diablos Ridge","nameJa":"黒角竜の背甲","qty":12,"rarity":3,"kind":1},
+    {"name":"Black Diablos Tailcase","nameJa":"黒角竜の尾甲","qty":30,"rarity":2,"kind":1},
+    {"name":"Black Diablos Fang","nameJa":"黒角竜の牙","qty":100,"rarity":1,"kind":8},
+    {"name":"Black Diablos Shell","nameJa":"黒角竜の甲殻","qty":100,"rarity":1,"kind":4}]},
+  {"name":"Wyvern Gem Shard","nameJa":"竜玉のかけら","gems":900,"to":"2027-01-10T23:59Z","rewards":[
+    {"name":"Wyvern Gem Shard","nameJa":"竜玉のかけら","qty":3,"rarity":6,"kind":3}]}
  ]
 }

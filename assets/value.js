@@ -87,11 +87,15 @@ export function offersIn(shop, data, prices, now = new Date()) {
 
 const isLimited = (offer) => !offer.rewards && Boolean(offer.to || offer.category === 'LIMITED_TIME');
 
+export function soonestFirst(a, b) {
+  const end = ({ to }) => (to ? Date.parse(to) : Infinity);
+  return end(a) === end(b) ? 0 : end(a) - end(b);
+}
+
 export function limitedOffers(data, now = new Date()) {
   const packs = data.gemPacks.map((p) => ({ ...p, price: { money: p.price }, contents: [{ item: 'gem', qty: packGems(p) }] }));
-  const end = ({ to }) => (to ? Date.parse(to) : Infinity);
   return [...packs, ...data.offers].filter((o) => isLimited(o) && hasStarted(o, now) && !hasEnded(o, now))
-    .sort((a, b) => (end(a) === end(b) ? 0 : end(a) - end(b)));
+    .sort(soonestFirst);
 }
 
 export function timeLeft(to, now = new Date()) {
@@ -177,11 +181,6 @@ export function questMaterials(quest) {
   return materials.map((r) => ({ ...r, share: 1 / materials.length / r.qty }));
 }
 
-export function questShares(rewards) {
-  const kinds = rewards.reduce((sum, r) => sum + (r.kinds ?? 1), 0);
-  return rewards.map((r) => ({ ...r, share: (r.kinds ?? 1) / kinds / r.qty }));
-}
-
 export function timesYourMoney(worth, price) {
   if (!isAmount(worth) || !(price > 0)) return null;
   const times = worth / price;
@@ -206,7 +205,7 @@ export function restoreValues(saved, items) {
 const VALUES_KEY = CHOICES.itemValues;
 const COUNTED = new Set(['outfit', 'driftstone', 'driftgem', 'material-weapon-refining-parts', 'material-armor-refining-parts']);
 const MATERIAL_ICONS = { 2: 'plate', 3: 'plate', 4: 'shell', 6: 'bone', 7: 'tail', 8: 'claw', 9: 'scalp', 10: 'hide', 11: 'scale', 20: 'blood', 23: 'wing' };
-const MATERIAL_NAMES = [[/shell$/i, 'shell'], [/fur$|pelt$|mane$|locks$|whisker$/i, 'hide'], [/marrow$/i, 'bone'], [/spike$|stinger$/i, 'claw'], [/fin$/i, 'wing'], [/flux$/i, 'blood']];
+const MATERIAL_NAMES = [[/shell$/i, 'shell'], [/scale$/i, 'scale'], [/fur$|pelt$|mane$|locks$|whisker$/i, 'hide'], [/marrow$/i, 'bone'], [/spike$|stinger$/i, 'claw'], [/fin$/i, 'wing'], [/flux$/i, 'blood']];
 const materialIcon = (r) => `m-${MATERIAL_ICONS[r.kind] ?? MATERIAL_NAMES.find(([name]) => name.test(r.name))?.[1] ?? 'part'}`;
 const PASS_DAYS = 30;
 const MORE_PLACES = 2;
@@ -227,6 +226,7 @@ function initPage() {
   let shop = load(SHOP_KEY) === 'app' ? 'app' : 'web';
   let rate;
   let quest = load(QUEST_KEY);
+  let questNow = '';
   const own = { rows: [{ item: '', qty: '1' }], price: '', unit: 'money' };
 
   function load(key) {
@@ -391,7 +391,7 @@ function initPage() {
     const looks = prices.looks.filter((look) => look.sold || !hasEnded(look));
     const monthOf = (month) => new Date(`${month}-01`).toLocaleDateString(settings.lang === 'ja' ? 'ja' : 'en-GB', { year: 'numeric', month: 'long', timeZone: 'UTC' });
     const extras = ({ with: gifts }) => (gifts ? t('lookWith', { items: gifts.map(contentText).join(settings.lang === 'ja' ? '、' : ', '), worth: gemsInMoney(addUp(gifts, valueOf).gems) }) : '');
-    const rows = looks.sort((a, b) => a.gems - b.gems).map((look) => ({ look, line: row([
+    const rows = looks.sort((a, b) => soonestFirst(a, b) || a.gems - b.gems).map((look) => ({ look, line: row([
       el('span', {}, nameOf(look), ...[extras(look), look.sold ? t('lookSold', { date: monthOf(look.sold) }) : endText(look)].filter(Boolean).map((text) => el('span', { className: 'small' }, text))),
       el('span', {}, el(look.sold ? 'span' : 'b', { className: look.sold ? 'quiet' : '' }, gemsInMoney(look.gems)), el('span', { className: 'small' }, t('gemsPrice', { gems: number(look.gems) })))]) }));
     const linesOf = (wanted) => rows.filter(({ look }) => wanted(look)).map(({ line }) => line);
@@ -416,16 +416,36 @@ function initPage() {
     return cost === null ? '–' : smallMoney(cost);
   }
 
+  const monsterOf = (q) => nameOf(q).replace(/\s*(Premium Quest|プレミアムクエスト)\s*/, '').replace(/^【(.+?)(素材)?】.*$/, '$1');
+
+  function materialCell(material, q) {
+    const prefix = `${monsterOf(q).replace(/^Riftborne /, '')} `;
+    const name = nameOf(material);
+    return el('span', { className: `material r${Math.min(material.rarity, 6)}` }, icon(materialIcon(material)),
+      el('span', {}, name.startsWith(prefix) ? name.slice(prefix.length) : name,
+        el('span', { className: 'small' }, el('b', {}, t('rarity', { rarity: material.rarity })), ` · ${t('inQuest', { qty: number(material.qty) })}`)));
+  }
+
+  const questEnd = (q) => (q.to ? el('p', { className: 'ends' }, icon('timer'), el('span', {}, endText(q))) : '');
+
+  function questSection({ id, title, choices, chosen, pick, show }) {
+    const body = el('div', { 'aria-live': 'polite' });
+    const chooser = dropdown({ id, 'aria-label': title }, choices, chosen, (value) => { pick(value); body.replaceChildren(...show(value)); });
+    body.append(...show(chosen));
+    return el('section', { className: 'quests', 'aria-labelledby': `${id}Title` }, el('h2', { id: `${id}Title` }, title), chooser, body);
+  }
+
   function appQuestsNow() {
-    const now = (prices.appQuestsNow ?? []).filter((q) => !hasEnded(q));
-    const costs = (q) => questShares(q.rewards).map(({ rarity, qty, share }) => el('li', { className: 'no-usual' },
-      el('span', { className: `rarity r${rarity}` }, el('b', {}, t('rarity', { rarity })), `\u00a0×\u00a0${number(qty)}`), el('b', { className: 'number' }, gemsInMoney(q.gems * share) + t('each'))));
-    return now.length ? el('section', { className: 'passes', 'aria-labelledby': 'questsNowTitle' }, el('h2', { id: 'questsNowTitle' }, t('questsNow')), el('p', { className: 'quiet' }, t('questsNowNote')),
-      el('ul', { className: 'rows' }, ...now.map((q) => el('li', { className: 'pass' },
-        el('span', { className: 'title' }, settings.lang === 'ja' && q.namesJa ? q.namesJa.join('、') : q.names.join(', ')),
-        el('b', { className: 'price number' }, gemsInMoney(q.gems) + (q.names.length > 1 ? t('eachQuest') : '')),
-        el('span', { className: 'quiet' }, `${t('gemsPrice', { gems: number(q.gems) })} · ${endText(q)}`),
-        q.rewards ? el('ul', { className: 'costs' }, ...costs(q)) : el('span', { className: 'quiet' }, t('questsBelow')))))) : null;
+    const quests = (prices.appQuestsNow ?? []).filter((q) => !hasEnded(q)).sort(soonestFirst);
+    if (!quests.length) return null;
+    const show = (name) => {
+      const chosen = quests.find((q) => q.name === name);
+      const rows = questMaterials(chosen).map((m) => row([materialCell(m, chosen), gemsInMoney(chosen.gems * m.share)]));
+      rows.unshift(row([t('wholeQuest'), gemsInMoney(chosen.gems)], 'whole'));
+      return [questEnd(chosen), table(null, [t('costEach'), twoLines('appShort', chosen.gems)], rows, [t('questsNowNote')])];
+    };
+    return questSection({ id: 'questNow', title: t('questsNow'), choices: quests.map((q) => ({ value: q.name, text: nameOf(q), also: q.name })),
+      chosen: quests.some((q) => q.name === questNow) ? questNow : quests[0].name, pick: (name) => { questNow = name; }, show });
   }
 
   function freshness() {
@@ -442,7 +462,7 @@ function initPage() {
       return { offer, sum, price, times: sum.isMinimum && times < 1 ? null : times };
     });
     const ratio = (e) => (e.price ? e.sum.gems / e.price.amount : 0);
-    const limited = judged(shop === 'web' ? limitedOffers(data) : offersIn(shop, data, prices).filter(isLimited)).sort((a, b) => ratio(b) - ratio(a));
+    const limited = judged(shop === 'web' ? limitedOffers(data) : offersIn(shop, data, prices).filter(isLimited)).sort((a, b) => soonestFirst(a.offer, b.offer) || ratio(b) - ratio(a));
     const entries = judged(offersIn(shop, data, prices).filter((o) => !o.rewards && o.category !== 'PASSES' && !isLimited(o)));
     const valued = entries.filter((e) => e.sum.gems !== null).sort((a, b) => ratio(b) - ratio(a));
     const rest = entries.filter((e) => e.sum.gems === null);
@@ -485,35 +505,26 @@ function initPage() {
   function questTable() {
     const quests = offersIn('web', data, prices).filter((o) => o.rewards);
     if (!quests.length) return '';
-    const section = el('section', { className: 'quests', 'aria-labelledby': 'questTitle' });
-    const monster = (o) => nameOf(o).replace(/\s*(Premium Quest|プレミアムクエスト)\s*/, '').replace(/^【(.+?)(素材)?】.*$/, '$1');
-    const materialName = (r, o) => (nameOf(r).startsWith(`${monster(o)} `) ? nameOf(r).slice(monster(o).length + 1) : nameOf(r));
-    const body = el('div', { 'aria-live': 'polite' });
-    const show = () => {
-      const offer = quests.find((o) => o.id === quest) ?? quests[0];
+    const show = (id) => {
+      const offer = quests.find((o) => o.id === id);
       const web = localPrice(offer.price.money);
       const { gems, saleGems } = prices.appQuest;
       const answer = web.amount < gems * rate.perGem ? 'questWeb' : 'questApp';
       const extras = offer.rewards.filter((r) => !r.rarity).map((r) => `${number(r.qty)} ${nameOf(r)}`).join(settings.lang === 'ja' ? '、' : ', ');
       const zenny = offer.rewards.find((r) => r.id === 'ZENNY')?.qty * valueOf('zenny');
-      const material = (r) => el('span', { className: `material r${Math.min(r.rarity, 6)}` }, icon(materialIcon(r)),
-        el('span', {}, materialName(r, offer), el('span', { className: 'small' }, el('b', {}, t('rarity', { rarity: r.rarity })), ` · ${t('inQuest', { qty: number(r.qty) })}`)));
-      const rows = questMaterials(offer).map((r) => row([material(r), smallMoney(web.amount * r.share), gemsInMoney(gems * r.share), gemsInMoney(saleGems * r.share)]));
+      const rows = questMaterials(offer).map((r) => row([materialCell(r, offer), smallMoney(web.amount * r.share), gemsInMoney(gems * r.share), gemsInMoney(saleGems * r.share)]));
       rows.unshift(row([t('wholeQuest'), priceText(web), gemsInMoney(gems), gemsInMoney(saleGems)], 'whole'));
-      body.replaceChildren(
-        offer.to ? el('p', { className: 'ends' }, icon('timer'), el('span', {}, endText(offer))) : '',
+      return [
+        questEnd(offer),
         el('p', { className: 'answer' }, [saleGems * rate.perGem < web.amount ? t('questSale') : '', t(answer)].filter(Boolean).join(settings.lang === 'ja' ? '' : ' ')),
         table(null, [t('costEach'), t('webShort'), twoLines('appShort', gems), twoLines('saleShort', saleGems)], rows, [t('questEstimate', questDates())]),
         details('questHow', 'info', t('questHow'), el('p', {}, t('questSplit')), el('p', {}, t('questRange', rateFacts())),
           el('p', {}, t('questExtras', { extras }) + (zenny > 0 ? ` ${t('questZenny', { gems: number(zenny) })}` : '')),
-          el('p', {}, t('questAppPrice', questDates()))));
+          el('p', {}, t('questAppPrice', questDates())))];
     };
-    const choices = quests.map((o) => ({ value: o.id, text: monster(o), also: o.name })).sort(byName);
-    const first = quests.some((o) => o.id === quest) ? quest : quests[0].id;
-    const chooser = dropdown({ id: 'quest', 'aria-label': t('questTitle') }, choices, first, (id) => { quest = id; save(QUEST_KEY, quest); show(); });
-    show();
-    section.append(el('h2', { id: 'questTitle' }, t('questTitle')), chooser, body);
-    return section;
+    const choices = quests.map((o) => ({ value: o.id, text: monsterOf(o), also: o.name })).sort(byName);
+    return questSection({ id: 'quest', title: t('questTitle'), choices, chosen: quests.some((o) => o.id === quest) ? quest : quests[0].id,
+      pick: (id) => { quest = id; save(QUEST_KEY, quest); }, show });
   }
 
   function itemsTable() {
@@ -692,9 +703,9 @@ function initPage() {
   }
 
   let shownEnds = '';
-  const endsNow = () => [...limitedOffers(data), ...offersIn('app', data, prices).filter(isLimited), ...offersIn('web', data, prices).filter((o) => o.rewards)].map((o) => `${o.id} ${endText(o)}`).join();
+  const endsNow = () => [...limitedOffers(data), ...offersIn('app', data, prices).filter(isLimited), ...(prices.appQuestsNow ?? []).filter((q) => !hasEnded(q)), ...offersIn('web', data, prices).filter((o) => o.rewards)].map((o) => `${o.id ?? o.name} ${endText(o)}`).join();
   function followTime() {
-    if (!document.hidden && document.activeElement?.id !== 'quest' && shownEnds !== endsNow()) drawTables();
+    if (!document.hidden && !['quest', 'questNow'].includes(document.activeElement?.id) && shownEnds !== endsNow()) drawTables();
   }
 
   let drawnCurrency = settings.currency;
