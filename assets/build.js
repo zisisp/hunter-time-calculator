@@ -294,7 +294,34 @@ function details(r, w) {
         r.counter && line((r.counter.limited ? t.limitedMove : t.counterMove)(r.counter.count), sayAll(r.counter.name, ' → ')),
         r.noFill ? el('li', { textContent: t.noSpecial }) : line(t.special(r.specials.toFixed(1)), sayAll(r.special, ', ')),
         ...r.bonuses.map((b, i) => line(t.bonuses(10 + i * 5), t.bonus[b])),
-        el('li', { textContent: `${t.stats} ${Math.round(r.attack).toLocaleString()}, ${r.element ? `${t.element} ${Math.round(r.element).toLocaleString()}, ` : ''}${t.affinity} ${Math.round(r.affinity * 100)}%` }))));
+        el('li', { textContent: `${t.stats} ${Math.round(r.attack).toLocaleString()}, ${r.element ? `${t.element} ${Math.round(r.element).toLocaleString()}, ` : ''}${t.affinity} ${Math.round(r.affinity * 100)}%` }))),
+    calculationOf(r));
+}
+
+function calculationOf(r) {
+  const t = T(), words = t.calculation, c = r.calculation;
+  if (!words || !c) return null;
+  const whole = (n) => Math.round(n).toLocaleString(settings.lang), tenth = (n) => (Math.round(n * 10) / 10).toLocaleString(settings.lang);
+  const signed = (text) => text.replace('-', '−'), points = (n) => signed(whole(n) === '-0' ? '0' : whole(n)), percent = (n) => signed(`${tenth(n * 100)}%`);
+  const skillAt = (id) => `${say(db.skills[id].name)} ${Math.min(r.levels.find(([s]) => s === id)?.[1] ?? 0, db.skills[id].max) || ''}`.trim();
+  const whyOf = (name, row) => {
+    if (row.name === 'hits') return `${c.element ? `(${points(c.attack.total)} + ${points(c.element.total)})` : points(c.attack.total)} × ${points(c.hits.total)} ÷ 100`;
+    if (row.affinity) return `${percent(row.affinity)} × ${percent(row.extra)}`;
+    if (row.each) return row.name === 'combo' ? words.perSecond(tenth(row.times), tenth(row.each)) : `${tenth(row.times)} × ${tenth(row.each)}`;
+    if (row.name === 'weakness') return `× ${percent(row.percent)}`;
+    return row.percent === undefined ? '' : `${row.percent > 0 ? '+' : ''}${percent(row.percent)}`;
+  };
+  const about = (name) => words.about[name === 'sum' && c.element ? 'sumElement' : name];
+  const step = (name) => {
+    const { rows, total } = c[name], show = ['affinity', 'critical'].includes(name) ? percent : points;
+    return el('section', { className: 'step' }, el('h3', {}, words.steps[name], el('b', { className: 'number', textContent: show(total) })),
+      about(name) ? el('p', { textContent: about(name) }) : null,
+      rows.length > 1 || name === 'sum' ? el('ul', {}, ...rows.map((row) => el('li', {}, el('span', { textContent: row.name ? (name === 'sum' && t.from[row.name]) || words.rows[row.name] : skillAt(row.skill) }), el('span', { className: 'why', textContent: whyOf(name, row) }), el('span', { textContent: show(row.value) })))) : null);
+  };
+  return el('details', { className: 'calculation', open: !!$('answer').querySelector('.calculation')?.open }, fold('calculator', words.title),
+    el('p', { textContent: words.intro }),
+    ...['sum', 'attack', 'element', 'hits', 'affinity', 'critical', 'shells'].filter((name) => c[name]?.rows.length).map(step),
+    c.indirect.length ? el('section', { className: 'step' }, el('h3', { textContent: words.also }), el('ul', { className: 'also' }, ...c.indirect.map((x) => el('li', {}, el('span', { textContent: skillAt(x.skill) }), el('span', { className: 'why', textContent: words.indirect[x.why] }))))) : null);
 }
 
 function breakdown(r, w) {
