@@ -102,6 +102,8 @@ What the hunter can ask for, all remembered in the browser and passed to `create
 
 The breakdown (`parts` and `moves` in `evaluate`) always adds up to the damage. Status build-up is shown as a number per hit; no source publishes the damage of poison or blast, so it is not in the total.
 
+Each build also has "The calculation", closed until opened (Zed asked for it on 2027-01-02, hidden because few want it). It shows the same total step by step with that build's own numbers: attack, element, motion values, affinity, critical hits, shells, and what each skill adds. `calculation` in `assets/build-calculation.js` makes it from what `evaluate` used, so it cannot differ from the damage.
+
 Judgement calls, all worth checking against real hunts. The weapon experts asked for most of them:
 
 - Bowguns fire all their ammo types in turn, one magazine of each, because a reload always loads the next type (official help pages faq/2276 and faq/2279; gamewith.jp and game8 say the same). Firing only the best type for the whole hunt would overrate a gun with a weak second type by up to a third. A well-timed evade reloads the same type, so a player who evades a lot does better than this; that is not counted.

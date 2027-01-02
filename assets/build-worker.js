@@ -1,5 +1,6 @@
 import { loadEngine, createFinder } from './build-engine.js';
 import { evaluate, levelsAt } from './build-model.js';
+import { calculation } from './build-calculation.js';
 
 let db = null;
 const get = async (path) => {
@@ -37,6 +38,7 @@ function summary(r, armorGrade) {
     levels: [...r.levels].filter(([s]) => r.context.local.has(s)),
     own: r.weaponLevels.map(([s]) => s), parts: e.parts, moves: e.moves, status: status(r, e.damage, armorGrade),
     combo: r.rotation.main.name, counter: r.rotation.counter && { name: r.rotation.counter.name, count: r.rotation.counter.count, limited: r.rotation.counter.limited }, special: r.rotation.special.name,
+    calculation: calculation(r.values, r.rotation, e),
     specials: e.specials, noFill: e.noFill, attack: e.attack, element: e.element, affinity: e.affinity,
   };
 }

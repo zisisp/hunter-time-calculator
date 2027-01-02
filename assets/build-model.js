@@ -299,13 +299,17 @@ export function weaponValues(db, weapon, grade, level, sc, fixed = []) {
 export const stylesOf = (db, weapon, sc) => [0, ...(weapon.sc && sc >= 5 && db.sc[weapon.sc]?.[5] ? db.types.find((t) => t.key === weapon.type).styles.map((_, i) => i + 1) : [])];
 
 export function evaluate(db, context, values, rot, stance, levels) {
-  const t = context.stances.indexOf(stance), S = Object.fromEntries(SUMS.map((k) => [k, 0]));
+  const t = context.stances.indexOf(stance), S = Object.fromEntries(SUMS.map((k) => [k, 0])), terms = [];
   const lv = (id) => Math.min(levels.get(id) ?? 0, db.skills[id].max);
   for (const [id] of levels) {
     const i = context.local.get(id), rows = i === undefined ? null : context.tables[id][t];
     if (!rows || !lv(id)) continue;
     if (context.need[i] !== -1 && (context.need[i] === -2 || lv(context.used[context.need[i]]) < 5)) continue;
-    for (const [sum, v] of rows) S[SUMS[sum]] += v[Math.min(lv(id), v.length) - 1];
+    for (const [sum, v] of rows) {
+      const value = v[Math.min(lv(id), v.length) - 1];
+      S[SUMS[sum]] += value;
+      if (value) terms.push({ skill: id, sum: SUMS[sum], value });
+    }
   }
   const weak = !context.elemental ? 0 : context.ctx.monster ? (context.ctx.monster.weak[context.ctx.ele] ?? 0) / 100 : 1;
   const noFill = S.noSpFill > 0, late = Math.min(1, context.shares.late + S.lateUp);
@@ -374,7 +378,8 @@ export function evaluate(db, context, values, rot, stance, levels) {
   const damage = Object.values(parts).reduce((a, b) => a + b, 0);
   for (const k of Object.keys(moves)) moves[k] = (landed && moves[k] * (damage - apart) / landed) + shells[k];
   for (const k of ['stunning', 'reflection', 'retaliation']) moves[k] = parts[k];
-  return { damage, parts, moves, attack, element, affinity, specials, mv, noFill };
+  const used = { S, terms, weak, late, onWeak, gun, seconds, spSeconds, spMv, mv, shield, chg, inHunt, opener, dodged, dodgedSpecials, landed, base, bonusShare: { dmg: 1, dmgFull: noFill ? 0.5 : 1, resuscitate: re[mask], coalescence: co[mask] }, specialShare: Math.min(1, specials * context.shares.perSpecial) };
+  return { damage, parts, moves, attack, element, affinity, specials, mv, noFill, used };
 }
 
 export function packContext(db, context) {
