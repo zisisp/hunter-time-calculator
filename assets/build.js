@@ -2,7 +2,7 @@ import { settings, icon } from './site.js';
 import { CHOICES, remember } from './storage.js';
 import { combobox, narrow } from './combobox.js';
 import { TEXT } from './build-text.js';
-import { PARTS, SITUATIONAL, levelsAt, partTimeSkills, skillsLeftOut } from './build-model.js';
+import { PARTS, SITUATIONAL, levelsAt, partTimeSkills, skillsLeftOut, softSpots } from './build-model.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = CHOICES.build;
@@ -295,10 +295,19 @@ function details(r, w) {
         r.noFill ? el('li', { textContent: t.noSpecial }) : line(t.special(r.specials.toFixed(1)), sayAll(r.special, ', ')),
         ...r.bonuses.map((b, i) => line(t.bonuses(10 + i * 5), t.bonus[b])),
         el('li', { textContent: `${t.stats} ${Math.round(r.attack).toLocaleString()}, ${r.element ? `${t.element} ${Math.round(r.element).toLocaleString()}, ` : ''}${t.affinity} ${Math.round(r.affinity * 100)}%` }))),
-    calculationOf(r));
+    calculationOf(r, w));
 }
 
-function calculationOf(r) {
+const BLUNT = ['hammer', 'hunting-horn'], RANGED = ['bow', 'light-gun', 'heavy-gun'];
+function monsterFacts(w, percent) {
+  const t = T(), words = t.calculation, monster = db.monsters.find((m) => m.key === choice.monster), element = DAMAGE_ELEMENTS.includes(w.ele) ? t.elements[w.ele] : null;
+  const part = percent(softSpots(db, monster)[BLUNT.includes(w.type) ? 1 : RANGED.includes(w.type) ? 2 : 0]);
+  if (monster) return words.against(say(monster.name), part, !!monster.soft, element, percent((monster.weak[w.ele] ?? 0) / 100));
+  const elder = Math.max(0, ...db.monsters.filter((m) => m.elder).map((m) => m.weak[w.ele] ?? 0));
+  return words.noMonster(part, element, elder > 100 ? percent(elder / 100) : null);
+}
+
+function calculationOf(r, w) {
   const t = T(), words = t.calculation, c = r.calculation;
   if (!words || !c) return null;
   const whole = (n) => Math.round(n).toLocaleString(settings.lang), tenth = (n) => (Math.round(n * 10) / 10).toLocaleString(settings.lang), hundredth = (n) => (Math.round(n * 100) / 100).toLocaleString(settings.lang);
@@ -323,6 +332,7 @@ function calculationOf(r) {
   };
   return el('details', { className: 'calculation', open: !!$('answer').querySelector('.calculation')?.open }, fold('calculator', words.title),
     el('p', { textContent: words.intro }),
+    words.against ? el('p', { className: 'assumed', textContent: monsterFacts(w, percent) }) : null,
     ...['sum', 'attack', 'element', 'hits', 'affinity', 'critical', 'shells'].filter((name) => c[name]?.rows.length).map(step),
     c.indirect.length ? el('section', { className: 'step' }, el('h3', { textContent: words.also }), el('ul', { className: 'also' }, ...c.indirect.map((x) => el('li', {}, el('span', { textContent: skillAt(x.skill) }), el('span', { className: 'why', textContent: words.indirect[x.why] }))))) : null);
 }
