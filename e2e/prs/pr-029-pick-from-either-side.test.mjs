@@ -24,7 +24,7 @@ test('the ranking can be narrowed to a weapon type and an element', async () => 
   assert.ok(names.length);
   for (const name of names) assert.ok(ice.has(name), `${name} is not an ice lance`);
   await page.locator('#ranking button').first().click();
+  await page.locator('#weaponBar h2', { hasText: `${names[0]} Lance` }).waitFor();
   await buildsReady(page);
-  assert.equal(await page.locator('#weaponBar h2').innerText(), `${names[0]} Lance`);
   await page.leave();
 });
