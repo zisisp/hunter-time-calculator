@@ -1,0 +1,18 @@
+{
+  "about": "What mhn.quest lacks about event weapons, from other published sources. tools/update-db.mjs adds it until mhn.quest has its own. 'each' is the bonus of four Style Customization levels in a row, 'choice' what levels 10, 15 and 20 offer.",
+  "weapons": [
+    {
+      "set": "winter-25", "type": "dual-blades", "name": "Twin Wreathes", "checked": "2027-01-02",
+      "each": [["ele", 3], ["ele", 3], ["atk", 3], ["ele", 5]],
+      "choice": [["atk", 100], ["ele", 50], ["crit", 10]],
+      "sources": ["https://monsterhunternow.com/en/news/holidays2026-2027", "https://mhnowcalc.com/ja/2026/12/23/mhnow-winter-festival-2026-2027-first-half/", "https://mhss.site/now_style_customize/"]
+    },
+    {
+      "set": "winter-25", "type": "bow", "name": "Wrapping Bow", "checked": "2027-01-02",
+      "each": [["ele", 13], ["atk", 13], ["ele", 20], ["atk", 20]],
+      "choice": [["atk", 100], ["ele", 100], ["crit", 10]],
+      "skills": [{"name": "Solidarity (New Year 2026)", "at": 6, "lv": 1}],
+      "sources": ["https://monsterhunternow.com/en/news/holidays2026-2027", "https://mhnowcalc.com/ja/2026/12/23/mhnow-winter-festival-2026-2027-first-half/", "https://mhss.site/now_style_customize/"]
+    }
+  ]
+}

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { overlay, readPage, japaneseNames, lost, massChanges } from './official-data.mjs';
-import { announcements, missingFrom, readAnnouncement } from './game-news.mjs';
+import { announcements, missingFrom, missingFromEvent, posts, readAnnouncement, readEventPost } from './game-news.mjs';
+import { addEventWeapons, bonusTable } from './event-weapons.mjs';
 import { fingerprint, gaps, skillsToReview } from './check-game-data.mjs';
 
 const ALL = ['RED', 'BLUE', 'YELLOW', 'SKY', 'BLACK', 'WHITE'], KEYS = ['fire', 'water', 'thunder', 'ice', 'black', 'white'];
@@ -157,4 +158,40 @@ test('a part that goes missing or a mass change is noticed', () => {
   assert.match(massChanges(db, change((d) => { d.armor.helm[0].slots = [9]; })).join(), /armor pieces/);
   assert.match(massChanges(db, change((d) => { d.weapons[2].atk[49] = 0; })).join(), /lost more than half/);
   assert.deepEqual(massChanges(db, change((d) => { d.skills.reverse(); d.weapons[0].skills.forEach((k) => { k.s = 1 - k.s; }); })), []);
+});
+
+const eventPost = (style) => `<p>${style}</p><p>■ Star Lance</p><ul><li>Weapon type: Lance</li><li>Element: Ice</li><li>Equipment skills: Focus Lv2, Team Spirit (New Year) Lv1</li></ul><p>■ Hat</p><ul><li>Layered equipment slot: head</li></ul>`;
+const eventDb = (weapon) => ({
+  sets: [{ key: 'star', name: 'Star', event: true }, { key: 'daim', name: 'Daimyo Hermitaur' }], skills: [{ name: 'Focus' }, { name: 'Team Spirit (New Year 2026)' }],
+  weapons: [{ set: 'daim', type: 'lance', ele: 'ice', sc: 1, skills: [{ s: 0, lv: [5] }, { s: 1, lv: [1] }] }, ...(weapon ? [{ set: 'star', type: 'lance', ele: 'ice', ...weapon }] : [])],
+});
+
+test('an event post is compared with our event weapons', () => {
+  const post = readEventPost(eventPost('This event-exclusive weapon can be style customized, as weapons now support style customization.')), both = [{ s: 0, lv: [1, 2] }, { s: 1, lv: [1] }];
+  assert.deepEqual(post.weapons, [{ name: 'Star Lance', type: 'lance', ele: 'ice', skills: [{ name: 'Focus', lv: 2 }, { name: 'Team Spirit (New Year)', lv: 1 }] }]);
+  assert.deepEqual(missingFromEvent(eventDb(), post), ['Star Lance: the weapon itself']);
+  assert.deepEqual(missingFromEvent(eventDb({ skills: both }), post), ['Star Lance: Style Customization']);
+  assert.deepEqual(missingFromEvent(eventDb({ skills: both, sc: 'unknown' }), post), ['Star Lance: Style Customization']);
+  assert.deepEqual(missingFromEvent(eventDb({ skills: both.slice(0, 1), sc: 6 }), post), ['Star Lance: the skill Team Spirit (New Year)']);
+  assert.deepEqual(missingFromEvent(eventDb({ skills: both, sc: 6 }), post), []);
+  assert.deepEqual(missingFromEvent(eventDb({ skills: both }), readEventPost(eventPost('Hunters,'))), []);
+});
+
+test('the list of news gives each post with its dates', () => {
+  const card = (slug, event) => `<div class="_horizontalCard_1"><eve-date-format timestamp="1000"></eve-date-format><a href="/en/news/${slug}" class="_newsTitleWrap_1"><div class="_newsTitle_1 x">A &amp; B</div></a>${event ? `<div class="_eventDate_1"><eve-date-format timestamp="${event}"></eve-date-format></div>` : ''}</div>`;
+  assert.deepEqual(posts(`<main>${card('one', 2000)}${card('two')}</main>`), [{ slug: 'one', title: 'A & B', published: 1000, from: 2000 }, { slug: 'two', title: 'A & B', published: 1000, from: 1000 }]);
+});
+
+test('our own values for an event weapon are used only while mhn.quest has none', () => {
+  const extra = { set: 'star', type: 'lance', name: 'Star Lance', each: [['ele', 1], ['atk', 2], ['ele', 3], ['atk', 4]], choice: [['atk', 100]], skills: [{ name: 'Focus', at: 3, lv: 1 }] };
+  const db = { ...eventDb({ skills: [] }), sc: { 6: {} } };
+  assert.deepEqual(addEventWeapons(db, [extra]), []);
+  assert.deepEqual([db.weapons[1].sc, db.weapons[1].skills], ['star-lance', [{ s: 0, at: [3], lv: [1] }]]);
+  assert.deepEqual([5, 10, 19].map((l) => bonusTable(extra)[l]), [['styles'], [['atk', 100]], ['atk', 4]]);
+  const again = structuredClone(db);
+  addEventWeapons(again, [extra]);
+  assert.deepEqual(again, db);
+  db.weapons[1].sc = 6;
+  assert.match(addEventWeapons(db, [extra]).join(), /mhn.quest now has/);
+  assert.equal(db.weapons[1].sc, 6);
 });

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readLiterals } from './read-literals.mjs';
 import { buildCombos, listMoves } from './combos.mjs';
+import { addEventWeapons } from './event-weapons.mjs';
 import { PAGES, japaneseNames, lost as lostParts, massChanges, overlay, pageUrl, readPage } from './official-data.mjs';
 
 const SITE = 'https://mhn.quest';
@@ -126,6 +127,7 @@ const styles = JSON.parse(fs.readFileSync(path.join(root, 'data/styles.json'), '
 const db = quest?.db ?? structuredClone(old), namesJa = quest?.namesJa ?? JSON.parse(fs.readFileSync(JA, 'utf8'));
 for (const w of db.weapons) delete w.suspect;
 for (const t of db.types) { t.styles = styles[t.key].names; delete t.stylesListed; t.styles.forEach((s, i) => { namesJa[s] ??= styles[t.key].namesJa[i]; }); }
+const added = addEventWeapons(db, JSON.parse(fs.readFileSync(path.join(root, 'data/event-weapons.json'), 'utf8')).weapons);
 const official = Object.fromEntries(await Promise.all(PAGES.map(async p => [p, await officialPage(p, 'en')])));
 const { corrected, notes } = overlay(db, official, new Set(Object.keys(effects)), Object.fromEntries((old?.skills ?? []).filter(s => s.kind).map(s => [s.kind, s.key])));
 db.source = { ...db.source, official: pageUrl('weapons') };
@@ -177,6 +179,6 @@ else {
 }
 console.log(`${weapons.length} weapons, ${Object.values(armor).flat().length} armor pieces, ${skills.length} skills, ${drift.length} driftstones, ${monsters.length} monsters`);
 if (corrected.length) console.log(`The official site differs from mhn.quest in ${corrected.length} places, and was followed:\n  ${corrected.join('\n  ')}`);
-for (const n of notes) console.log(`Note: ${n}`);
+for (const n of [...added, ...notes]) console.log(`Note: ${n}`);
 if (odd.length) console.log(`Values that look like typos at the source (kept as they are): ${odd.join('; ')}`);
 if (lost) { console.log(`Check: mhn.quest could not be read, so moves, event gear and hit zones were kept as they were: ${lost}`); process.exitCode = 2; }
