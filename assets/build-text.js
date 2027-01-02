@@ -1,8 +1,8 @@
 export const TEXT = {
   en: {
-    pickBy: { monster: 'Start from a monster', weapon: 'Start from a weapon' }, findMonster: 'Find a monster', monsters: 'Monsters', otherGear: 'Other gear', noMatch: 'No match', changeWeapon: 'Change', howMany: 'Builds to show', same: 'same',
+    pickBy: { monster: 'Start from a monster', weapon: 'Start from a weapon' }, findMonster: 'Find a monster', monsters: 'Monsters', strongest: (foe) => `Strongest first${foe ? `, against ${foe}` : ''}`, damageOf: (n) => `${n} damage`, otherGear: 'Other gear', noMatch: 'No match', changeWeapon: 'Change', howMany: 'Builds to show', same: 'same',
     onlySome: (n) => (n === 1 ? 'Only one build fits these choices.' : `Only ${n} builds fit these choices.`), addSkill: 'Type to find a skill', typeSkill: 'Type a skill', oftenAsked: 'Often asked for', allSkills: 'All skills',
-    none: 'No element', anyMonster: 'Any monster', team: (l) => `Assumes a teammate ${l.map((a) => ({ poison: 'poisons', paralysis: 'paralyses' })[a]).join(' and ')} the monster.`, ownSituational: (l) => `The weapon itself has ${l.join(', ')}. Situational skills are not counted unless you turn them on under Options.`,
+    none: 'No element', noElement: 'None', anyMonster: 'Any monster', team: (l) => `Assumes a teammate ${l.map((a) => ({ poison: 'poisons', paralysis: 'paralyses' })[a]).join(' and ')} the monster.`, ownSituational: (l) => `The weapon itself has ${l.join(', ')}. Situational skills are not counted unless you turn them on under Options.`,
     styleLevel: (l) => (l ? `Level ${l}` : 'None'),
     noStyle: 'No style', damage: 'damage in 75 seconds, estimated', searching: 'Finding the best builds…', ranking: (a, b) => `Comparing weapons… ${a} of ${b}`,
     parts: { helm: 'Head', mail: 'Chest', gloves: 'Arms', belt: 'Waist', greaves: 'Legs' },
@@ -36,9 +36,9 @@ export const TEXT = {
     },
   },
   ja: {
-    pickBy: { monster: 'モンスターから選ぶ', weapon: '武器から選ぶ' }, findMonster: 'モンスターを探す', monsters: 'モンスター', otherGear: 'その他の装備', noMatch: '該当なし', changeWeapon: '変更', howMany: '表示する装備の数', same: '同じ',
+    pickBy: { monster: 'モンスターから選ぶ', weapon: '武器から選ぶ' }, findMonster: 'モンスターを探す', monsters: 'モンスター', strongest: (foe) => `ダメージが高い順${foe ? `（対${foe}）` : ''}`, damageOf: (n) => `ダメージ ${n}`, otherGear: 'その他の装備', noMatch: '該当なし', changeWeapon: '変更', howMany: '表示する装備の数', same: '同じ',
     onlySome: (n) => `この条件に合う装備は${n}件のみです。`, addSkill: 'スキル名を入力', typeSkill: 'スキル名を入力', oftenAsked: 'よく使う指定', allSkills: 'すべてのスキル',
-    none: '無属性', anyMonster: '指定なし', team: (l) => `味方がモンスターを${l.map((a) => ({ poison: '毒', paralysis: '麻痺' })[a]).join('と')}にする前提です。`, ownSituational: (l) => `武器自体に${l.join('、')}があります。限定的なスキルは、詳細設定でオンにしない限り計算に含まれません。`,
+    none: '無属性', noElement: '無属性', anyMonster: '指定なし', team: (l) => `味方がモンスターを${l.map((a) => ({ poison: '毒', paralysis: '麻痺' })[a]).join('と')}にする前提です。`, ownSituational: (l) => `武器自体に${l.join('、')}があります。限定的なスキルは、詳細設定でオンにしない限り計算に含まれません。`,
     styleLevel: (l) => (l ? `レベル${l}` : 'なし'),
     noStyle: 'スタイルなし', damage: '75秒間の推定ダメージ', searching: '最適な装備を計算中…', ranking: (a, b) => `武器を比較中… ${a}/${b}`,
     parts: { helm: '頭', mail: '胸', gloves: '腕', belt: '腰', greaves: '脚' },
