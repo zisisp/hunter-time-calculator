@@ -64,7 +64,8 @@ export function ailmentTimes(db, effects, type, ailment, extraChance = 0) {
   const basic = (db.combos[type]?.combos ?? []).filter((c) => !c.style && !c.counter && !c.pace && c.hits);
   if (!basic.length || !weapon[type]) return [];
   const best = basic.reduce((a, b) => (b.mv / beatsOf(b) > a.mv / beatsOf(a) ? b : a));
-  const total = PACE.mvPerSecond * FIGHT_SECONDS * best.hits / best.mv * Math.min(1, chance + extraChance) * value * weapon[type];
+  const real = TYPE_PACE[type].reduce((sum, x) => sum + x, 0) / TYPE_PACE[type].length;
+  const total = PACE.mvPerSecond * real * FIGHT_SECONDS * best.hits / best.mv * Math.min(1, chance + extraChance) * value * weapon[type];
   const times = [];
   for (let step = first, sum = first; sum < total; step *= growth[ailment], sum += step) times.push(sum / total);
   return times;
