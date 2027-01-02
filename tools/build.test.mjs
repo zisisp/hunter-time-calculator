@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  PACE, PARTS, TYPE_PACE, SITUATIONAL, buildContext, comboSeconds, evaluate, gunStep, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, skillsLeftOut, softSpot, stylesOf, unpack, weaponValues,
+  PACE, PARTS, TYPE_PACE, SITUATIONAL, buildContext, comboSeconds, evaluate, gunStep, levelsAt, packContext, partTimeSkills, packWeapon, playable, rotations, skillsLeftOut, softSpots, stylesOf, unpack, weaponValues,
 } from '../assets/build-model.js';
 import { TEXT } from '../assets/build-text.js';
 import { narrow } from '../assets/combobox.js';
@@ -17,6 +17,7 @@ let seed = 1;
 const random = (n) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return Math.floor(seed / 2 ** 32 * n); };
 const pick = (list) => list[random(list.length)];
 const sample = (list, n) => { const rest = [...list], out = []; while (rest.length && out.length < n) out.push(rest.splice(random(rest.length), 1)[0]); return out; };
+const PLAIN = { zones: [1, 1, 1, 1] };
 const near = (a, b, what) => assert.ok(Math.abs(a / b - 1) < 1e-9, `${what}: ${a} is not ${b}`);
 
 const contextOf = (weapon, more = {}) => buildContext(db, effects, {
@@ -140,7 +141,7 @@ test('every weapon has a way to fight in every style it can use', () => {
 
 test('one more blight never lowers the uptime of Resuscitate or Coalescence', () => {
   const data = packContext(db, contextOf(db.weapons[0]));
-  for (const table of [data.slice(12, 28), data.slice(28, 44)]) for (let m = 0; m < 16; m++) for (let b = 0; b < 4; b++) assert.ok(table[m | 1 << b] >= table[m]);
+  for (const table of [data.slice(11, 27), data.slice(27, 43)]) for (let m = 0; m < 16; m++) for (let b = 0; b < 4; b++) assert.ok(table[m | 1 << b] >= table[m]);
 });
 
 test('the same question gets the same answer', async () => {
@@ -217,7 +218,7 @@ test('gunlance loops: buffs raise damage and not time, one cannon per Erupting C
     const { shellBoost, thrustBoost, extraShells, ...plain } = c;
     assert.equal(comboSeconds(db, 'gunlance', plain), comboSeconds(db, 'gunlance', c));
   }
-  const w = db.weapons.find((x) => x.type === 'gunlance' && x.v === 'wide'), loop = rotations(db, w, 2, { counters: 0 }).find((r) => r.main.name.startsWith('Rising Slash → Fire Thrust')).main;
+  const w = db.weapons.find((x) => x.type === 'gunlance' && x.v === 'wide'), loop = rotations(db, w, 2, { counters: 0, ...PLAIN }).find((r) => r.main.name.startsWith('Rising Slash → Fire Thrust')).main;
   const c = loops.find((x) => x.style === 2 && x.v === 'wide' && x.steps.length === 4 && x.steps[0] === 'rising-slash'), t = comboSeconds(db, 'gunlance', c);
   near(loop.rate, (37 + 32) * 1.2 / t, 'thrusts');
   near(loop.shells[0], (160 + 2 * 82) / t, 'shells');
@@ -337,7 +338,7 @@ test('without driftstones no piece has one, and situational skills are not count
 });
 
 test('a bowgun fires every ammo type in turn, because a reload loads the next one', () => {
-  const gun = db.weapons.find((w) => w.type === 'light-gun' && w.set === 'baze'), all = rotations(db, gun, 0);
+  const gun = db.weapons.find((w) => w.type === 'light-gun' && w.set === 'baze'), all = rotations(db, gun, 0, PLAIN);
   assert.equal(all.length, 1);
   const shots = db.combos['light-gun'].ammo, { recoil, reload } = db.frames;
   const mv = gun.ammo.reduce((sum, a) => sum + a.n * shots[a.cat].mv, 0);
@@ -369,7 +370,7 @@ test('skills for certain weapons and moves count there and nowhere else', () => 
 });
 
 test('a perfect evade makes the first hit of the next attack stronger, and only that hit', () => {
-  const w = db.weapons.find((x) => x.type === 'great-sword' && !x.ele && x.atk[49] > 0), context = contextOf(w, { hp: 'full', zone: 1 });
+  const w = db.weapons.find((x) => x.type === 'great-sword' && !x.ele && x.atk[49] > 0), context = contextOf(w, { hp: 'full' });
   const stance = context.stances.find((s) => s.play === 'evade'), values = { atk: 1000, ele: 0, crit: 0, shell: 0, spShell: 0 }, id = skill('Aggressive Dodger');
   const r = rotations(db, w, 0).find((x) => x.counter && x.dodges > 1 && x.counter.opener[0] > x.special.opener[0]);
   const gain = (stanceOf, level) => evaluate(db, context, values, r, stanceOf, new Map([[id, level]])).damage - evaluate(db, context, values, r, stanceOf, new Map()).damage;
@@ -446,15 +447,21 @@ test('every weapon type and style has its own speed from real hunts, and damage 
 });
 
 test('every hit lands on the weakest part, except damage that ignores the part', () => {
-  const at = (w, zone, monster = null) => {
-    const context = contextOf(w, { zone, monster }), r = rotations(db, w, 0, { counters: 0 })[0];
-    return evaluate(db, context, weaponValues(db, w, 10, 5, 0)[0], r, context.stances[0], new Map());
-  };
-  const sword = db.weapons.find((w) => w.type === 'great-sword' && w.atk[49] > 0), gun = db.weapons.find((w) => w.type === 'gunlance' && w.atk[49] > 0);
-  near(at(sword, 1.4).damage / at(sword, 1).damage, 1.4, 'a hit');
-  near(at(gun, 1.4).parts.shells, at(gun, 1).parts.shells, 'a shell');
+  const zones = [1.4, 1.45, 1.5, 1.3], find = (type, v) => db.weapons.find((w) => w.type === type && w.atk[49] > 0 && (!v || w.v === v));
+  const main = (w, name, more, style = 0) => rotations(db, w, style, { counters: 0, zones: more }).find((r) => r.main.name.includes(name)).main;
+  const raised = (w, name, style) => main(w, name, zones, style).rate / main(w, name, PLAIN.zones, style).rate;
+  near(raised(find('great-sword'), 'Slash'), 1.4, 'a cut');
+  near(raised(find('hammer'), ''), 1.45, 'a blunt hit');
+  near(raised(find('bow'), ''), 1.5, 'an arrow');
+  const gunlance = find('gunlance'), shells = (more) => main(gunlance, 'Shelling', more).shells[0];
+  near(shells(zones), shells(PLAIN.zones), 'a shell');
+  const mixed = [find('charge-blade', 'impact'), find('switch-axe')].map((w) => rotations(db, w, 0, { counters: 0, zones: [2, 2, 2, 1] }).map((r, i) => r.main.rate / rotations(db, w, 0, { counters: 0, ...PLAIN }).find((x) => x.main.name === r.main.name)?.main.rate));
+  for (const list of mixed) assert.ok(list.some((x) => x > 1 && x < 2 - 1e-9), 'explosions of phials ignore the part');
+  const bullet = db.combos['heavy-gun'].ammo;
+  assert.deepEqual(['sticky', 'cluster', 'wyvern', 'slicing', 'normal'].map((k) => bullet[k].kinds.mv), [[0, 0, 1, 69], [0, 0, 1, 177], [0, 0, 0, 136], [78, 0, 1, 0], [0, 0, 26, 0]]);
+  for (const type of Object.values(db.combos)) for (const c of [...type.combos, ...type.sp]) assert.ok(Math.abs(c.kinds.mv.reduce((a, b) => a + b, 0) - c.mv) < 0.3, c.steps.join());
   const basarios = db.monsters.find((m) => m.name === 'Basarios');
-  near(at(sword, undefined, basarios).damage / at(sword, 1, basarios).damage, softSpot(db, 'great-sword', basarios), 'the monster');
-  assert.deepEqual(['great-sword', 'hammer', 'bow'].map((t) => softSpot(db, t, null)), [1.4, 1.45, 1.4]);
+  assert.deepEqual(softSpots(db, basarios), [...basarios.soft.map((x) => x / 100), 1.3]);
+  assert.deepEqual(softSpots(db, null), [1.4, 1.45, 1.4, 1.3]);
   for (const m of db.monsters.filter((x) => x.parts.length)) assert.ok(m.soft.every((x) => x >= 100 && x <= 180), m.name);
 });
