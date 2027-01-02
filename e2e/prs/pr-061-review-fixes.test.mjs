@@ -90,7 +90,7 @@ test('a shared link shows the same build, and the visitor keeps their own settin
 });
 
 test('the settings of a shared link also hold for another weapon', async () => {
-  const page = await openBuild('lance:glav?monster=ratha&grade=9', { storage: { [BUILD]: JSON.stringify({ grade: 6, level: 2, monster: 'diab' }) } });
+  const page = await openBuild('lance:glav?monster=ratha&grade=9&style=1', { storage: { [BUILD]: JSON.stringify({ grade: 6, level: 2, monster: 'diab' }) } });
   await page.getByRole('button', { name: 'Change' }).click();
   await page.locator('#pick .visiting').waitFor();
   await page.locator('#weaponList button', { hasText: 'Hammer' }).click();
@@ -151,6 +151,25 @@ test('armor follows the grade of the weapon until the hunter picks another, and 
   await setNumber(page, '#armorGrade', '7');
   await page.locator('#optionsSheet .see').click();
   await basis('grade 7 armor');
+  await page.leave();
+});
+
+test('an armor grade the hunter picked stays, also when it equals the weapon grade', async () => {
+  const page = await openBuild('lance:kulu');
+  await page.locator('#choices [data-sheet=optionsSheet]').click();
+  await setNumber(page, '#armorGrade', '10');
+  await page.locator('#optionsSheet .see').click();
+  await page.reload();
+  await buildsReady(page);
+  await setNumber(page, '#grade', '4');
+  await page.locator('#result[aria-busy="false"] .basis', { hasText: 'grade 10 armor' }).waitFor();
+  await page.leave();
+});
+
+test('settings saved before armor could follow the weapon now follow it', async () => {
+  const page = await openBuild('lance:kulu', { storage: { [BUILD]: JSON.stringify({ grade: 10, armorGrade: 10 }) } });
+  await setNumber(page, '#grade', '4');
+  await page.locator('#result[aria-busy="false"] .basis', { hasText: 'grade 4 armor' }).waitFor();
   await page.leave();
 });
 

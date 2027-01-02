@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const KEY = CHOICES.build;
 const DEFAULTS = {
   pickBy: 'monster',
-  type: 'shield-sword', element: '', weapon: '', from: '', count: 5, grade: 10, level: 5, sc: 20, monster: '', armorGrade: 0, counters: 5,
+  type: 'shield-sword', element: '', weapon: '', from: '', count: 5, grade: 10, level: 5, sc: 20, monster: '', armorGrade: 0, armorCanFollow: true, counters: 5,
   eventGear: true, driftstones: true, events: false, situational: false, group: false, poison: false, paralysis: false, health: 'full', exclude: [], skillsOut: [], want: {}, uptime: {},
 };
 const QUICK = ['鎖定', '矢面的覺悟', '防禦強化', '穿眼', '破壞王【尾巴】', '跳躍鐵人'];
@@ -29,7 +29,7 @@ let gearSet = '';
 function read() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || '{}') ?? {};
-    return saved.armorGrade === 10 && saved.grade === 10 ? { ...saved, armorGrade: 0 } : saved;
+    return !saved.armorCanFollow && saved.armorGrade === 10 && saved.grade === 10 ? { ...saved, armorGrade: 0 } : saved;
   } catch { return {}; }
 }
 function save() {
@@ -39,10 +39,11 @@ function save() {
   history.replaceState(null, '', `#${w ? keyOf(w) : ''}?${visiting}`);
 }
 
-const NOT_SHARED = ['pickBy', 'type', 'element', 'weapon', 'from'];
+const NOT_SHARED = ['pickBy', 'type', 'element', 'weapon', 'from', 'armorCanFollow'];
 const ALWAYS_SHARED = ['grade', 'level', 'sc'];
 const nameInLink = (key) => skillOf(key).kind ?? key;
 const keyInLink = (name) => db.skills.find((s) => s.kind === name || s.key === name)?.key;
+const withoutStyle = (link) => link.replace(/&?style=\d/, '');
 function sharedChoices() {
   const link = new URLSearchParams();
   for (const [key, usual] of Object.entries(DEFAULTS)) {
@@ -141,7 +142,7 @@ const skillOf = (key) => db.skills.find((s) => s.key === key);
 const unwanted = (w) => (choice.skillsOut.length ? levelsAt(w.skills, choice.grade, w.sc ? choice.sc : 0).map(([s]) => db.skills[s]).filter((s) => choice.skillsOut.includes(s.key)) : []);
 const keyOf = (w) => `${w.type}:${w.set}`;
 const picked = () => { const { weapon } = readAddress(); return weapon ? db.weapons.findIndex((w) => keyOf(w) === weapon) : -1; };
-const go = (w) => { location.hash = `${w ? keyOf(w) : ''}${visiting === null ? '' : `?${visiting.replace(/&?style=\d/, '')}`}`; };
+const go = (w) => { location.hash = `${w ? keyOf(w) : ''}${visiting === null ? '' : `?${withoutStyle(visiting)}`}`; };
 const firstGrade = (w) => Math.floor(w.atk.findIndex((n) => n > 0) / 5) + 1;
 const weaponsOf = (type) => db.weapons.map((w, i) => i).filter((i) => {
   const w = db.weapons[i];
@@ -622,7 +623,7 @@ function route() {
   let style = null;
   if ((exists || !weapon) && link !== null) {
     if (link !== visiting) {
-      takeChoices(choicesFrom(link));
+      if (visiting === null || withoutStyle(link) !== withoutStyle(visiting)) takeChoices(choicesFrom(link));
       const given = new URLSearchParams(link).get('style');
       style = given === null ? null : Number(given);
       shown = null;
