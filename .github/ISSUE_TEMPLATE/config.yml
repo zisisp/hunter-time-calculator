@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Report a bug / 不具合を報告
+    url: https://github.com/zisisp/mhn-helper-forum/issues/new?template=bug.yml
+    about: Bugs are reported in the forum's own repository.
   - name: Ideas and questions / アイデアと質問
-    url: https://github.com/zisisp/hunter-time-calculator/discussions
+    url: https://github.com/zisisp/mhn-helper-forum/discussions
     about: Talk with other players in the forum.
