@@ -55,7 +55,7 @@ Prices come only from the script. Never type one in, guess one, convert a curren
 ## 4. Check, then send the pull request
 
 1. `NODE_USE_ENV_PROXY=1 node tools/update-offers.mjs`, live, must end with exit code 0.
-2. `node --test tools/*.test.mjs` from the repository root. All must pass.
+2. `node --test tools/*.test.mjs` from the repository root. All must pass. Add the end-to-end test of this pull request as `e2e/README.md` says, and run `node e2e/run.mjs`.
 3. Compare five offers in the new `data/offers.json` with the page a visitor sees, the changed and new ones first: `node .claude/skills/update-offers/store-text.cjs "<offer name>"`. Blocked image hosts in the output do not matter. One mismatch means: stop and report.
 4. Put the data back: `git checkout data/offers.json`, and undo any change to `data/offers.previous.json`.
 5. Commit, push the branch and open a pull request to `main`: what was new in the store, what you changed, which offers you compared. Never push to `main` directly.
@@ -72,7 +72,7 @@ From a fix branch it runs the repaired script and publishes only the offer files
 
 The user has decided that you merge these pull requests yourself, without waiting for them. This covers only your own pull request from `claude/fix-offers-<date, as 2027-01-31>`, and only when all of this holds:
 
-- The files changed are among `tools/store-offers.mjs`, `tools/update-offers.mjs` and `tools/store-offers.test.mjs`. Check with `gh api $R/pulls/<n>/files --jq '.[].filename'`.
+- The files changed are among `tools/store-offers.mjs`, `tools/update-offers.mjs` and `tools/store-offers.test.mjs`, plus the new `e2e/prs/pr-<its own number>-….test.mjs`. Check with `gh api $R/pulls/<n>/files --jq '.[].filename'`.
 - The pull request's checks are green on its last commit, `No comments in code` among them, and it has no conflict.
 - The run in step 5 succeeded from that same commit, `checked` on `main` is today, and the five offers you compared show the same prices in main's `data/offers.json`.
 - No review comment points out a real error that is still there.

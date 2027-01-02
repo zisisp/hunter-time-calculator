@@ -128,6 +128,8 @@ The code has no comments (see `CLAUDE.md`). This file holds what someone must kn
 - Its tests are in a folder of their own, because they need `acorn` and the nightly offer run tests `tools/*.test.mjs` without installing anything.
 - `main` accepts only commits that passed that check, also from the nightly workflows. `tools/push-to-main.sh` therefore refuses anything but JSON in `data/`, puts the commit on a temporary branch, marks it as passed and then pushes it to `main`. A workflow that uses it needs `contents: write`, `statuses: write` and `GH_TOKEN`.
 
+- `End-to-end tests` (`.github/workflows/e2e.yml`, `e2e/`) runs on pull requests only, so the nightly workflows, which push to `main` directly, do not wait for it: `tools/push-to-main.sh` marks it as passed there, so that it can be a required check on `main`. Change the job name in both places. `e2e/README.md` says how to write a test.
+
 ## Other tools
 
 - `node tools/weapon-facts.mjs <type> [set name]` prints what the database knows; without a type it lists the types. The weapon experts read it instead of carrying numbers, so they stay right after an update. Effects that follow what the hunter does are weighed by the moves, not by the listed uptime.

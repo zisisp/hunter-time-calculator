@@ -16,3 +16,13 @@ The user's decision: code has no comments. This covers new code, updates, bug fi
 Every pull request runs `tools/comments/check.mjs` (`No comments in code`), and one that adds a comment must not be merged. Run it before you push, after committing: `npm ci --prefix tools`, then `node tools/comments/check.mjs`. Never weaken the check, or the list of what it allows, to get a change through.
 
 Markdown files are documentation, not code; write them as before.
+
+## Every pull request brings its end-to-end test
+
+The user's decision: each pull request has a test that opens the site as a visitor would and proves that what it delivers works, now and after later changes.
+
+- Add `e2e/prs/pr-NNN-what-it-does.test.mjs`, with the number of your pull request in three digits. How, and the helpers to use: `e2e/README.md`.
+- A pull request that deliberately changes what an earlier one did replaces its test. Delete the old file, or only the part that no longer holds. If nothing of it is left, add its number to `e2e/no-test.json` with `replacedBy`.
+- When another test fails and you did not mean to change that behaviour, your change is wrong, not the test.
+- Only a pull request that changes nothing a person or a workflow can notice goes without a test, as a line with the reason in `e2e/no-test.json`.
+- Run `node e2e/run.mjs` before you push. The `End-to-end tests` action runs the same on every pull request, and one that fails must not be merged.

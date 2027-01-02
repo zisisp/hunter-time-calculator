@@ -1,0 +1,7 @@
+{
+  "1": { "replacedBy": 15, "why": "Its formula was replaced on 2025-11-27. The test of 15 checks the formula in use." },
+  "3": { "why": "Only a document." },
+  "6": { "why": "Only a document." },
+  "7": { "why": "Only a document." },
+  "19": { "replacedBy": 56, "why": "The bug form and the forum moved to their own repository." }
+}
