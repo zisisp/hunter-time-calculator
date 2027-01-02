@@ -42,7 +42,7 @@ export function facts(db, effects, type) {
 
   say(`# ${t.name} (${type}) - database of ${db.updated}`, '', `${weapons.length} weapons by element or status: ${tally(weapons.map(w => w.ele ?? 'none'))}`);
   if (weapons.some(w => w.v != null)) say(`Variant (phial, shelling or special): ${tally(weapons.map(w => w.v ?? 'unknown'))}`);
-  say(`Styles: ${t.styles.map((s, i) => `${i + 1} = ${s}`).join(', ')}${c.styles.length ? '' : ' (no source gives the damage of their moves, so they are not counted)'}`);
+  say(`Styles: ${t.styles.map((s, i) => `${i + 1} = ${s}`).join(', ')}${c.styles.length ? '' : ' (no source gives the damage of their moves, so only their speed in real hunts counts)'}`);
   const flagged = k => weapons.filter(w => w[k]).map(w => setName(w.set)).join(', ');
   if (flagged('partial')) say(`Element values not published yet: ${flagged('partial')}`);
   if (flagged('suspect')) say(`Values that look like typos at the source: ${flagged('suspect')}`);

@@ -206,14 +206,14 @@ test('gunlance shells do fixed damage by weapon grade, whatever the attack, elem
 test('gunlance loops: buffs raise damage and not time, one cannon per Erupting Cannon, and the best chain is as strong as that of other weapons', () => {
   const g = db.combos.gunlance, loops = g.combos.filter((c) => !c.counter), worth = (c) => c.mv - c.art * (1 - g.worth);
   const strongest = Math.max(...loops.filter((c) => !c.style).map((c) => worth(c) / comboSeconds(db, 'gunlance', c)));
-  near(strongest, PACE.mvPerSecond * TYPE_PACE.gunlance, 'pace');
+  near(strongest, PACE.mvPerSecond * TYPE_PACE.gunlance[0], 'pace');
   for (const c of g.combos) {
     const cannons = c.steps.filter((s) => s.startsWith('erupting-cannon'));
     assert.ok(cannons.length <= 1 && (!cannons.length || cannons[0].endsWith('enhanced') === c.counter), c.names.join());
     assert.equal(!!c.shellBoost, c.style === 1 && c.steps.includes('ground-splitter'));
     assert.equal(!!c.thrustBoost, cannons.length === 1);
-    assert.ok(!c.extraShells || c.style === 2 && comboSeconds(db, 'gunlance', c) <= 15, 'the buff lasts the whole loop');
-    assert.ok(!c.shellBoost || comboSeconds(db, 'gunlance', c) <= 25, 'the buff lasts the whole loop');
+    assert.ok(!c.extraShells || c.style === 2 && comboSeconds(db, 'gunlance', c) * TYPE_PACE.gunlance[2] <= 15, 'the buff lasts the whole loop');
+    assert.ok(!c.shellBoost || comboSeconds(db, 'gunlance', c) * TYPE_PACE.gunlance[1] <= 25, 'the buff lasts the whole loop');
     const { shellBoost, thrustBoost, extraShells, ...plain } = c;
     assert.equal(comboSeconds(db, 'gunlance', plain), comboSeconds(db, 'gunlance', c));
   }
@@ -341,7 +341,7 @@ test('a bowgun fires every ammo type in turn, because a reload loads the next on
   assert.equal(all.length, 1);
   const shots = db.combos['light-gun'].ammo, { recoil, reload } = db.frames;
   const mv = gun.ammo.reduce((sum, a) => sum + a.n * shots[a.cat].mv, 0);
-  const at = (rec, rel) => gun.ammo.reduce((sum, a) => sum + reload[gunStep(a.rel, rel, 'reload', gun.type, a)] + a.n * recoil[gunStep(a.rec, rec, 'recoil', gun.type, a)], 0) / 60 / PACE.gunFiring;
+  const at = (rec, rel) => gun.ammo.reduce((sum, a) => sum + reload[gunStep(a.rel, rel, 'reload', gun.type, a)] + a.n * recoil[gunStep(a.rec, rec, 'recoil', gun.type, a)], 0) / 60 / PACE.gunFiring / TYPE_PACE[gun.type][0];
   near(all[0].main.rate, mv / at(0, 0), 'motion values per second');
   near(all[0].gun[3 * 4 + 3], at(0, 0) / at(3, 3), 'speed with both skills at level 3');
   assert.equal(all[0].main.name, gun.ammo.map((a) => a.name).join(' → '));
@@ -427,5 +427,20 @@ test('Heavy Shield does not strengthen Reflection, and a teammate can paralyse f
   for (const type of ['light-gun', 'heavy-gun']) {
     assert.ok(at(type, { ailments: ['paralysis'] }, 'Paralytic Surge', 3).attack > at(type, { ailments: ['paralysis'] }, 'Paralytic Surge', 0).attack, type);
     assert.equal(at(type, {}, 'Paralytic Surge', 3).attack, at(type, {}, 'Paralytic Surge', 0).attack);
+  }
+});
+
+test('every weapon type and style has its own speed from real hunts, and damage follows it', () => {
+  assert.deepEqual(Object.keys(TYPE_PACE).sort(), db.types.map((t) => t.key).sort());
+  for (const t of db.types) {
+    const pace = TYPE_PACE[t.key];
+    assert.equal(pace.length, t.styles.length + 1, t.key);
+    assert.ok(pace.every((x) => x > 0.5 && x < 1.5), t.key);
+    const w = db.weapons.find((x) => x.type === t.key && x.sc && x.sc !== 'unknown');
+    assert.deepEqual(stylesOf(db, w, 20), [0, 1, 2]);
+    assert.deepEqual(stylesOf(db, w, 4), [0]);
+    if (db.combos[t.key].styles.length) continue;
+    const rate = (style) => Math.max(...rotations(db, w, style, { counters: 0 }).map((r) => r.main.rate));
+    for (const style of [1, 2]) near(rate(style) / rate(0), pace[style] / pace[0], t.key);
   }
 });
