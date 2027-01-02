@@ -92,5 +92,10 @@ tr:has(input[aria-expanded='true']) > * { vertical-align: top; }
   .offer-head .ends { grid-area: worth; justify-self: end; }
 }
 
-#shop span { flex-direction: column; gap: 0; }
+.price-choices { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+#shop { flex: 1 1 190px; min-width: 0; }
+#currencyChoice { flex: 0 0 118px; }
+#currencyChoice span { height: 100%; padding: 4px; font-size: 18px; }
+@media (max-width: 349px) { #currencyChoice { flex-basis: 100%; } }
+#shop span { flex-direction: column; gap: 0; padding: 4px 0; white-space: nowrap; }
 #shop small { font-size: 14px; font-weight: 400; }

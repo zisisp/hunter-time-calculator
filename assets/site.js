@@ -2,8 +2,8 @@ import { CHOICES, remember } from './storage.js';
 import { buildSectionMenu } from './sections.js';
 
 export const LANGUAGES = { en: 'English', ja: '日本語' };
-export const THEMES = { snow: ['Snow', 'スノー', 'sun'], volcano: ['Volcano', 'ボルケーノ', 'moon'] };
-export const CURRENCIES = { USD: 'USD $', EUR: 'EUR €', JPY: 'JPY ¥' };
+export const THEMES = ['snow', 'volcano'];
+export const CURRENCIES = { USD: ['$', 'US dollars', '米ドル'], EUR: ['€', 'Euros', 'ユーロ'], JPY: ['¥', 'Japanese yen', '日本円'] };
 
 export function guessSettings(language = 'en', timeZone = '') {
   const lang = /^ja\b/i.test(language) ? 'ja' : 'en';
@@ -84,17 +84,21 @@ export const bilingual = (tag, text, ja, props = {}) => {
   return made;
 };
 
-function segments(name, legend, legendJa, options) {
-  const bar = node('div', { className: 'segments' }, ...Object.entries(options).map(([value, text]) => {
-    const input = node('input', { type: 'radio', name: `site-${name}`, value, checked: value === settings[name] });
+function buildCurrencyChoice() {
+  const box = document.getElementById('currencyChoice');
+  if (!box) return;
+  const choices = Object.entries(CURRENCIES).map(([value, [symbol, name, nameJa]]) => {
+    const input = node('input', { type: 'radio', name: 'site-currency', value, checked: value === settings.currency });
+    input.setAttribute('aria-label', name);
+    input.dataset.jaLabel = nameJa;
     input.addEventListener('change', () => {
-      settings[name] = value;
+      settings.currency = value;
       save();
       apply();
     });
-    return node('label', {}, input, node('span', { textContent: text }));
-  }));
-  return node('fieldset', {}, bilingual('legend', legend, legendJa), bar);
+    return node('label', {}, input, node('span', { textContent: symbol }));
+  });
+  box.append(...choices);
 }
 
 function wireSheets() {
@@ -124,15 +128,6 @@ function setTheme(theme) {
   document.startViewTransition(change).finished.finally(() => root.classList.remove('recolor'));
 }
 
-function themeChoice() {
-  const bar = node('div', { className: 'segments' }, ...Object.entries(THEMES).map(([value, [text, ja, image]]) => {
-    const input = node('input', { type: 'radio', name: 'site-theme', value, checked: value === themeNow() });
-    input.addEventListener('change', () => { settings.theme = value; save(); setTheme(value); });
-    return node('label', {}, input, node('span', {}, icon(image), bilingual('b', text, ja)));
-  }));
-  return node('fieldset', {}, bilingual('legend', 'Colors', '配色'), bar);
-}
-
 export function roundButton(label, labelJa, image) {
   const button = node('button', { type: 'button', className: 'round' }, icon(image));
   button.setAttribute('aria-label', label);
@@ -140,22 +135,41 @@ export function roundButton(label, labelJa, image) {
   return button;
 }
 
+function languageButton() {
+  const button = bilingual('button', LANGUAGES.ja, LANGUAGES.en, { type: 'button', className: 'round language' });
+  button.setAttribute('aria-label', '日本語に切り替え');
+  button.dataset.jaLabel = 'Switch to English';
+  const nameOtherLanguage = () => { button.lang = settings.lang === 'ja' ? 'en' : 'ja'; };
+  button.addEventListener('click', () => {
+    settings.lang = button.lang;
+    save();
+    nameOtherLanguage();
+    apply();
+  });
+  nameOtherLanguage();
+  return button;
+}
+
+function darkColorsButton() {
+  const button = roundButton('Dark colors', 'ダークカラー', 'moon');
+  const draw = (theme) => {
+    button.replaceChildren(icon(theme === 'volcano' ? 'sun' : 'moon'));
+    button.setAttribute('aria-pressed', String(theme === 'volcano'));
+  };
+  button.addEventListener('click', () => {
+    const theme = themeNow() === 'volcano' ? 'snow' : 'volcano';
+    settings.theme = theme;
+    save();
+    draw(theme);
+    setTheme(theme);
+  });
+  draw(themeNow());
+  return button;
+}
+
 function buildControls() {
-  const box = document.getElementById('siteSettings');
-  if (!box) return;
-  const open = roundButton('Settings', '設定', 'gear');
-  open.dataset.sheet = 'settingsSheet';
-  const close = roundButton('Close', '閉じる', 'close');
-  close.dataset.close = '';
-  const title = bilingual('h2', 'Settings', '設定', { id: 'settingsTitle' });
-  const sheet = node('dialog', { className: 'sheet', id: 'settingsSheet' },
-    node('div', { className: 'sheet-head' }, title, close),
-    segments('currency', 'Currency', '通貨', CURRENCIES),
-    segments('lang', 'Language', '言語', LANGUAGES),
-    themeChoice());
-  sheet.setAttribute('aria-labelledby', 'settingsTitle');
-  box.replaceChildren(open);
-  document.body.append(sheet);
+  document.getElementById('siteSettings')?.replaceChildren(languageButton(), darkColorsButton());
+  buildCurrencyChoice();
 }
 
 function buildContact() {
@@ -202,7 +216,7 @@ if (typeof document !== 'undefined') {
   Object.assign(settings, mergeSettings(
     guessSettings(navigator.language, Intl.DateTimeFormat().resolvedOptions().timeZone), readSaved()));
   const { theme } = readSaved() ?? {};
-  if (Object.hasOwn(THEMES, theme ?? '')) settings.theme = theme;
+  if (THEMES.includes(theme)) settings.theme = theme;
   colorBrowser();
   buildControls();
   buildContact();

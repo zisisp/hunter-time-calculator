@@ -248,7 +248,7 @@ function build() {
     parts.guest, parts.member, parts.message);
   parts.sheet.setAttribute('aria-labelledby', 'accountTitle');
 
-  document.getElementById('siteSettings').prepend(parts.opener);
+  document.getElementById('siteSettings').append(parts.opener);
   document.body.append(parts.sheet);
   parts.opener.addEventListener('click', prepare);
   translatePage();

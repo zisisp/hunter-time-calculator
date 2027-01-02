@@ -119,7 +119,7 @@ The one bold thing is the health vessel on the timer: the screen is the health b
 
 ## Colors
 
-Two sets with the same roles. **Volcano** is the dark one: warm ash and lava orange. **Snow** is the light one and follows the equipment screens of the game, which Zed sent as the reference: cream, dark brown, teal and brick, measured from the screenshots. Teal, green and gold are a little darker than in the game where white or small text has to stay readable. Snow also draws its parts like the game: parchment at the top of the page, choices between double lines with the chosen one white, and outlined round buttons. Those rules are together at the end of `assets/site.css`. The game's artwork is never used. Every new visitor gets Snow, and the settings sheet changes it.
+Two sets with the same roles. **Volcano** is the dark one: warm ash and lava orange. **Snow** is the light one and follows the equipment screens of the game, which Zed sent as the reference: cream, dark brown, teal and brick, measured from the screenshots. Teal, green and gold are a little darker than in the game where white or small text has to stay readable. Snow also draws its parts like the game: parchment at the top of the page, choices between double lines with the chosen one white, and outlined round buttons. Those rules are together at the end of `assets/site.css`. The game's artwork is never used. Every new visitor gets Snow, and the moon button at the top changes it.
 
 - **Ground** is the page, **raised** a thing on it. Two layers only, with no shadows and no gradients, but for the parchment of Snow.
 - **Accent**, orange in Volcano and teal in Snow, means "you are here" or "this is the current choice".
@@ -136,7 +136,7 @@ Saira Semi Condensed, self-hosted, in 400, 600 and 700. Japanese falls back to t
 
 ## Layout
 
-One column, 20 px at the sides, at most 760 px wide. On a phone the three pages are tabs at the bottom, under the thumb, and settings sit at the top right. From 800 px the tabs move into the top bar.
+One column, 20 px at the sides, at most 760 px wide. On a phone the three pages are tabs at the bottom, under the thumb, and the language, dark colors and account buttons sit at the top right. From 800 px the tabs move into the top bar.
 
 ## Motion
 
@@ -148,8 +148,10 @@ One column, 20 px at the sides, at most 760 px wide. On a phone the three pages 
 ## Components
 
 - **Row**: icon, name, then the value or a caret. At least 48 px high.
-- **Sheet**: a `<dialog class="sheet">`, opened by a button with `data-sheet="id"`. For settings, codes and exact numbers.
+- **Sheet**: a `<dialog class="sheet">`, opened by a button with `data-sheet="id"`. For the account, codes and exact numbers.
 - **Segmented choice**: radio buttons drawn as one bar, for two to four choices. More choices use a dropdown.
+- **Language**: one button on every page with the name of the other language, in that language. A third language would need a list instead.
+- **Currency**: a segmented choice of symbols beside the shop on the offers page, the only page with prices.
 - **Dropdown**: always `combobox` from `assets/combobox.js`, never a `<select>`: a click shows the whole list with the current choice marked, and typing narrows it down. A list of numbers asks for the number keypad with `inputmode="numeric"`.
 - **Back to top**: a round button at the bottom right, above the tabs. `assets/site.js` adds it to every page, and it is always visible.
 - **Section menu**: a row of names under the title of a page with several sections, which stays at the top while the page scrolls. `assets/sections.js` fills `<nav id="sections">` from the headings and folded parts on the page, so a new section appears by itself; `data-menu` gives a long title a short name. A tap scrolls to the section and unfolds it.
