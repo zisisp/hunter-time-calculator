@@ -84,21 +84,32 @@ export const bilingual = (tag, text, ja, props = {}) => {
   return made;
 };
 
-function buildCurrencyChoice() {
-  const box = document.getElementById('currencyChoice');
-  if (!box) return;
-  const choices = Object.entries(CURRENCIES).map(([value, [symbol, name, nameJa]]) => {
-    const input = node('input', { type: 'radio', name: 'site-currency', value, checked: value === settings.currency });
-    input.setAttribute('aria-label', name);
-    input.dataset.jaLabel = nameJa;
-    input.addEventListener('change', () => {
+function currencyButton() {
+  const symbol = node('b', {});
+  const opener = node('button', { type: 'button', className: 'round currency' }, symbol, icon('down'));
+  opener.setAttribute('popovertarget', 'currencyMenu');
+  const choices = Object.entries(CURRENCIES).map(([value, [sign, name, nameJa]]) => {
+    const choice = node('button', { type: 'button', value }, node('b', { textContent: sign }), bilingual('span', name, nameJa));
+    choice.addEventListener('click', () => {
       settings.currency = value;
       save();
+      draw();
       apply();
+      menu.hidePopover();
     });
-    return node('label', {}, input, node('span', { textContent: symbol }));
+    return choice;
   });
-  box.append(...choices);
+  const menu = node('div', { id: 'currencyMenu', className: 'currency-menu', popover: 'auto' }, ...choices);
+  function draw() {
+    const [sign, name, nameJa] = CURRENCIES[settings.currency];
+    symbol.textContent = sign;
+    opener.setAttribute('aria-label', `Currency: ${name}`);
+    opener.dataset.jaLabelEn = `Currency: ${name}`;
+    opener.dataset.jaLabel = `通貨：${nameJa}`;
+    for (const choice of choices) choice.setAttribute('aria-pressed', String(choice.value === settings.currency));
+  }
+  draw();
+  return [opener, menu];
 }
 
 function wireSheets() {
@@ -120,9 +131,9 @@ function colorBrowser() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue(themeNow() === 'snow' ? '--parchment' : '--ground').trim());
 }
 
-function setTheme(theme) {
+function setTheme(theme, redraw) {
   const root = document.documentElement;
-  const change = () => { root.dataset.theme = theme; colorBrowser(); };
+  const change = () => { root.dataset.theme = theme; colorBrowser(); redraw(); };
   if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
   root.classList.add('recolor');
   document.startViewTransition(change).finished.finally(() => root.classList.remove('recolor'));
@@ -150,26 +161,23 @@ function languageButton() {
   return button;
 }
 
-function darkColorsButton() {
-  const button = roundButton('Dark colors', 'ダークカラー', 'moon');
-  const draw = (theme) => {
-    button.replaceChildren(icon(theme === 'volcano' ? 'sun' : 'moon'));
-    button.setAttribute('aria-pressed', String(theme === 'volcano'));
-  };
+function buildColorsButton() {
+  const button = node('button', { type: 'button', className: 'colors' });
+  const draw = () => button.replaceChildren(...themeNow() === 'volcano'
+    ? [icon('sun'), bilingual('span', 'Light colors', 'ライトカラー')]
+    : [icon('moon'), bilingual('span', 'Dark colors', 'ダークカラー')]);
   button.addEventListener('click', () => {
-    const theme = themeNow() === 'volcano' ? 'snow' : 'volcano';
-    settings.theme = theme;
+    settings.theme = themeNow() === 'volcano' ? 'snow' : 'volcano';
     save();
-    draw(theme);
-    setTheme(theme);
+    setTheme(settings.theme, () => { draw(); translatePage(); });
   });
-  draw(themeNow());
-  return button;
+  draw();
+  document.querySelector('.page-foot')?.append(button);
 }
 
 function buildControls() {
-  document.getElementById('siteSettings')?.replaceChildren(languageButton(), darkColorsButton());
-  buildCurrencyChoice();
+  document.getElementById('siteSettings')?.replaceChildren(languageButton(), ...currencyButton());
+  buildColorsButton();
 }
 
 function buildContact() {

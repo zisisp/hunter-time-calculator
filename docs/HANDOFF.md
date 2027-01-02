@@ -39,7 +39,7 @@ Run the updater from `tools/`: `npm install`, then `node update-db.mjs`. Behind 
 
 A new page copies the header from `value.html` and loads `assets/site.css` and `<script type="module" src="assets/site.js">`.
 
-- `site.js` puts the language button (English, Japanese) and the dark colors button in `#siteSettings` on every page, and the currency choice (USD, EUR, JPY) in `#currencyChoice`, which only the offers page has. It remembers all three for all pages, and exports `settings` with `lang` and `currency`.
+- `site.js` puts the language button (English, Japanese) and the currency menu (USD, EUR, JPY) in `#siteSettings`, and the dark colors button in `.page-foot`, on every page. It remembers all three for all pages, and exports `settings` with `lang` and `currency`.
 - Text in the HTML gets its Japanese version from `data-ja`, or `data-ja-label` for an `aria-label`. Text a script writes is redrawn by the page on the document's `site-settings` event.
 - The Japanese page texts were written by Claude and nobody who speaks Japanese has checked them. Names of items and offers are the store's own.
 
