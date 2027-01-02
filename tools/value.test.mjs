@@ -221,7 +221,7 @@ test('the offers of the app name known items, have one price and an end, and dis
   const worthOf = (id) => pricesFile.appOffers.find((o) => o.id === id).contents.reduce((sum, c) => sum + c.qty * offersFile.items.find((i) => i.id === c.item).gemsPerUnit, 0);
   assert.equal(worthOf('app.hunt-support-jan'), 4800);
   assert.equal(worthOf('app.winter-2026'), 5550);
-  for (const quest of pricesFile.appQuestsNow) {
+  for (const quest of pricesFile.appQuests) {
     assert.ok(quest.name && quest.nameJa && quest.gems > 0 && Date.parse(quest.to), quest.name);
     assert.ok(quest.rewards.every((r) => r.name && r.nameJa && r.qty > 0 && r.rarity && r.kind), quest.name);
     near(questMaterials(quest).reduce((sum, m) => sum + m.share * m.qty, 0), 1);

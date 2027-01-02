@@ -121,6 +121,7 @@ The code has no comments (see `CLAUDE.md`). This file holds what someone must kn
 - `shell: bash` in a workflow also turns on `pipefail`, so that `tee` does not hide a failure.
 - A push made with the workflow's own token does not start a GitHub Pages build, so the workflow asks for one.
 - The offers run at 02:17 UTC, because offers start and end at 00:00 UTC.
+- A browser keeps scripts for ten minutes, but the offers page always reads fresh data. So for a while after a release an old script meets new data. When the shape of an entry in `data/` changes, give it a new key, which the old script does not know and skips. `appQuestsNow` became `appQuests` after such a change broke the page on 2027-01-02.
 - `No comments in code` (`.github/workflows/no-comments.yml`, `tools/comments/`) fails a pull request that adds a comment. It compares the changed files with the base, so an old comment does not stop an unrelated change. The job name is the name of the required check on `main`: change both together.
 - Its tests are in a folder of their own, because they need `acorn` and the nightly offer run tests `tools/*.test.mjs` without installing anything.
 - `main` accepts only commits that passed that check, also from the nightly workflows. `tools/push-to-main.sh` therefore refuses anything but JSON in `data/`, puts the commit on a temporary branch, marks it as passed and then pushes it to `main`. A workflow that uses it needs `contents: write`, `statuses: write` and `GH_TOKEN`.
