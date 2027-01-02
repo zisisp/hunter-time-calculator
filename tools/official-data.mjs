@@ -166,6 +166,7 @@ export function overlay(db, pages, modelled = new Set(), keyOfKind = {}) {
     } else if (x.bowgunSpec && JSON.stringify(w.ammo) !== JSON.stringify(ammoOf(x))) { wrong.add('ammo'); w.ammo = ammoOf(x); }
     if (known && wrong.size) tell('weapon', `${id} (${[...wrong].join(', ')})`);
   }
+  for (const w of db.weapons) if (w.sc && !db.sc[w.sc]?.[5]) { w.sc = 'unknown'; noBonus.add(db.sets.find((x) => x.key === w.set).name); }
   if (noBonus.size) {
     db.sc.unknown = { 5: ['styles'] };
     notes.push(`Style Customization bonuses not published on mhn.quest yet: ${[...noBonus].join(', ')}`);
@@ -204,7 +205,7 @@ const COUNTS = {
   'monsters with attack strength': (d) => d.monsters.filter((m) => m.power).length,
   'monsters that roar': (d) => d.monsters.filter((m) => m.roar).length,
   'monsters with a weakness': (d) => d.monsters.filter((m) => Object.keys(m.weak).length).length,
-  'weapons with Style Customization bonuses': (d) => d.weapons.filter((w) => w.sc && w.sc !== 'unknown').length,
+  'weapons with Style Customization bonuses': (d) => d.weapons.filter((w) => d.sc[w.sc]?.[1]).length,
   'weapons with skills': (d) => d.weapons.filter((w) => w.skills.length).length,
   'weapons with element values': (d) => d.weapons.filter((w) => w.eleVal?.some((n) => n > 0)).length,
   'armor with skills': (d) => Object.values(d.armor).flat().filter((p) => p.skills.length).length,
