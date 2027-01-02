@@ -350,7 +350,7 @@ function drawRanking() {
   $('rankNote').hidden = !!type;
   $('rankNote').textContent = t.bowguns;
   $('ranking').replaceChildren(...rows.map((x, i) => {
-    const w = db.weapons[x.index], style = db.combos[w.type].styles.length && x.style ? styleName(w.type, x.style) : '', element = w.ele && (t.elements[w.ele] ?? w.ele);
+    const w = db.weapons[x.index], style = x.style ? styleName(w.type, x.style) : '', element = w.ele && (t.elements[w.ele] ?? w.ele);
     return el('li', {}, el('button', { type: 'button', 'aria-current': String(x.index === picked()), onclick: () => { go(w); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } },
       el('span', { textContent: i + 1 }),
       el('span', {}, type ? setName(w.set) : `${typeName(w.type)}: ${setName(w.set)}`, el('small', { textContent: [element, style].filter(Boolean).join(', ') })),

@@ -24,8 +24,8 @@ export const TEXT = {
     partial: "This weapon's element values are not published yet, so it is really stronger than shown.",
     noBonus: 'The Style Customization bonuses of this weapon are not published yet, so it is really stronger than shown.',
     suspect: 'The published attack is lower here than one level earlier, probably a typo.', notWeak: (m, e) => `${m} is not weak to ${e}, so the element adds nothing.`,
-    stylesUnknown: (l) => `The styles ${l.join(' and ')} are not counted, because nobody has published the damage of their moves.`,
-    bowguns: 'Bowguns are timed from real recoil and reload frames, the other weapons from an estimate. Compare them with care.', elements: { fire: 'Fire', water: 'Water', thunder: 'Thunder', ice: 'Ice', dragon: 'Dragon', poison: 'Poison', paralysis: 'Paralysis', sleep: 'Sleep', blast: 'Blast' },
+    stylesUnknown: (l) => `The styles ${l.join(' and ')} count only through how fast hunters kill with them, because nobody has published the damage of their moves.`,
+    bowguns: 'Each weapon type and style is set to how fast good hunters really kill with it. Small differences between types mean little.', elements: { fire: 'Fire', water: 'Water', thunder: 'Thunder', ice: 'Ice', dragon: 'Dragon', poison: 'Poison', paralysis: 'Paralysis', sleep: 'Sleep', blast: 'Blast' },
     why: {
       situational: 'only if you turn them on under Options', parts: 'they break parts faster, which adds nothing to the damage of the hunt', air: 'it keeps you in the air, but makes no hit stronger', team: 'it depends on how many hunters in the team have it', faint: 'it starts only after you faint',
       gauge: 'nobody has published how often you can trigger them in a hunt', buildUp: 'they make the status come sooner; the damage it brings through them is not in the number', ammo: 'how much faster they let you attack is not known', zone: 'this page counts with a hit zone of 100', unknown: 'new, and not looked at yet',
@@ -60,8 +60,8 @@ export const TEXT = {
     partial: 'この武器の属性値は未公開のため、実際には表示より強くなります。',
     noBonus: 'この武器のスタイル強化ボーナスは未公開のため、実際には表示より強くなります。',
     suspect: '公開されている値が一つ前のレベルより低く、誤記の可能性があります。', notWeak: (m, e) => `${m}は${e}属性が弱点ではないため、属性値は加算されません。`,
-    stylesUnknown: (l) => `スタイル「${l.join('」「')}」は、技の威力が公開されていないため計算に含まれません。`,
-    bowguns: 'ボウガンは実際の反動・リロード時間、他の武器は推定値で計算しています。単純に比較できません。', elements: { fire: '火', water: '水', thunder: '雷', ice: '氷', dragon: '龍', poison: '毒', paralysis: '麻痺', sleep: '睡眠', blast: '爆破' },
+    stylesUnknown: (l) => `スタイル「${l.join('」「')}」は、技の威力が公開されていないため、実際の討伐タイムから求めた速さだけを計算に含みます。`,
+    bowguns: '各武器種とスタイルの速さは、上級者の実際の討伐タイムに合わせています。武器種間の小さな差は目安です。', elements: { fire: '火', water: '水', thunder: '雷', ice: '氷', dragon: '龍', poison: '毒', paralysis: '麻痺', sleep: '睡眠', blast: '爆破' },
     why: {
       situational: '詳細設定でオンにした場合のみ計算', parts: '部位破壊が早くなるだけで、狩猟の総ダメージは増えません', air: '空中でのけぞらなくなるだけで、攻撃は強くなりません', team: '同じスキルを持つ味方の人数で変わります', faint: '力尽きた後にのみ発動します',
       gauge: '1回の狩猟で何回発動できるか公開されていません', buildUp: '状態異常になりやすくなりますが、その分のダメージは含みません', ammo: '攻撃がどれだけ速くなるか公開されていません', zone: 'このページは肉質100で計算しています', unknown: '新しいスキルで、まだ確認していません',

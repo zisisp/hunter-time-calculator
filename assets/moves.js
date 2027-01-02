@@ -7,14 +7,14 @@ const TEXT = {
   en: {
     basic: 'Basic moves', move: 'Move', hits: 'Hits', total: 'Total', after: (x) => `after ${x}`, times: (n) => (n === 1 ? '1 spin' : `${n} spins`), number: (n) => `part ${n}`,
     kinds: { normal: 'Normal', long: 'Long', wide: 'Wide', element: 'Element phial', impact: 'Impact phial', 'lv-0': 'No melody', 'lv-1': '1 melody', 'lv-2': '2 melodies', 'lv-3': '3 melodies', 'charge-1': 'Short charge', 'charge-2': 'Full charge' },
-    combos: 'Combos the calculator counts with', combo: 'Combo', seconds: 'Seconds', measured: 'speed compared with the others measured by a player', guessed: 'The seconds are our estimate, because nobody has published them. If you have timed a combo, tell us in the forum.', counter: 'after a dodge, block or parry', basicStyle: 'No style',
-    lance: 'Combo speeds of the lance: measured by the player tsukka,', shells: 'Shells and explosions do fixed damage by weapon grade, so attack and element do not change them.', gun: 'The calculator fires every ammo type of the gun in turn, timed by its real recoil and reload.', noStyles: (l) => `Nobody has published the moves of the styles ${l.join(' and ')}.`, failed: 'The data could not be loaded.',
+    combos: 'Combos the calculator counts with', combo: 'Combo', seconds: 'Seconds', measured: 'speed compared with the others measured by a player', guessed: 'The seconds are our estimate from the times of real hunts, because nobody has published them. If you have timed a combo, tell us in the forum.', counter: 'after a dodge, block or parry', basicStyle: 'No style',
+    lance: 'Combo speeds of the lance: measured by the player tsukka,', shells: 'Shells and explosions do fixed damage by weapon grade, so attack and element do not change them.', gun: 'The calculator fires every ammo type of the gun in turn, timed by its real recoil and reload and by the speed of real hunts.', noStyles: (l) => `Nobody has published the moves of the styles ${l.join(' and ')}.`, failed: 'The data could not be loaded.',
   },
   ja: {
     basic: '基本の技', move: '技', hits: 'ヒット', total: '合計', after: (x) => `${x}の後`, times: (n) => `${n}回転`, number: (n) => `${n}段目`,
     kinds: { normal: '通常型', long: '放射型', wide: '拡散型', element: '強属性ビン', impact: '榴弾ビン', 'lv-0': '旋律なし', 'lv-1': '旋律1つ', 'lv-2': '旋律2つ', 'lv-3': '旋律3つ', 'charge-1': '溜め途中', 'charge-2': '最大溜め' },
-    combos: '計算に使うコンボ', combo: 'コンボ', seconds: '秒', measured: '他のコンボとの速さの比はプレイヤーの計測値', guessed: '秒数は公開されていないため、推定値です。実際に計測した方は、フォーラムで教えてください。', counter: '回避、ガード、受け流しの後', basicStyle: 'スタイルなし',
-    lance: 'ランスのコンボの速さ：tsukkaさんの計測', shells: '砲撃と爆発は武器グレードごとの固定ダメージで、攻撃力と属性値の影響を受けません。', gun: '銃の全弾種を順に撃ち、実際の反動とリロードの時間で計算します。', noStyles: (l) => `スタイル「${l.join('」「')}」の技は公開されていません。`, failed: 'データを読み込めませんでした。',
+    combos: '計算に使うコンボ', combo: 'コンボ', seconds: '秒', measured: '他のコンボとの速さの比はプレイヤーの計測値', guessed: '秒数は公開されていないため、実際の討伐タイムからの推定値です。実際に計測した方は、フォーラムで教えてください。', counter: '回避、ガード、受け流しの後', basicStyle: 'スタイルなし',
+    lance: 'ランスのコンボの速さ：tsukkaさんの計測', shells: '砲撃と爆発は武器グレードごとの固定ダメージで、攻撃力と属性値の影響を受けません。', gun: '銃の全弾種を順に撃ち、実際の反動とリロードの時間と、実際の討伐タイムから計算します。', noStyles: (l) => `スタイル「${l.join('」「')}」の技は公開されていません。`, failed: 'データを読み込めませんでした。',
   },
 };
 let db, japanese = {}, type = null, open = false;

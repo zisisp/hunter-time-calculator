@@ -4,7 +4,11 @@ export const GAUGE = 230;
 const DAMAGE_ELEMENTS = ['fire', 'water', 'thunder', 'ice', 'dragon'];
 
 export const PACE = { mvPerSecond: 44.3, specialSeconds: 5, counters: 5, gunFiring: 0.85, redBladeSeconds: 9.5, redBladeRate: 36 };
-export const TYPE_PACE = { gunlance: 1.2 };
+export const TYPE_PACE = {
+  'shield-sword': [0.58, 0.73, 0.7], 'great-sword': [1.32, 1.25, 1.27], hammer: [0.76, 1.23, 0.84], 'long-sword': [0.78, 1.02, 0.8], 'dual-blades': [0.71, 0.8, 0.68],
+  lance: [0.84, 0.81, 1.04], 'charge-blade': [1.06, 1.31, 0.97], gunlance: [0.96, 1.02, 0.89], 'switch-axe': [0.84, 0.87, 0.89], 'hunting-horn': [0.79, 0.9, 0.93],
+  'insect-glaive': [1.06, 1.03, 1.44], bow: [0.73, 0.93, 0.81], 'light-gun': [0.97, 1.15, 1.22], 'heavy-gun': [0.75, 0.76, 1.19],
+};
 const ATTACKS = 10, POWER = 36, BLAST = 1.3, BOOST_SECONDS = 15, TEAMMATE = 'shield-sword';
 const LASTS = 20;
 
@@ -60,7 +64,8 @@ export function ailmentTimes(db, effects, type, ailment, extraChance = 0) {
   const basic = (db.combos[type]?.combos ?? []).filter((c) => !c.style && !c.counter && !c.pace && c.hits);
   if (!basic.length || !weapon[type]) return [];
   const best = basic.reduce((a, b) => (b.mv / beatsOf(b) > a.mv / beatsOf(a) ? b : a));
-  const total = PACE.mvPerSecond * FIGHT_SECONDS * best.hits / best.mv * Math.min(1, chance + extraChance) * value * weapon[type];
+  const real = TYPE_PACE[type].reduce((sum, x) => sum + x, 0) / TYPE_PACE[type].length;
+  const total = PACE.mvPerSecond * real * FIGHT_SECONDS * best.hits / best.mv * Math.min(1, chance + extraChance) * value * weapon[type];
   const times = [];
   for (let step = first, sum = first; sum < total; step *= growth[ailment], sum += step) times.push(sum / total);
   return times;
@@ -201,12 +206,12 @@ const shares = (c, ammo) => [c.air, c.chg, c.art, ammo === 'normal' ? c.mv : 0, 
 const openerOf = (c, type) => { const [mv, art] = c.first ?? [0, 0]; return type === 'gunlance' && art ? [0, mv] : [mv, 0]; };
 
 export function comboSeconds(db, type, combo, style = combo.style, pace = PACE) {
-  const worth = (c) => (type === 'gunlance' ? c.mv - c.art * (1 - (db.combos.gunlance.worth ?? 1)) : c.mv), perSecond = pace.mvPerSecond * (TYPE_PACE[type] ?? 1);
-  if (combo.pace) return combo.mv / (perSecond * combo.pace);
+  const worth = (c) => (type === 'gunlance' ? c.mv - c.art * (1 - (db.combos.gunlance.worth ?? 1)) : c.mv), real = TYPE_PACE[type][style ?? 0], perSecond = pace.mvPerSecond;
+  if (combo.pace) return combo.mv / (perSecond * combo.pace * real);
   const best = Math.max(...db.combos[type].combos.filter((c) => !c.style && !c.counter && !c.pace).map((c) => worth(c) / beatsOf(c)));
   let rate = perSecond * Math.sqrt(worth(combo) / beatsOf(combo) / best);
   if (type === 'long-sword' && style === 2 && !combo.counter) rate += (pace.redBladeRate - rate) * pace.redBladeSeconds / FIGHT_SECONDS;
-  return worth(combo) / rate;
+  return worth(combo) / (rate * real);
 }
 
 export function rotations(db, weapon, style, options = {}) {
@@ -220,7 +225,7 @@ export function rotations(db, weapon, style, options = {}) {
       const shot = m.ammo[m.ammo[a.cat] ? a.cat : 'status'];
       const cat = ['sleep', 'poison', 'paralysis'].includes(a.cat) ? 'status' : a.cat;
       const mag = { mv: shot.mv * a.n, sp: shot.sp * a.n, air: 0, chg: 0, art: shot.art * a.n, last: shot.mv, stun: (shot.stun ?? 0) * a.n };
-      const seconds = (rec, rel) => (db.frames.reload[gunStep(a.rel, rel, 'reload', weapon.type, a)] + a.n * db.frames.recoil[gunStep(a.rec, rec, 'recoil', weapon.type, a)]) / 60 / pace.gunFiring;
+      const seconds = (rec, rel) => (db.frames.reload[gunStep(a.rel, rel, 'reload', weapon.type, a)] + a.n * db.frames.recoil[gunStep(a.rec, rec, 'recoil', weapon.type, a)]) / 60 / pace.gunFiring / TYPE_PACE[weapon.type][style];
       return { mv: mag.mv, sp: mag.sp, cat: shares(mag, cat), seconds, opener: shot.first?.[0] ?? 0 };
     });
     const sum = (of) => magazines.reduce((total, x) => total + of(x), 0);
@@ -278,7 +283,7 @@ export function weaponValues(db, weapon, grade, level, sc, fixed = []) {
   return list.filter((v) => { const k = `${v.atk}|${v.ele}|${v.crit}`; return !seen.has(k) && seen.add(k); });
 }
 
-export const stylesOf = (db, weapon, sc) => [0, ...(weapon.sc && sc >= 5 && db.sc[weapon.sc]?.[5] ? db.combos[weapon.type].styles.map((_, i) => i + 1) : [])];
+export const stylesOf = (db, weapon, sc) => [0, ...(weapon.sc && sc >= 5 && db.sc[weapon.sc]?.[5] ? db.types.find((t) => t.key === weapon.type).styles.map((_, i) => i + 1) : [])];
 
 export function evaluate(db, context, values, rot, stance, levels) {
   const t = context.stances.indexOf(stance), S = Object.fromEntries(SUMS.map((k) => [k, 0]));
